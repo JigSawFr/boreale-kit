@@ -220,6 +220,9 @@
         "write_gated": "il conteggio del tempo di gioco è in corso; sblocca prima temporaneamente il filtro famiglia",
         "wrong_pin": "il sistema ha rifiutato il PIN: PIN errato, oppure non di 4-8 cifre"
     },
+    "festive": {
+        "greeting": "Buon Natale e buone feste!"
+    },
     "fw_gate": {
         "status_latest": "Nessuna versione di {0} lo supporta ancora: hai già la più recente ({2}).",
         "status_no_support": "{0} {2} è disponibile, ma non supporta ancora il firmware {3}.",

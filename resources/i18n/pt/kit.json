@@ -220,6 +220,9 @@
         "write_gated": "o temporizador de jogo está em contagem; desbloqueie primeiro o controlo parental temporariamente",
         "wrong_pin": "o sistema recusou o PIN: PIN errado, ou não tem de 4 a 8 dígitos"
     },
+    "festive": {
+        "greeting": "Feliz Natal e boas festas!"
+    },
     "fw_gate": {
         "status_latest": "Ainda nenhuma versão do {0} o suporta: já tem a mais recente ({2}).",
         "status_no_support": "O {0} {2} está disponível, mas ainda não suporta o firmware {3}.",

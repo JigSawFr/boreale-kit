@@ -220,6 +220,9 @@
         "write_gated": "游戏时间正在计时，请先暂时解除家长控制",
         "wrong_pin": "系统拒绝了此PIN码：PIN码错误，或不是4到8位数字"
     },
+    "festive": {
+        "greeting": "圣诞快乐，节日愉快！"
+    },
     "fw_gate": {
         "status_latest": "目前没有支持此版本的{0}：当前已是最新版本（{2}）。",
         "status_no_support": "{0} {2}已推出，但尚不支持系统版本{3}。",

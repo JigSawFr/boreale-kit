@@ -220,6 +220,9 @@
         "write_gated": "die Spielzeit wird gerade gezählt; heben Sie die Altersbeschränkungen zuerst vorübergehend auf",
         "wrong_pin": "das System hat die Geheimzahl abgelehnt: falsche Geheimzahl oder nicht 4 bis 8 Ziffern"
     },
+    "festive": {
+        "greeting": "Frohe Weihnachten und schöne Feiertage!"
+    },
     "fw_gate": {
         "status_latest": "Noch keine {0}-Version unterstützt sie: Sie haben die neueste ({2}).",
         "status_no_support": "{0} {2} ist verfügbar, unterstützt Firmware {3} aber noch nicht.",

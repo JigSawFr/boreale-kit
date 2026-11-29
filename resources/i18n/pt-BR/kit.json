@@ -220,6 +220,9 @@
         "write_gated": "a contagem do tempo de jogo está em andamento; desbloqueie temporariamente o controle dos pais primeiro",
         "wrong_pin": "o sistema recusou o PIN: PIN errado, ou não tem de 4 a 8 dígitos"
     },
+    "festive": {
+        "greeting": "Feliz Natal e boas festas!"
+    },
     "fw_gate": {
         "status_latest": "Nenhuma versão do {0} é compatível ainda: você já tem a mais recente ({2}).",
         "status_no_support": "O {0} {2} está disponível, mas ainda não é compatível com o firmware {3}.",

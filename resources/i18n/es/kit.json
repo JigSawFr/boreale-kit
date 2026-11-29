@@ -220,6 +220,9 @@
         "write_gated": "el temporizador de juego está en marcha; desbloquee antes temporalmente el control parental",
         "wrong_pin": "el sistema ha rechazado el PIN: PIN incorrecto o no tiene de 4 a 8 dígitos"
     },
+    "festive": {
+        "greeting": "¡Feliz Navidad y felices fiestas!"
+    },
     "fw_gate": {
         "status_latest": "Aún no hay ninguna versión de {0} compatible: tiene la más reciente ({2}).",
         "status_no_support": "{0} {2} está disponible, pero aún no es compatible con el firmware {3}.",
