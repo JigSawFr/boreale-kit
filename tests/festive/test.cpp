@@ -11,6 +11,19 @@ static void test_days()
     CHECK(!festive::is_christmas(1, 5) && !festive::is_christmas(6, 15));
 }
 
+static void test_greeting()
+{
+    CHECK(festive::is_greeting_day(12, 24) && festive::is_greeting_day(12, 25) && festive::is_greeting_day(12, 26));
+    CHECK(!festive::is_greeting_day(12, 23) && !festive::is_greeting_day(12, 27) && !festive::is_greeting_day(11, 25));
+    CHECK(festive::day_key(2026, 12, 5) == "2026-12-05");
+    // Once a day: due until that day is kept, due again the next greeting day
+    CHECK(festive::greeting_due(2026, 12, 24, ""));
+    CHECK(!festive::greeting_due(2026, 12, 24, "2026-12-24"));
+    CHECK(festive::greeting_due(2026, 12, 25, "2026-12-24"));
+    CHECK(!festive::greeting_due(2026, 12, 23, "") && !festive::greeting_due(2026, 12, 27, ""));
+    CHECK(festive::greeting_due(2027, 12, 24, "2026-12-24"));   // the next year
+}
+
 static void test_lights()
 {
     // Steady when motion is not allowed
@@ -43,6 +56,7 @@ static void test_firs()
 int main()
 {
     test_days();
+    test_greeting();
     test_lights();
     test_firs();
     CHECK_DONE("festive days, chase of the lights and heights of the firs assertions passed");

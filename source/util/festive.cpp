@@ -4,6 +4,7 @@
 
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 
 namespace festive
 {
@@ -11,6 +12,23 @@ namespace festive
 bool is_christmas(int month, int day)
 {
     return month == 12 && day >= 1 && day <= 28;
+}
+
+bool is_greeting_day(int month, int day)
+{
+    return month == 12 && day >= 24 && day <= 26;
+}
+
+std::string day_key(int year, int month, int day)
+{
+    char buffer[16];
+    std::snprintf(buffer, sizeof(buffer), "%04d-%02d-%02d", year, month, day);
+    return buffer;
+}
+
+bool greeting_due(int year, int month, int day, const std::string& last)
+{
+    return is_greeting_day(month, day) && last != day_key(year, month, day);
 }
 
 float bulb_light(int index, double seconds, bool chase)

@@ -1,6 +1,6 @@
 // festive_overlay — the Christmas decor over the screens, 1 to 28 December:
 // a garland of lights along the top whose bulbs chase one another, a row of
-// firs (a few lit) along the bottom, and a greeting once per run. Drawn in
+// firs (a few lit) along the bottom, and a greeting, once each on 24, 25 and 26 December (a marker file keeps the last day said). Drawn in
 // code over everything (Aurore's Application::getOverlayDrawEvent), so no
 // picture is shipped. Lit and still when motion is not allowed; the chase
 // stops after a minute without input (nothing then asks for a frame).

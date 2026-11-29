@@ -8,6 +8,7 @@
 #include <ctime>
 
 #include "kit_text.hpp"
+#include "util/paths.hpp"
 #include "ui/ui.hpp"
 #include "util/festive.hpp"
 
@@ -26,7 +27,7 @@ constexpr float FIR_STEP        = 21.0f;
 const NVGcolor BULBS[] = { nvgRGB(224, 56, 79), nvgRGB(242, 201, 76), nvgRGB(63, 174, 106), nvgRGB(120, 190, 240) };
 
 bool installed      = false;
-bool greeted        = false;
+bool greeted        = false;     // asked this run (the marker file says the day)
 int frames_since    = 0;
 aurore::Time asked  = 0;     // when the last redraw was asked for
 
@@ -160,10 +161,26 @@ void on_run_loop()
         asked = now;
         aurore::Application::requestRedraw();
     }
+    // The greeting: a few seconds in, once on each of 24, 25 and 26 December
+    // (the marker file keeps the last day it was said)
     if (!greeted && ++frames_since >= GREETING_FRAMES)
     {
         greeted = true;
-        ui::notify(kit_text::str("festive/greeting"));
+        const std::time_t t = std::time(nullptr);
+        std::tm local{};
+        if (localtime_r(&t, &local))
+        {
+            const std::string file = paths::data_dir() + "/festive_greeted";
+            std::string last;
+            paths::read_file(file, last);
+            while (!last.empty() && (last.back() == '\n' || last.back() == '\r'))
+                last.pop_back();
+            if (festive::greeting_due(local.tm_year + 1900, local.tm_mon + 1, local.tm_mday, last))
+            {
+                ui::notify(kit_text::str("festive/greeting"));
+                ui::save_later("festive greeting", file, festive::day_key(local.tm_year + 1900, local.tm_mon + 1, local.tm_mday) + "\n");
+            }
+        }
     }
 }
 
