@@ -178,7 +178,7 @@ void DevBuildsActivity::onContentAvailable()
     }, true);
     // Ⓨ's place among the hints (before Ⓧ); fill() sets what it does.
     this->getContentView()->registerAction("", aurore::BUTTON_Y, [](aurore::View*) { return true; }, true);
-    this->getContentView()->registerAction(kit_text::str("hints/refresh"), aurore::BUTTON_X, [](aurore::View*) {
+    this->getContentView()->registerAction("hints/refresh"_i18n, aurore::BUTTON_X, [](aurore::View*) {
         dev_build_flow::open(true);
         return true;
     });
