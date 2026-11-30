@@ -220,6 +220,9 @@
         "write_gated": "the play timer is running; unlock parental controls temporarily first",
         "wrong_pin": "the system refused the PIN: wrong PIN, or not 4 to 8 digits"
     },
+    "festive": {
+        "greeting": "Merry Christmas and happy holidays!"
+    },
     "fw_gate": {
         "status_latest": "No {0} version supports it yet: you have the latest one ({2}).",
         "status_no_support": "{0} {2} is available, but it does not support firmware {3} yet.",

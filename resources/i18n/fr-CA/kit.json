@@ -220,6 +220,9 @@
         "write_gated": "le décompte du temps de jeu est en cours; déverrouillez d'abord temporairement le contrôle parental",
         "wrong_pin": "le système a refusé le NIP : NIP erroné, ou pas de 4 à 8 chiffres"
     },
+    "festive": {
+        "greeting": "Joyeux Noël et bonnes fêtes !"
+    },
     "fw_gate": {
         "status_latest": "Aucune version de {0} ne le prend encore en charge : vous avez la dernière ({2}).",
         "status_no_support": "{0} {2} est disponible, mais ne prend pas encore en charge le firmware {3}.",

@@ -220,6 +220,9 @@
         "write_gated": "de speeltijdtimer loopt; ontgrendel eerst tijdelijk het ouderlijk toezicht",
         "wrong_pin": "het systeem heeft de pincode geweigerd: verkeerde pincode, of niet 4 tot 8 cijfers"
     },
+    "festive": {
+        "greeting": "Vrolijk kerstfeest en fijne feestdagen!"
+    },
     "fw_gate": {
         "status_latest": "Nog geen enkele {0}-versie ondersteunt deze firmware: je hebt de nieuwste ({2}).",
         "status_no_support": "{0} {2} is beschikbaar, maar ondersteunt firmware {3} nog niet.",

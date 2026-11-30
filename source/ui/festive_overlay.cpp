@@ -1,0 +1,201 @@
+// festive_overlay — see festive_overlay.hpp.
+// Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
+#include "ui/festive_overlay.hpp"
+
+#include <aurore.hpp>
+#include <algorithm>
+#include <cmath>
+#include <ctime>
+
+#include "kit_text.hpp"
+#include "util/paths.hpp"
+#include "ui/ui.hpp"
+#include "util/festive.hpp"
+
+namespace
+{
+
+constexpr aurore::Time SECOND   = 1000000;
+constexpr aurore::Time PERIOD   = SECOND / 30;      // the lights move 30 times a second
+constexpr aurore::Time IDLE     = 60 * SECOND;      // then they rest, lit, until the next input
+constexpr int GREETING_FRAMES   = 240;              // a few seconds in, after the start-up screens
+constexpr float GARLAND_SWAG    = 160.0f;
+constexpr float GARLAND_SAG     = 12.0f;
+constexpr float GARLAND_GAP     = 40.0f;
+constexpr float FIR_STEP        = 21.0f;
+
+const NVGcolor BULBS[] = { nvgRGB(224, 56, 79), nvgRGB(242, 201, 76), nvgRGB(63, 174, 106), nvgRGB(120, 190, 240) };
+
+bool installed      = false;
+bool greeted        = false;     // asked this run (the marker file says the day)
+int frames_since    = 0;
+aurore::Time asked  = 0;     // when the last redraw was asked for
+
+// The day, read once a minute (a console wakes up on another day)
+bool on_today()
+{
+    static std::time_t minute = -1;
+    static bool on            = false;
+    const std::time_t now     = std::time(nullptr);
+    if (now / 60 != minute)
+    {
+        minute = now / 60;
+        std::tm local{};
+        if (localtime_r(&now, &local))
+            on = festive::is_christmas(local.tm_mon + 1, local.tm_mday);
+    }
+    return on;
+}
+
+NVGcolor faded(NVGcolor color, float alpha)
+{
+    color.a *= alpha;
+    return color;
+}
+
+NVGcolor lighter(NVGcolor color, float amount)
+{
+    return nvgRGBAf(color.r + (1.0f - color.r) * amount, color.g + (1.0f - color.g) * amount, color.b + (1.0f - color.b) * amount, color.a);
+}
+
+float cord_y(float x)
+{
+    return 2.0f + GARLAND_SAG * std::sin(3.14159265f * (std::fmod(x, GARLAND_SWAG) / GARLAND_SWAG));
+}
+
+void draw_garland(NVGcontext* vg, float width, double seconds, bool chase, bool dark)
+{
+    nvgBeginPath(vg);
+    for (float x = 0.0f; x <= width + 4.0f; x += 4.0f)
+        x == 0.0f ? nvgMoveTo(vg, x, cord_y(x)) : nvgLineTo(vg, x, cord_y(x));
+    nvgStrokeColor(vg, dark ? nvgRGBA(86, 140, 104, 230) : nvgRGBA(24, 70, 48, 235));
+    nvgStrokeWidth(vg, 1.8f);
+    nvgStroke(vg);
+
+    int index = 0;
+    for (float x = GARLAND_GAP / 2; x < width; x += GARLAND_GAP, index++)
+    {
+        const float y     = cord_y(x);
+        const float lit   = festive::bulb_light(index, seconds, chase);
+        const NVGcolor c  = BULBS[index % 4];
+        const float cy    = y + 8.0f;
+        nvgBeginPath(vg);
+        nvgRect(vg, x - 2.0f, y, 4.0f, 3.5f);
+        nvgFillColor(vg, dark ? nvgRGBA(150, 170, 150, 240) : nvgRGBA(18, 40, 30, 240));
+        nvgFill(vg);
+        nvgBeginPath(vg);
+        nvgCircle(vg, x, cy, 14.0f);
+        nvgFillPaint(vg, nvgRadialGradient(vg, x, cy, 1.0f, 14.0f, faded(c, 0.5f * lit), faded(c, 0.0f)));
+        nvgFill(vg);
+        nvgBeginPath(vg);
+        nvgEllipse(vg, x, cy, 3.6f, 5.0f);
+        nvgFillColor(vg, lighter(faded(c, 0.45f + 0.55f * lit), 0.25f * lit));
+        nvgFill(vg);
+    }
+}
+
+void draw_firs(NVGcontext* vg, float width, float height, double seconds, bool chase, bool dark)
+{
+    const NVGcolor shades[2] = { dark ? nvgRGBA(21, 74, 48, 235) : nvgRGBA(29, 107, 69, 235), dark ? nvgRGBA(33, 100, 64, 235) : nvgRGBA(47, 130, 86, 235) };
+    for (int pass = 0; pass < 2; pass++)
+    {
+        nvgBeginPath(vg);
+        int index = 0;
+        for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
+        {
+            if (index % 2 != pass)
+                continue;
+            const float tall = festive::fir_height(index);
+            const float cx   = x + 5.0f * (festive::fir_height(index + 1000) - 15.0f) / 10.0f;
+            for (int tier = 0; tier < 3; tier++)
+            {
+                const float top    = height - tall * (1.0f - 0.28f * tier) + tier * 3.0f;
+                const float base   = height - tall * (0.62f - 0.30f * tier) + tier * 3.0f;
+                const float spread = 5.0f + 3.0f * (tier + 1);
+                nvgMoveTo(vg, cx, top);
+                nvgLineTo(vg, cx + spread, base);
+                nvgLineTo(vg, cx - spread, base);
+                nvgClosePath(vg);
+            }
+            nvgRect(vg, cx - 1.2f, height - 3.0f, 2.4f, 3.0f);
+        }
+        nvgFillColor(vg, shades[pass]);
+        nvgFill(vg);
+    }
+    // A few lit bulbs on the firs
+    int index = 0;
+    for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
+    {
+        if (index % 3 != 1)
+            continue;
+        const float cx = x + 5.0f * (festive::fir_height(index + 1000) - 15.0f) / 10.0f;
+        const float cy = height - festive::fir_height(index) * 0.45f;
+        const float lit = chase ? 0.45f + 0.55f * (0.5f + 0.5f * std::sin((float)(6.283185307179586 * (seconds / 1.7 + index * 0.31)))) : 1.0f;
+        nvgBeginPath(vg);
+        nvgCircle(vg, cx, cy, 2.1f);
+        nvgFillColor(vg, lighter(faded(BULBS[(index / 3) % 4], 0.5f + 0.5f * lit), 0.2f * lit));
+        nvgFill(vg);
+    }
+}
+
+void on_overlay(NVGcontext* vg)
+{
+    if (!on_today())
+        return;
+    const aurore::Time now = aurore::getCPUTimeUsec();
+    const bool chase       = !aurore::Application::getReduceMotion() && now - aurore::Application::getLastInputTime() < IDLE;
+    const bool dark        = aurore::Application::getThemeVariant() == aurore::ThemeVariant::DARK;
+    const double seconds   = (double)(now / PERIOD * PERIOD) / (double)SECOND;
+    draw_garland(vg, aurore::Application::contentWidth, seconds, chase, dark);
+    draw_firs(vg, aurore::Application::contentWidth, aurore::Application::contentHeight, seconds, chase, dark);
+}
+
+void on_run_loop()
+{
+    if (!on_today())
+        return;
+    const aurore::Time now = aurore::getCPUTimeUsec();
+    // The frames the chase needs (redraw on demand draws none of its own)
+    if (!aurore::Application::getReduceMotion() && now - aurore::Application::getLastInputTime() < IDLE && now - asked >= PERIOD)
+    {
+        asked = now;
+        aurore::Application::requestRedraw();
+    }
+    // The greeting: a few seconds in, once on each of 24, 25 and 26 December
+    // (the marker file keeps the last day it was said)
+    if (!greeted && ++frames_since >= GREETING_FRAMES)
+    {
+        greeted = true;
+        const std::time_t t = std::time(nullptr);
+        std::tm local{};
+        if (localtime_r(&t, &local))
+        {
+            const std::string file = paths::data_dir() + "/festive_greeted";
+            std::string last;
+            paths::read_file(file, last);
+            while (!last.empty() && (last.back() == '\n' || last.back() == '\r'))
+                last.pop_back();
+            if (festive::greeting_due(local.tm_year + 1900, local.tm_mon + 1, local.tm_mday, last))
+            {
+                ui::notify(kit_text::str("festive/greeting"));
+                ui::save_later("festive greeting", file, festive::day_key(local.tm_year + 1900, local.tm_mon + 1, local.tm_mday) + "\n");
+            }
+        }
+    }
+}
+
+}   // namespace
+
+namespace ui
+{
+
+void festive_install()
+{
+    if (installed)
+        return;
+    installed = true;
+    aurore::Application::getOverlayDrawEvent()->subscribe(on_overlay);
+    aurore::Application::getRunLoopEvent()->subscribe(on_run_loop);
+}
+
+}   // namespace ui
