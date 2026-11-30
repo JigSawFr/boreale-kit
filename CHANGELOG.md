@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.5.0 (2026-11-30)
+
+### 🚀 Features
+
+* **sysmodule:** install, update with a rollback and remove an app's sysmodules (boreale-kit#21)
+* **sysmodule:** the update flow of a resident sysmodule, with a rollback (boreale-kit#22)
+* **bell:** the registry file carries the app's publish setting (boreale-kit#23)
+* **sysmodule:** the console's process control for a sysmodule, with its simulator (boreale-kit#24)
+* **agent:** the shared agent's screen and flow, for any Boréale app that carries it (boreale-kit#25)
+* **link:** the broker settings screen, for any Boréale app (boreale-kit#26)
+* **agent:** the agent flow takes an app's own way to make it leave and to see it answer (boreale-kit#27)
+* **agent:** take the agent from boreale-link's latest release (boreale-kit#29)
+* **ui:** Christmas garland and firs drawn over the screens (boreale-kit#38)
+
+### 🐞 Bug Fixes
+
+* **agent:** the no-answer text is a reason, not a sentence (boreale-kit#28)
+* **link:** turn TLS on when the broker port is set to 8883 (boreale-kit#30)
+
+### 🧰 Other
+
+* **github:** new pull request template layout (boreale-kit#31)
+* **aurore:** bump submodule to v1.2.0 (boreale-kit#32)
+* **deps:** bump aurore to v1.2.1 and rename make_help_tab to make_dev_tab (boreale-kit#36)
+* **deps:** point submodules at boreale-link v0.1.0 and Aurore v1.3.0 (boreale-kit#39)
+
 ## 0.4.0 (2026-11-13)
 
 ### 🚀 Features
