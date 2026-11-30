@@ -10,7 +10,7 @@ using namespace aurore::literals;
 void ChangelogActivity::onContentAvailable()
 {
     if (auto* applet = dynamic_cast<aurore::AppletFrame*>(this->getContentView()))
-        applet->setTitle(kit_text::str("title") + " " + app::version());
+        applet->setTitle(std::string(APP_NAME) + " " + app::version());
     std::string date;
     const auto lines = release_notes::current(&date);
     header->setTitle(kit_text::str("about/section_changelog", app::version()));

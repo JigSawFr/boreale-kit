@@ -58,6 +58,15 @@ for key in sorted(used):
             errors.append(f'the sources use "{key}…", which en-US has no key under')
     elif key not in en:
         errors.append(f'the sources use "{key}", which en-US lacks')
+# A key with no category ("title") is not key-shaped for LITERAL above, and
+# kit_text::str prints it as raw "kit/title": every literal first argument of
+# kit_text::str must be a key en-US has (or a prefix, when it ends with "/").
+STR_CALL = re.compile(r'kit_text::str\(\s*"([^"]+)"')
+for path in glob.glob(f"{ROOT}/source/**/*", recursive=True):
+    if path.endswith((".c", ".cpp", ".h", ".hpp")):
+        for key in STR_CALL.findall(open(path, encoding="utf-8").read()):
+            if key not in en and not (key.endswith("/") and any(k.startswith(key) for k in en)):
+                errors.append(f'{os.path.relpath(path, ROOT)}: kit_text::str("{key}") has no key in en-US (it would show as "kit/{key}")')
 for key in sorted(en):
     if not any(key == u or (u.endswith("/") and key.startswith(u)) for u in used):
         errors.append(f'en-US has "{key}", which no source uses')
