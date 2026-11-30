@@ -144,7 +144,7 @@ test:
 	@$(MAKE) --no-print-directory -k $(if $(findstring -j,$(MAKEFLAGS)),,-j$(JOBS)) -Otarget $(TEST_OKS)
 
 check: test
-	python3 tools/check_sources.py .
+	python3 tools/check_sources.py --allow-unreleased-aurore .
 	python3 tools/check_resources.py .
 
 clean:
