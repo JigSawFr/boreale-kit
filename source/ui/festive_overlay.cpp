@@ -131,6 +131,29 @@ void draw_firs(NVGcontext* vg, float width, float height, double seconds, bool c
         nvgFillColor(vg, shades[pass]);
         nvgFill(vg);
     }
+    // Snow on the firs: a white cap on the upper part of each tier (one path)
+    nvgBeginPath(vg);
+    int cap_index = 0;
+    for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, cap_index++)
+    {
+        const float tall = festive::fir_height(cap_index);
+        const float cx   = x + 5.0f * (festive::fir_height(cap_index + 1000) - 15.0f) / 10.0f;
+        for (int tier = 0; tier < 3; tier++)
+        {
+            const float top    = height - tall * (1.0f - 0.28f * tier) + tier * 3.0f;
+            const float base   = height - tall * (0.62f - 0.30f * tier) + tier * 3.0f;
+            const float spread = 5.0f + 3.0f * (tier + 1);
+            const float drop   = (base - top) * 0.42f;
+            nvgMoveTo(vg, cx, top);
+            nvgLineTo(vg, cx + spread * 0.42f, top + drop);
+            nvgLineTo(vg, cx + spread * 0.1f, top + drop * 0.8f);
+            nvgLineTo(vg, cx - spread * 0.2f, top + drop * 1.05f);
+            nvgLineTo(vg, cx - spread * 0.42f, top + drop);
+            nvgClosePath(vg);
+        }
+    }
+    nvgFillColor(vg, nvgRGBA(246, 250, 255, 240));
+    nvgFill(vg);
     // A few lit bulbs on the firs
     int index = 0;
     for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
@@ -172,6 +195,51 @@ void draw_snow(NVGcontext* vg, float width, float height, double seconds, float 
         {
             nvgStrokeColor(vg, nvgRGBAf(0.45f, 0.58f, 0.74f, 0.55f * fade));
             nvgStrokeWidth(vg, 0.8f);
+            nvgStroke(vg);
+        }
+    }
+}
+
+// Stars twinkling over a dark screen (one path of dots, one of small crosses for the bigger ones)
+void draw_stars(NVGcontext* vg, float width, float height, double seconds, float fade)
+{
+    const int count = festive::star_count(width);
+    for (int pass = 0; pass < 2; pass++)
+    {
+        nvgBeginPath(vg);
+        float alpha = 0.0f;
+        int used    = 0;
+        for (int i = 0; i < count; i++)
+        {
+            const festive::Star st = festive::star(i, seconds, width, height);
+            const bool big         = st.radius > 1.5f;
+            if ((pass == 1) != big)
+                continue;
+            if (big)
+            {
+                const float arm = st.radius * 2.6f * (0.6f + 0.4f * st.alpha);
+                nvgMoveTo(vg, st.x - arm, st.y);
+                nvgLineTo(vg, st.x + arm, st.y);
+                nvgMoveTo(vg, st.x, st.y - arm);
+                nvgLineTo(vg, st.x, st.y + arm);
+            }
+            else
+                nvgCircle(vg, st.x, st.y, st.radius);
+            alpha += st.alpha;
+            used++;
+        }
+        if (!used)
+            continue;
+        const float mean = alpha / (float)used;
+        if (pass == 0)
+        {
+            nvgFillColor(vg, nvgRGBAf(0.86f, 0.92f, 1.0f, mean * fade));
+            nvgFill(vg);
+        }
+        else
+        {
+            nvgStrokeColor(vg, nvgRGBAf(0.9f, 0.94f, 1.0f, mean * fade));
+            nvgStrokeWidth(vg, 1.0f);
             nvgStroke(vg);
         }
     }
@@ -368,6 +436,8 @@ void on_overlay(NVGcontext* vg)
     if (chase)
     {
         const float fade = festive::motion_fade((double)(now - aurore::Application::getLastInputTime()) / (double)SECOND, (double)IDLE / (double)SECOND);
+        if (dark)
+            draw_stars(vg, aurore::Application::contentWidth, aurore::Application::contentHeight, seconds, fade);
         draw_snow(vg, aurore::Application::contentWidth, aurore::Application::contentHeight, seconds, fade, dark);
         draw_sleigh_flight(vg, aurore::Application::contentWidth, aurore::Application::contentHeight, seconds, fade, dark);
     }

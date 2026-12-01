@@ -47,6 +47,21 @@ struct Flake
 };
 Flake snowflake(int index, double seconds, float width, float height);
 
+// Stars for a dark screen: how many a screen `width` wide gets (at most MAX_STARS)
+// and where each one is, how big and how bright it is at a given second. A
+// star keeps its place in the upper part of the screen (the top 60 %, under the
+// garland) and twinkles at its own pace; a function of its index, the time and
+// the screen only.
+constexpr int MAX_STARS = 28;
+int star_count(float width);
+struct Star
+{
+    float x, y;
+    float radius;   // 0.8 to 1.9
+    float alpha;    // 0.1 to 0.9 as it twinkles
+};
+Star star(int index, double seconds, float width, float height);
+
 // The sleigh flies over the forest from left to right every SLEIGH_EVERY
 // seconds, for SLEIGH_FLIGHT seconds. Its progress across the screen, 0 to 1,
 // or -1 while it is not in the sky.
