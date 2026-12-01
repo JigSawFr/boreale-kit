@@ -175,6 +175,16 @@ BuildCell::BuildCell()
     this->commit->setMarginTop(4);
     right->addView(this->commit);
     this->addView(right);
+
+    // The line opens the build's page: the chevron of a DetailCell that opens a screen.
+    auto* chevron = new aurore::Label();
+    chevron->setText("›");
+    chevron->setSingleLine(true);
+    chevron->setFontSize(aurore::getStyle()["aurore/sidebar/item_font_size"]);
+    chevron->setThemeColor("textColor", "aurore/list/listItem_value_color");
+    chevron->setShrink(0.0f);
+    chevron->setMarginLeft(10);
+    this->addView(chevron);
 }
 
 void BuildCell::set(const dev_builds::Build& b, bool newer)
