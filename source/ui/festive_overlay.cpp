@@ -39,10 +39,10 @@ aurore::Time asked  = 0;     // when the last redraw was asked for
 // The day, read once a minute (a console wakes up on another day)
 bool gift_day = false;   // 24 and 25 December, read with the day
 
-bool on_today()
+festive::Season today()
 {
     static std::time_t minute = -1;
-    static bool on            = false;
+    static festive::Season on = festive::Season::NONE;
     const std::time_t now     = std::time(nullptr);
     if (now / 60 != minute)
     {
@@ -50,7 +50,7 @@ bool on_today()
         std::tm local{};
         if (localtime_r(&now, &local))
         {
-            on       = festive::is_christmas(local.tm_mon + 1, local.tm_mday);
+            on       = festive::season(local.tm_year + 1900, local.tm_mon + 1, local.tm_mday);
             gift_day = festive::is_gift_day(local.tm_mon + 1, local.tm_mday);
         }
     }
@@ -423,14 +423,218 @@ void draw_sleigh_flight(NVGcontext* vg, float width, float height, double second
     nvgRestore(vg);
 }
 
+// Halloween: cobwebs in the two top corners (static, one stroke each)
+void draw_cobweb(NVGcontext* vg, float corner_x, float dir, bool dark)
+{
+    const float size = 96.0f;
+    nvgBeginPath(vg);
+    for (int ray = 0; ray < 4; ray++)
+    {
+        const float a = 0.12f + ray * 0.42f;   // from nearly along the top edge to nearly down the side
+        nvgMoveTo(vg, corner_x, 0.0f);
+        nvgLineTo(vg, corner_x + dir * size * std::cos(a), size * std::sin(a));
+    }
+    for (int ring = 1; ring <= 3; ring++)
+    {
+        const float r = size * ring / 3.0f;
+        for (int ray = 0; ray < 4; ray++)
+        {
+            const float a = 0.12f + ray * 0.42f;
+            const float x = corner_x + dir * r * std::cos(a), y = r * std::sin(a);
+            if (ray == 0)
+                nvgMoveTo(vg, x, y);
+            else
+            {
+                const float b  = 0.12f + (ray - 0.5f) * 0.42f;
+                const float cx = corner_x + dir * r * 0.86f * std::cos(b), cy = r * 0.86f * std::sin(b);
+                nvgQuadTo(vg, cx, cy, x, y);
+            }
+        }
+    }
+    nvgStrokeColor(vg, dark ? nvgRGBA(214, 214, 230, 120) : nvgRGBA(90, 90, 110, 130));
+    nvgStrokeWidth(vg, 0.9f);
+    nvgStroke(vg);
+}
+
+// Halloween: a row of pumpkins along the bottom, a few with a face lit by a flickering candle
+void draw_pumpkins(NVGcontext* vg, float width, float height, double seconds, bool chase, bool dark)
+{
+    const float step = 46.0f;
+    for (int pass = 0; pass < 2; pass++)
+    {
+        nvgBeginPath(vg);
+        int index = 0;
+        for (float x = 10.0f; x < width + step; x += step, index++)
+        {
+            if (index % 2 != pass)
+                continue;
+            const float r = 9.0f + 0.4f * (festive::fir_height(index) - 15.0f);   // 9 to 13
+            nvgEllipse(vg, x, height - r * 0.75f, r * 1.2f, r * 0.9f);
+            nvgRect(vg, x - 1.2f, height - r * 0.75f - r * 0.9f - 3.5f, 2.4f, 4.0f);
+        }
+        nvgFillColor(vg, pass ? (dark ? nvgRGB(214, 98, 20) : nvgRGB(205, 88, 14)) : (dark ? nvgRGB(236, 124, 28) : nvgRGB(240, 130, 30)));
+        nvgFill(vg);
+    }
+    // The ribs, one stroke for all
+    nvgBeginPath(vg);
+    int index = 0;
+    for (float x = 10.0f; x < width + step; x += step, index++)
+    {
+        const float r = 9.0f + 0.4f * (festive::fir_height(index) - 15.0f);
+        const float cy = height - r * 0.75f;
+        nvgMoveTo(vg, x - r * 0.45f, cy - r * 0.8f);
+        nvgQuadTo(vg, x - r * 0.75f, cy, x - r * 0.45f, cy + r * 0.8f);
+        nvgMoveTo(vg, x + r * 0.45f, cy - r * 0.8f);
+        nvgQuadTo(vg, x + r * 0.75f, cy, x + r * 0.45f, cy + r * 0.8f);
+    }
+    nvgStrokeColor(vg, nvgRGBA(140, 56, 8, 150));
+    nvgStrokeWidth(vg, 0.9f);
+    nvgStroke(vg);
+    // Faces on every third, lit by a candle (steady when motion is off)
+    index = 0;
+    for (float x = 10.0f; x < width + step; x += step, index++)
+    {
+        if (index % 3 != 1)
+            continue;
+        const float r  = 9.0f + 0.4f * (festive::fir_height(index) - 15.0f);
+        const float cy = height - r * 0.75f;
+        const float lit = festive::bulb_light(index, seconds, chase);
+        nvgBeginPath(vg);
+        nvgMoveTo(vg, x - r * 0.6f, cy - r * 0.2f);
+        nvgLineTo(vg, x - r * 0.2f, cy - r * 0.2f);
+        nvgLineTo(vg, x - r * 0.4f, cy - r * 0.6f);
+        nvgClosePath(vg);
+        nvgMoveTo(vg, x + r * 0.2f, cy - r * 0.2f);
+        nvgLineTo(vg, x + r * 0.6f, cy - r * 0.2f);
+        nvgLineTo(vg, x + r * 0.4f, cy - r * 0.6f);
+        nvgClosePath(vg);
+        nvgMoveTo(vg, x - r * 0.55f, cy + r * 0.2f);
+        nvgLineTo(vg, x - r * 0.25f, cy + r * 0.5f);
+        nvgLineTo(vg, x, cy + r * 0.25f);
+        nvgLineTo(vg, x + r * 0.25f, cy + r * 0.5f);
+        nvgLineTo(vg, x + r * 0.55f, cy + r * 0.2f);
+        nvgLineTo(vg, x, cy + r * 0.6f);
+        nvgClosePath(vg);
+        nvgFillColor(vg, nvgRGBAf(1.0f, 0.84f, 0.35f, 0.55f + 0.45f * lit));
+        nvgFill(vg);
+    }
+}
+
+// Halloween: a bat, wings beating (flap -1 to 1), origin at its body
+void draw_bat(NVGcontext* vg, float x, float y, float flap, bool dark)
+{
+    const float lift = 6.0f * flap;
+    nvgBeginPath(vg);
+    nvgEllipse(vg, x, y, 3.2f, 4.2f);
+    nvgMoveTo(vg, x - 2.0f, y - 3.0f);
+    nvgLineTo(vg, x - 3.0f, y - 7.0f);
+    nvgLineTo(vg, x - 0.5f, y - 4.0f);
+    nvgMoveTo(vg, x + 2.0f, y - 3.0f);
+    nvgLineTo(vg, x + 3.0f, y - 7.0f);
+    nvgLineTo(vg, x + 0.5f, y - 4.0f);
+    for (int side = -1; side <= 1; side += 2)
+    {
+        const float s = (float)side;
+        nvgMoveTo(vg, x + s * 2.5f, y - 1.0f);
+        nvgBezierTo(vg, x + s * 8.0f, y - 6.0f - lift, x + s * 14.0f, y - 5.0f - lift, x + s * 19.0f, y - 2.0f - lift);
+        nvgQuadTo(vg, x + s * 15.0f, y - 1.0f - lift * 0.5f, x + s * 13.0f, y + 2.0f);
+        nvgQuadTo(vg, x + s * 10.0f, y, x + s * 8.0f, y + 3.0f);
+        nvgQuadTo(vg, x + s * 5.0f, y + 0.5f, x + s * 2.5f, y + 2.0f);
+        nvgClosePath(vg);
+    }
+    nvgFillColor(vg, dark ? nvgRGB(150, 128, 176) : nvgRGB(46, 30, 66));
+    nvgFill(vg);
+}
+
+// The Lunar New Year: red lanterns hanging along the top, swinging a little
+void draw_lanterns(NVGcontext* vg, float width, double seconds, bool chase, bool dark)
+{
+    const float gap = 96.0f;
+    int index       = 0;
+    for (float x = gap / 2; x < width; x += gap, index++)
+    {
+        const float len   = 18.0f + 12.0f * (festive::fir_height(index) - 15.0f) / 10.0f;   // 18 to 30
+        const float swing = chase ? festive::lantern_sway(index, seconds) : 0.0f;
+        nvgSave(vg);
+        nvgTranslate(vg, x, 0.0f);
+        nvgRotate(vg, swing);
+        nvgBeginPath(vg);
+        nvgMoveTo(vg, 0.0f, 0.0f);
+        nvgLineTo(vg, 0.0f, len);
+        nvgStrokeColor(vg, dark ? nvgRGBA(214, 180, 90, 230) : nvgRGBA(120, 80, 20, 230));
+        nvgStrokeWidth(vg, 1.2f);
+        nvgStroke(vg);
+        const float cy = len + 15.0f;
+        nvgBeginPath(vg);
+        nvgCircle(vg, 0.0f, cy, 24.0f);
+        nvgFillPaint(vg, nvgRadialGradient(vg, 0.0f, cy, 4.0f, 24.0f, nvgRGBA(255, 120, 60, dark ? 90 : 50), nvgRGBA(255, 120, 60, 0)));
+        nvgFill(vg);
+        nvgBeginPath(vg);
+        nvgEllipse(vg, 0.0f, cy, 13.0f, 15.0f);
+        nvgFillColor(vg, nvgRGB(210, 36, 38));
+        nvgFill(vg);
+        nvgBeginPath(vg);
+        nvgEllipse(vg, 0.0f, cy, 5.5f, 15.0f);
+        nvgMoveTo(vg, -13.0f, cy);
+        nvgLineTo(vg, 13.0f, cy);
+        nvgStrokeColor(vg, nvgRGBA(150, 20, 24, 200));
+        nvgStrokeWidth(vg, 0.9f);
+        nvgStroke(vg);
+        nvgBeginPath(vg);
+        nvgRect(vg, -6.0f, cy - 17.0f, 12.0f, 3.5f);
+        nvgRect(vg, -6.0f, cy + 13.5f, 12.0f, 3.5f);
+        nvgFillColor(vg, nvgRGB(232, 184, 64));
+        nvgFill(vg);
+        nvgBeginPath(vg);
+        nvgMoveTo(vg, 0.0f, cy + 17.0f);
+        nvgLineTo(vg, 0.0f, cy + 27.0f);
+        nvgMoveTo(vg, -2.0f, cy + 17.0f);
+        nvgLineTo(vg, -2.5f, cy + 25.0f);
+        nvgMoveTo(vg, 2.0f, cy + 17.0f);
+        nvgLineTo(vg, 2.5f, cy + 25.0f);
+        nvgStrokeColor(vg, nvgRGB(232, 184, 64));
+        nvgStrokeWidth(vg, 1.1f);
+        nvgStroke(vg);
+        nvgRestore(vg);
+    }
+}
+
 void on_overlay(NVGcontext* vg)
 {
-    if (!kit_settings::get().festive || !on_today())
+    const festive::Season season = kit_settings::get().festive ? today() : festive::Season::NONE;
+    if (season == festive::Season::NONE)
         return;
     const aurore::Time now = aurore::getCPUTimeUsec();
     const bool chase       = !aurore::Application::getReduceMotion() && now - aurore::Application::getLastInputTime() < IDLE;
     const bool dark        = aurore::Application::getThemeVariant() == aurore::ThemeVariant::DARK;
     const double seconds   = (double)(now / PERIOD * PERIOD) / (double)SECOND;
+    const float width      = aurore::Application::contentWidth;
+    const float height     = aurore::Application::contentHeight;
+    if (season == festive::Season::LUNAR_NEW_YEAR)
+    {
+        draw_lanterns(vg, width, seconds, chase, dark);
+        return;
+    }
+    if (season == festive::Season::HALLOWEEN)
+    {
+        if (chase)
+        {
+            const float fade = festive::motion_fade((double)(now - aurore::Application::getLastInputTime()) / (double)SECOND, (double)IDLE / (double)SECOND);
+            nvgSave(vg);
+            nvgGlobalAlpha(vg, fade);
+            for (int i = 0; i < festive::BATS; i++)
+            {
+                const festive::Bat b = festive::bat(i, seconds, width, height);
+                if (b.visible)
+                    draw_bat(vg, b.x, b.y, b.flap, dark);
+            }
+            nvgRestore(vg);
+        }
+        draw_cobweb(vg, 0.0f, 1.0f, dark);
+        draw_cobweb(vg, width, -1.0f, dark);
+        draw_pumpkins(vg, width, height, seconds, chase, dark);
+        return;
+    }
     // Snow and sleigh only where motion is allowed (Preferences > Visual
     // effects "full", or "auto" on the dock), and only while the console is
     // used: they fade out before the chase of the lights rests
@@ -448,7 +652,7 @@ void on_overlay(NVGcontext* vg)
 
 void on_run_loop()
 {
-    if (!kit_settings::get().festive || !on_today())
+    if (!kit_settings::get().festive || today() == festive::Season::NONE)
         return;
     const aurore::Time now = aurore::getCPUTimeUsec();
     // The frames the chase needs (redraw on demand draws none of its own)

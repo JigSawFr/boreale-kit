@@ -159,6 +159,56 @@ static void test_stars()
     CHECK(twinkles);
 }
 
+static void test_seasons()
+{
+    using festive::Season;
+    CHECK(festive::season(2026, 12, 5) == Season::CHRISTMAS && festive::season(2026, 12, 29) == Season::NONE);
+    CHECK(festive::is_halloween(10, 24) && festive::is_halloween(10, 31) && !festive::is_halloween(10, 23) && !festive::is_halloween(11, 1));
+    CHECK(festive::season(2026, 10, 31) == Season::HALLOWEEN && festive::season(2026, 10, 20) == Season::NONE);
+    // The Lunar New Year: the day itself and the 14 days after (to the Lantern Festival)
+    CHECK(festive::is_lunar_new_year(2027, 2, 6) && festive::is_lunar_new_year(2027, 2, 20));
+    CHECK(!festive::is_lunar_new_year(2027, 2, 5) && !festive::is_lunar_new_year(2027, 2, 21));
+    CHECK(festive::is_lunar_new_year(2028, 1, 26) && festive::is_lunar_new_year(2028, 2, 9) && !festive::is_lunar_new_year(2028, 2, 10));
+    CHECK(festive::is_lunar_new_year(2030, 2, 3) && festive::is_lunar_new_year(2030, 2, 17));
+    CHECK(festive::is_lunar_new_year(2033, 1, 31) && festive::is_lunar_new_year(2033, 2, 14) && !festive::is_lunar_new_year(2033, 2, 15));
+    CHECK(festive::season(2027, 2, 10) == Season::LUNAR_NEW_YEAR);
+    // Outside the table, nothing (2026 is before it, 2036 after)
+    CHECK(!festive::is_lunar_new_year(2026, 2, 17) && !festive::is_lunar_new_year(2036, 1, 28));
+    CHECK(!festive::is_lunar_new_year(2027, 7, 1) && festive::season(2027, 7, 1) == Season::NONE);
+}
+
+static void test_lanterns_and_bats()
+{
+    bool moves = false;
+    for (int i = 0; i < 20; i++)
+        for (double t = 0.0; t < 200.0; t += 1.3)
+        {
+            const float sway = festive::lantern_sway(i, t);
+            CHECK(sway >= -0.07f - 1e-6f && sway <= 0.07f + 1e-6f);
+            moves = moves || sway != festive::lantern_sway(i, t + 1.0);
+        }
+    CHECK(moves);
+    const float width = 1280.0f, height = 720.0f;
+    for (int i = 0; i < festive::BATS; i++)
+    {
+        int in_sky = 0;
+        for (double t = 0.0; t < 400.0; t += 0.5)
+        {
+            const festive::Bat b = festive::bat(i, t, width, height);
+            CHECK(b.flap >= -1.0f - 1e-6f && b.flap <= 1.0f + 1e-6f);
+            if (!b.visible)
+                continue;
+            in_sky++;
+            CHECK(b.x >= -30.0f - 1e-3f && b.x <= width + 30.0f + 1e-3f);
+            CHECK(b.y >= 24.0f && b.y <= 40.0f + height * 0.35f + 16.0f + 1e-3f);   // the upper part
+        }
+        CHECK(in_sky > 0 && in_sky < 400 * 2);
+        CHECK(!festive::bat(i, 0.0, width, height).visible);   // never at the very start
+    }
+    // They go both ways
+    CHECK(festive::bat(0, 12.25, width, height).x < width / 2 && festive::bat(1, 19.25, width, height).x > width / 2);
+}
+
 static void test_fade()
 {
     CHECK(festive::motion_fade(0.0, 60.0) == 1.0f && festive::motion_fade(56.0, 60.0) == 1.0f);
@@ -176,6 +226,8 @@ int main()
     test_sleigh();
     test_gifts();
     test_stars();
+    test_seasons();
+    test_lanterns_and_bats();
     test_fade();
-    CHECK_DONE("festive days, lights, firs, snow, stars, sleigh, gifts and fade assertions passed");
+    CHECK_DONE("festive days, lights, firs, snow, stars, sleigh, gifts, seasons, lanterns, bats and fade assertions passed");
 }

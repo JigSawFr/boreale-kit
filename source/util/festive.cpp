@@ -14,6 +14,60 @@ bool is_christmas(int month, int day)
     return month == 12 && day >= 1 && day <= 28;
 }
 
+bool is_halloween(int month, int day)
+{
+    return month == 10 && day >= 24 && day <= 31;
+}
+
+namespace
+{
+
+// Days since 1970-01-01 of a civil date (proleptic Gregorian)
+long days_from_civil(int y, int m, int d)
+{
+    y -= m <= 2;
+    const long era = (y >= 0 ? y : y - 399) / 400;
+    const long yoe = y - era * 400;
+    const long doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
+    const long doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    return era * 146097 + doe - 719468;
+}
+
+struct NewYear
+{
+    int year, month, day;
+};
+// The first day of the Lunar New Year (Chinese calendar), 2027 to 2035
+const NewYear NEW_YEARS[] = {
+    { 2027, 2, 6 }, { 2028, 1, 26 }, { 2029, 2, 13 }, { 2030, 2, 3 }, { 2031, 1, 23 },
+    { 2032, 2, 11 }, { 2033, 1, 31 }, { 2034, 2, 19 }, { 2035, 2, 8 },
+};
+
+}   // namespace
+
+bool is_lunar_new_year(int year, int month, int day)
+{
+    const long today = days_from_civil(year, month, day);
+    for (const NewYear& n : NEW_YEARS)
+    {
+        const long delta = today - days_from_civil(n.year, n.month, n.day);
+        if (delta >= 0 && delta <= 14)
+            return true;
+    }
+    return false;
+}
+
+Season season(int year, int month, int day)
+{
+    if (is_christmas(month, day))
+        return Season::CHRISTMAS;
+    if (is_halloween(month, day))
+        return Season::HALLOWEEN;
+    if (is_lunar_new_year(year, month, day))
+        return Season::LUNAR_NEW_YEAR;
+    return Season::NONE;
+}
+
 bool is_greeting_day(int month, int day)
 {
     return month == 12 && day >= 24 && day <= 26;
@@ -85,6 +139,29 @@ Flake snowflake(int index, double seconds, float width, float height)
     flake.radius = 1.4f + 1.6f * unit(i, 7);
     flake.alpha  = 0.5f + 0.4f * unit(i, 8);
     return flake;
+}
+
+float lantern_sway(int index, double seconds)
+{
+    const double hz = 0.18 + 0.1 * unit((uint32_t)index, 14);
+    return 0.07f * (float)std::sin(6.283185307179586 * (seconds * hz + unit((uint32_t)index, 15)));
+}
+
+Bat bat(int index, double seconds, float width, float height)
+{
+    const uint32_t i   = (uint32_t)index;
+    const double every = 19.0 + 7.0 * index;
+    const double t     = std::fmod(seconds, every) - (every - 9.0);
+    Bat b{ false, 0.0f, 0.0f, 0.0f };
+    if (t < 0.0)
+        return b;
+    const float p   = (float)(t / 9.0);
+    const bool left = index % 2 == 0;
+    b.visible       = true;
+    b.x             = left ? -30.0f + (width + 60.0f) * p : width + 30.0f - (width + 60.0f) * p;
+    b.y             = 40.0f + (height * 0.35f) * unit(i, 16) + 16.0f * (float)std::sin(6.283185307179586 * (p * 2.0 + unit(i, 17)));
+    b.flap          = (float)std::sin(6.283185307179586 * seconds * 4.0);
+    return b;
 }
 
 int star_count(float width)
