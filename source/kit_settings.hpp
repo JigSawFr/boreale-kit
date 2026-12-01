@@ -11,11 +11,21 @@
 namespace kit_settings
 {
 
+// The look a fresh install starts with: Aurore's defaults, but the visual
+// effects "full" (Aurore's own default stays "auto", lighter on battery).
+// Only what the app has not saved: a saved choice, "auto" included, is kept.
+inline ui::Prefs default_look()
+{
+    ui::Prefs p;
+    p.effects = "full";
+    return p;
+}
+
 struct Settings
 {
     // The look Aurore's Cadran draws (ui::use_prefs): the language, the theme
     // and its palette, the text size, the effects and the screens' glow.
-    ui::Prefs   look;
+    ui::Prefs   look = default_look();
     std::string crypto = "auto";       // Developer › Encryption: auto, software or hardware (util/crypto_backend)
     bool        frame_stats = false;   // Developer › frame statistics (action/frame_stats_flow)
     // How an update is installed: "" (not chosen yet: asked on the first
