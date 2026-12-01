@@ -131,11 +131,56 @@ Skyline skyline(int index)
     return kind;
 }
 
-Skyline skyline_at(int index, float x, float width)
+Ground ground_for(float width, const float* from, const float* to, int n)
 {
-    if (std::fabs(x - width * BIG_TREE_AT) < BIG_TREE_CLEAR)
+    Ground ground;
+    ground.width = width;
+    for (int i = 0; i < n && ground.spans < GROUND_SPANS; i++)
+    {
+        if (to[i] <= from[i])
+            continue;
+        ground.from[ground.spans] = from[i];
+        ground.to[ground.spans]   = to[i];
+        ground.spans++;
+    }
+    ground.tree_x = width * BIG_TREE_AT;
+    if (!under_hint(ground, ground.tree_x, BIG_TREE_CLEAR))
+        return ground;
+    // The widest stretch between the hints (and the edges), less a clearing
+    // on each side
+    float best = 0.0f;
+    float left = 0.0f;
+    for (int i = 0; i <= ground.spans; i++)
+    {
+        const float right = i < ground.spans ? ground.from[i] : width;
+        const float room  = right - left - 2.0f * BIG_TREE_CLEAR;
+        if (room > best)
+        {
+            best          = room;
+            ground.tree_x = (left + right) / 2.0f;
+        }
+        if (i < ground.spans)
+            left = std::fmax(left, ground.to[i]);
+    }
+    return ground;
+}
+
+bool under_hint(const Ground& ground, float x, float margin)
+{
+    for (int i = 0; i < ground.spans; i++)
+        if (x > ground.from[i] - margin && x < ground.to[i] + margin)
+            return true;
+    return false;
+}
+
+Skyline skyline_at(int index, float x, const Ground& ground)
+{
+    if (std::fabs(x - ground.tree_x) < BIG_TREE_CLEAR)
         return Skyline::NONE;
-    return skyline(index);
+    const Skyline kind = skyline(index);
+    if (kind != Skyline::FIR && under_hint(ground, x, 6.0f))
+        return Skyline::FIR;
+    return kind;
 }
 
 bool is_night(int hour)
