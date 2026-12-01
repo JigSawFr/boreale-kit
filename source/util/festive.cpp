@@ -40,13 +40,68 @@ float bulb_light(int index, double seconds, bool chase)
     return (float)(0.4 + 0.6 * wave * wave);
 }
 
-float fir_height(int index)
+namespace
 {
-    uint32_t x = (uint32_t)index * 0x9e3779b9u + 0x165667b1u;
+
+// A number 0 to 1 that depends only on `index` and `salt`
+float unit(uint32_t index, uint32_t salt)
+{
+    uint32_t x = index * 0x9e3779b9u + salt * 0x85ebca6bu + 0x165667b1u;
     x ^= x >> 16;
     x *= 0x7feb352du;
     x ^= x >> 15;
-    return 15.0f + 10.0f * (float)(x >> 8) / 16777216.0f;
+    return (float)(x >> 8) / 16777216.0f;
+}
+
+}   // namespace
+
+float fir_height(int index)
+{
+    return 15.0f + 10.0f * unit((uint32_t)index, 0);
+}
+
+int flake_count(float width)
+{
+    if (width <= 0.0f)
+        return 0;
+    const int n = (int)(width / 32.0f);
+    return n < 1 ? 1 : (n > MAX_FLAKES ? MAX_FLAKES : n);
+}
+
+Flake snowflake(int index, double seconds, float width, float height)
+{
+    const uint32_t i     = (uint32_t)index;
+    const float span     = height + 8.0f;
+    const float speed    = 18.0f + 30.0f * unit(i, 1);                 // layout units a second
+    const float fall     = std::fmod(unit(i, 2) * span + speed * (float)std::fmod(seconds, 100000.0), span);
+    const float wind     = 5.0f;                                       // a light drift to the right
+    const double sway_hz = 0.15 + 0.2 * unit(i, 3);
+    const float sway     = 6.0f + 8.0f * unit(i, 4);
+    const double phase   = unit(i, 5);
+    const float drift    = std::fmod(unit(i, 6) * width + wind * (float)std::fmod(seconds, 100000.0), width);
+    Flake flake;
+    flake.x      = drift + sway * (float)std::sin(6.283185307179586 * (seconds * sway_hz + phase));
+    flake.y      = fall - 4.0f;
+    flake.radius = 1.4f + 1.6f * unit(i, 7);
+    flake.alpha  = 0.5f + 0.4f * unit(i, 8);
+    return flake;
+}
+
+float sleigh_progress(double seconds)
+{
+    // The first flight comes a good while after the start, not at once
+    const double t = std::fmod(seconds, SLEIGH_EVERY) - (SLEIGH_EVERY - SLEIGH_FLIGHT);
+    if (t < 0.0)
+        return -1.0f;
+    return (float)(t / SLEIGH_FLIGHT);
+}
+
+float motion_fade(double idle, double idle_limit)
+{
+    const double left = idle_limit - idle;
+    if (left <= 0.0)
+        return 0.0f;
+    return left >= FADE_SECONDS ? 1.0f : (float)(left / FADE_SECONDS);
 }
 
 }   // namespace festive
