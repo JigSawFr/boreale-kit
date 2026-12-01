@@ -223,7 +223,9 @@
     "festive": {
         "greeting": "Frohe Weihnachten und schöne Feiertage!",
         "setting": "Saisondekoration",
-        "setting_hint": "Lichterkette, Schnee und ein Schlitten zu den Festtagen. Aus: Die Bildschirme bleiben schlicht."
+        "setting_hint": "Lichterkette, Schnee und ein Schlitten zu den Festtagen. Aus: Die Bildschirme bleiben schlicht.",
+        "on": "An",
+        "off": "Aus"
     },
     "fw_gate": {
         "status_latest": "Noch keine {0}-Version unterstützt sie: Sie haben die neueste ({2}).",

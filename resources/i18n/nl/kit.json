@@ -223,7 +223,9 @@
     "festive": {
         "greeting": "Vrolijk kerstfeest en fijne feestdagen!",
         "setting": "Seizoensdecor",
-        "setting_hint": "Slinger, sneeuw en een slee rond de feestdagen. Uit: de schermen blijven strak."
+        "setting_hint": "Slinger, sneeuw en een slee rond de feestdagen. Uit: de schermen blijven strak.",
+        "on": "Aan",
+        "off": "Uit"
     },
     "fw_gate": {
         "status_latest": "Nog geen enkele {0}-versie ondersteunt deze firmware: je hebt de nieuwste ({2}).",
