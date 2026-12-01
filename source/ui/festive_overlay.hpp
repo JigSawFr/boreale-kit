@@ -1,9 +1,13 @@
-// festive_overlay — the Christmas decor over the screens, 1 to 28 December:
-// a garland of lights along the top whose bulbs chase one another, a row of
-// firs (a few lit) along the bottom, snow falling over the screen, a sleigh
-// with two reindeer flying over the firs every so often, and a greeting, once each on 24, 25 and 26 December (a marker file keeps the last day said). Drawn in
-// code over everything (Aurore's Application::getOverlayDrawEvent), so no
-// picture is shipped. Lit and still when motion is not allowed; the chase
+// festive_overlay — the Christmas decor, 1 to 28 December: a garland of
+// lights along the top whose bulbs chase one another, snow falling over the
+// screen, a sleigh with two reindeer flying every so often, and a greeting,
+// once each on 24, 25 and 26 December (a marker file keeps the last day
+// said), drawn over everything (Aurore's Application::getOverlayDrawEvent);
+// and a village along the bottom edge (firs, houses, lamp posts, snowmen, a
+// road and a big tree), drawn under the screens (getUnderlayDrawEvent) with
+// a backdrop under each hint (setHintsBackdrop), its houses, lamp posts,
+// snowmen and big tree kept out from under the hints. All drawn in code, so
+// no picture is shipped. Lit and still when motion is not allowed; the chase
 // stops after a minute without input (nothing then asks for a frame).
 // The rules (days, brightness, heights) are util/festive, host-tested.
 // Off when kit_settings::Settings::festive is (Preferences › Seasonal decor):

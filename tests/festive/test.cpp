@@ -74,9 +74,42 @@ static void test_skyline()
     CHECK(firs > houses && houses > lamps && lamps > snowmen && snowmen > 5);
     CHECK(firs + houses + lamps + snowmen == 400);
     // The big tree's clearing, at 30 % of the width
-    CHECK(festive::skyline_at(5, 384.0f, 1280.0f) == festive::Skyline::NONE);
-    CHECK(festive::skyline_at(5, 384.0f + festive::BIG_TREE_CLEAR + 1.0f, 1280.0f) == festive::skyline(5));
-    CHECK(festive::skyline_at(5, 100.0f, 1280.0f) == festive::skyline(5));
+    const festive::Ground bare = festive::ground_for(1280.0f, nullptr, nullptr, 0);
+    CHECK(bare.tree_x == 384.0f);
+    CHECK(festive::skyline_at(5, 384.0f, bare) == festive::Skyline::NONE);
+    CHECK(festive::skyline_at(5, 384.0f + festive::BIG_TREE_CLEAR + 1.0f, bare) == festive::skyline(5));
+    CHECK(festive::skyline_at(5, 100.0f, bare) == festive::skyline(5));
+    // Hints right of the tree: it stays at 30 %
+    const float right_from[] = { 540.0f, 780.0f };
+    const float right_to[]   = { 760.0f, 1210.0f };
+    const festive::Ground right = festive::ground_for(1280.0f, right_from, right_to, 2);
+    CHECK(right.tree_x == 384.0f);
+    // Under a hint, only firs; between the hints, anything
+    int kept = 0;
+    for (int i = 0; i < 400; i++)
+    {
+        const festive::Skyline under = festive::skyline_at(i, 600.0f, right);
+        CHECK(under == festive::Skyline::FIR);
+        kept += festive::skyline_at(i, 1240.0f, right) == festive::skyline(i);
+    }
+    CHECK(kept == 400);
+    CHECK(festive::under_hint(right, 535.0f, 6.0f) && !festive::under_hint(right, 530.0f, 6.0f));
+    // A hint over 30 %: the tree in the middle of the widest stretch left
+    const float over_from[] = { 300.0f, 900.0f };
+    const float over_to[]   = { 500.0f, 1000.0f };
+    const festive::Ground over = festive::ground_for(1280.0f, over_from, over_to, 2);
+    CHECK(over.tree_x == 700.0f);
+    // An empty span is ignored, and no more than GROUND_SPANS are kept
+    const float empty_from[] = { 10.0f };
+    const float empty_to[]   = { 10.0f };
+    CHECK(festive::ground_for(1280.0f, empty_from, empty_to, 1).spans == 0);
+    float many_from[12], many_to[12];
+    for (int i = 0; i < 12; i++)
+    {
+        many_from[i] = 100.0f * i;
+        many_to[i]   = 100.0f * i + 50.0f;
+    }
+    CHECK(festive::ground_for(1280.0f, many_from, many_to, 12).spans == festive::GROUND_SPANS);
 }
 
 static void test_night()

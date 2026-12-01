@@ -142,9 +142,31 @@ Skyline skyline(int index);
 // left empty.
 constexpr float BIG_TREE_AT    = 0.3f;
 constexpr float BIG_TREE_CLEAR = 22.0f;
-// skyline(index) for a place drawn at `x` on a screen `width` wide: NONE in
-// the big tree's clearing.
-Skyline skyline_at(int index, float x, float width);
+
+// The bottom edge of one screen: its width, where the app's hints stand over
+// it (their spans along x, at most GROUND_SPANS) and where the big tree goes.
+constexpr int GROUND_SPANS = 8;
+struct Ground
+{
+    float width  = 0.0f;
+    float tree_x = 0.0f;
+    int spans    = 0;
+    float from[GROUND_SPANS] = {};
+    float to[GROUND_SPANS]   = {};
+};
+
+// The ground of a screen `width` wide under `n` hints spanning from[i] to
+// to[i] (left to right): the big tree at BIG_TREE_AT of the width, or, when a
+// hint stands there, in the middle of the widest stretch the hints leave.
+Ground ground_for(float width, const float* from, const float* to, int n);
+
+// Whether `x` is under a hint, or within `margin` of one.
+bool under_hint(const Ground& ground, float x, float margin);
+
+// skyline(index) for a place drawn at `x` on `ground`: NONE in the big tree's
+// clearing, and under a hint a fir in place of a house, a lamp post or a
+// snowman, so those stand between the hints.
+Skyline skyline_at(int index, float x, const Ground& ground);
 
 // Night by the console's clock: from 17:00 to 7:59. The windows and the lamp
 // posts are lit only then.
