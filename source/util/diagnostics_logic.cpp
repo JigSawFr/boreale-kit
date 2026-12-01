@@ -28,6 +28,22 @@ std::string first_line(const std::string& text)
     return text.substr(0, text.find('\n'));
 }
 
+std::string crash_section(const std::string& name, const std::string& text, size_t max_bytes)
+{
+    if (name.empty()) return "";
+    std::string out = "=== last crash: " + name + " ===\n";
+    if (text.empty()) return out + "(cannot be read)\n\n";
+    if (text.size() <= max_bytes) {
+        out += text;
+    } else {
+        out += text.substr(0, max_bytes);   // the summary and the backtrace come first
+        if (out.back() != '\n') out += '\n';
+        out += "[cut: " + bytes(text.size() - max_bytes) + " left out]\n";
+    }
+    if (out.back() != '\n') out += '\n';
+    return out + "\n";
+}
+
 std::string patch_line(const patches::Report& pr)
 {
     std::string files, gaps;

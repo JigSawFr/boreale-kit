@@ -71,6 +71,16 @@ std::string logs_section()
     }
     return out + "\n";
 }
+
+// The newest crash file whole, so a report sent shows the backtrace.
+std::string last_crash_section()
+{
+    const std::vector<std::string> crashes = log_files::list(paths::crashes_dir(), log_files::CRASH);
+    if (crashes.empty()) return "";
+    std::string text;
+    paths::read_file(paths::crashes_dir() + "/" + crashes[0], text);
+    return crash_section(crashes[0], text);
+}
 }   // namespace
 
 void add_section(std::function<std::string()> section) { s_sections.push_back(std::move(section)); }
@@ -125,6 +135,7 @@ std::string current_report()
     out += perf::report() + "\n";
     for (const auto& section : s_sections) out += section();
     out += logs_section();
+    out += last_crash_section();
 
     // Last: what led here, which can be long.
     const std::string recent = session_log::recent();
