@@ -221,7 +221,9 @@
         "wrong_pin": "le système a refusé le NIP : NIP erroné, ou pas de 4 à 8 chiffres"
     },
     "festive": {
-        "greeting": "Joyeux Noël et bonnes fêtes !"
+        "greeting": "Joyeux Noël et bonnes fêtes !",
+        "setting": "Décor de saison",
+        "setting_hint": "Guirlande, neige et traîneau au temps des fêtes. Désactivé : les écrans restent sobres."
     },
     "fw_gate": {
         "status_latest": "Aucune version de {0} ne le prend encore en charge : vous avez la dernière ({2}).",

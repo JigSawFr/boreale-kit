@@ -221,7 +221,9 @@
         "wrong_pin": "o sistema recusou o PIN: PIN errado, ou não tem de 4 a 8 dígitos"
     },
     "festive": {
-        "greeting": "Feliz Natal e boas festas!"
+        "greeting": "Feliz Natal e boas festas!",
+        "setting": "Decoração sazonal",
+        "setting_hint": "Guirlanda, neve e um trenó na época de festas. Desativada: as telas ficam sóbrias."
     },
     "fw_gate": {
         "status_latest": "Nenhuma versão do {0} é compatível ainda: você já tem a mais recente ({2}).",

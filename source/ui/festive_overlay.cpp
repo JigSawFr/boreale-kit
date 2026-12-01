@@ -7,6 +7,7 @@
 #include <cmath>
 #include <ctime>
 
+#include "kit_settings.hpp"
 #include "kit_text.hpp"
 #include "util/paths.hpp"
 #include "ui/ui.hpp"
@@ -424,7 +425,7 @@ void draw_sleigh_flight(NVGcontext* vg, float width, float height, double second
 
 void on_overlay(NVGcontext* vg)
 {
-    if (!on_today())
+    if (!kit_settings::get().festive || !on_today())
         return;
     const aurore::Time now = aurore::getCPUTimeUsec();
     const bool chase       = !aurore::Application::getReduceMotion() && now - aurore::Application::getLastInputTime() < IDLE;
@@ -447,7 +448,7 @@ void on_overlay(NVGcontext* vg)
 
 void on_run_loop()
 {
-    if (!on_today())
+    if (!kit_settings::get().festive || !on_today())
         return;
     const aurore::Time now = aurore::getCPUTimeUsec();
     // The frames the chase needs (redraw on demand draws none of its own)
@@ -483,6 +484,16 @@ void on_run_loop()
 
 namespace ui
 {
+
+std::string festive_setting_label()
+{
+    return kit_text::str("festive/setting");
+}
+
+std::string festive_setting_hint()
+{
+    return kit_text::str("festive/setting_hint");
+}
 
 void festive_install()
 {

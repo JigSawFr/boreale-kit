@@ -221,7 +221,9 @@
         "wrong_pin": "系统拒绝了此PIN码：PIN码错误，或不是4到8位数字"
     },
     "festive": {
-        "greeting": "圣诞快乐，节日愉快！"
+        "greeting": "圣诞快乐，节日愉快！",
+        "setting": "节日装饰",
+        "setting_hint": "节日期间显示彩灯、飘雪和雪橇。关闭后界面保持简洁。"
     },
     "fw_gate": {
         "status_latest": "目前没有支持此版本的{0}：当前已是最新版本（{2}）。",
