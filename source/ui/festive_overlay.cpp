@@ -70,6 +70,27 @@ NVGcolor faded(NVGcolor color, float alpha)
     return color;
 }
 
+// The frieze along the bottom fades in from its top: the hints and buttons
+// drawn over it stay readable, the ground stays solid
+constexpr float FRIEZE_TOP_ALPHA = 0.08f;
+float frieze_top    = 0.0f;
+float frieze_bottom = 0.0f;
+
+NVGpaint frieze_paint(NVGcontext* vg, NVGcolor color)
+{
+    return nvgLinearGradient(vg, 0.0f, frieze_top, 0.0f, frieze_bottom, faded(color, FRIEZE_TOP_ALPHA), color);
+}
+
+void frieze_fill(NVGcontext* vg, NVGcolor color)
+{
+    nvgFillPaint(vg, frieze_paint(vg, color));
+}
+
+void frieze_stroke(NVGcontext* vg, NVGcolor color)
+{
+    nvgStrokePaint(vg, frieze_paint(vg, color));
+}
+
 NVGcolor lighter(NVGcolor color, float amount)
 {
     return nvgRGBAf(color.r + (1.0f - color.r) * amount, color.g + (1.0f - color.g) * amount, color.b + (1.0f - color.b) * amount, color.a);
@@ -140,7 +161,7 @@ void draw_back_row(NVGcontext* vg, float width, float height, bool dark)
         nvgLineTo(vg, x - 4.0f, base);
         nvgClosePath(vg);
     }
-    nvgFillColor(vg, dark ? nvgRGBA(36, 60, 76, 215) : nvgRGBA(160, 186, 182, 215));
+    frieze_fill(vg, dark ? nvgRGBA(36, 60, 76, 215) : nvgRGBA(160, 186, 182, 215));
     nvgFill(vg);
 }
 
@@ -170,7 +191,7 @@ void draw_firs(NVGcontext* vg, float width, float height, double seconds, bool c
             }
             nvgRect(vg, cx - 1.2f, ground - 3.0f, 2.4f, 3.0f);
         }
-        nvgFillColor(vg, shades[pass]);
+        frieze_fill(vg, shades[pass]);
         nvgFill(vg);
     }
     // Snow on the firs: a white cap on the upper part of each tier (one path)
@@ -196,7 +217,7 @@ void draw_firs(NVGcontext* vg, float width, float height, double seconds, bool c
             nvgClosePath(vg);
         }
     }
-    nvgFillColor(vg, nvgRGBA(246, 250, 255, 240));
+    frieze_fill(vg, nvgRGBA(246, 250, 255, 240));
     nvgFill(vg);
     // A few lit bulbs on the firs
     int index = 0;
@@ -209,7 +230,7 @@ void draw_firs(NVGcontext* vg, float width, float height, double seconds, bool c
         const float lit = chase ? 0.45f + 0.55f * (0.5f + 0.5f * std::sin((float)(6.283185307179586 * (seconds / 1.7 + index * 0.31)))) : 1.0f;
         nvgBeginPath(vg);
         nvgCircle(vg, cx, cy, 2.1f);
-        nvgFillColor(vg, lighter(faded(BULBS[(index / 3) % 4], 0.5f + 0.5f * lit), 0.2f * lit));
+        frieze_fill(vg, lighter(faded(BULBS[(index / 3) % 4], 0.5f + 0.5f * lit), 0.2f * lit));
         nvgFill(vg);
     }
 }
@@ -232,7 +253,7 @@ void draw_big_tree(NVGcontext* vg, float width, float height, double seconds, bo
         nvgClosePath(vg);
     }
     nvgRect(vg, cx - 2.0f, ground - 4.0f, 4.0f, 4.0f);
-    nvgFillColor(vg, dark ? nvgRGBA(26, 88, 56, 245) : nvgRGBA(36, 118, 76, 245));
+    frieze_fill(vg, dark ? nvgRGBA(26, 88, 56, 245) : nvgRGBA(36, 118, 76, 245));
     nvgFill(vg);
     nvgBeginPath(vg);
     for (int tier = 0; tier < 4; tier++)
@@ -247,7 +268,7 @@ void draw_big_tree(NVGcontext* vg, float width, float height, double seconds, bo
         nvgLineTo(vg, cx - s, top + drop);
         nvgClosePath(vg);
     }
-    nvgFillColor(vg, nvgRGBA(246, 250, 255, 240));
+    frieze_fill(vg, nvgRGBA(246, 250, 255, 240));
     nvgFill(vg);
     // Bulbs along the lower edge of the three lower tiers
     for (int tier = 1; tier < 4; tier++)
@@ -258,7 +279,7 @@ void draw_big_tree(NVGcontext* vg, float width, float height, double seconds, bo
             const float lit = chase ? 0.45f + 0.55f * (0.5f + 0.5f * std::sin((float)(6.283185307179586 * (seconds / 1.3 + (tier * 3 + k) * 0.27)))) : 1.0f;
             nvgBeginPath(vg);
             nvgCircle(vg, bx, by, 2.0f);
-            nvgFillColor(vg, lighter(faded(BULBS[(tier + k) % 4], 0.5f + 0.5f * lit), 0.2f * lit));
+            frieze_fill(vg, lighter(faded(BULBS[(tier + k) % 4], 0.5f + 0.5f * lit), 0.2f * lit));
             nvgFill(vg);
         }
     // The star
@@ -280,7 +301,7 @@ void draw_big_tree(NVGcontext* vg, float width, float height, double seconds, bo
         i == 0 ? nvgMoveTo(vg, cx + r * std::cos(a), sy + r * std::sin(a)) : nvgLineTo(vg, cx + r * std::cos(a), sy + r * std::sin(a));
     }
     nvgClosePath(vg);
-    nvgFillColor(vg, gold);
+    nvgFillColor(vg, gold);     // the star stays bright above the fade
     nvgFill(vg);
 }
 
@@ -297,7 +318,7 @@ void draw_village(NVGcontext* vg, float width, float height, double seconds, boo
     const NVGcolor warm = nvgRGBA(255, 214, 120, 255);
     nvgBeginPath(vg);
     nvgRect(vg, 0.0f, ground, width, ROAD);
-    nvgFillColor(vg, dark ? nvgRGBA(34, 42, 60, 240) : nvgRGBA(120, 128, 145, 240));
+    frieze_fill(vg, dark ? nvgRGBA(34, 42, 60, 240) : nvgRGBA(120, 128, 145, 240));
     nvgFill(vg);
     // The snow along the road, in banks
     nvgBeginPath(vg);
@@ -305,7 +326,7 @@ void draw_village(NVGcontext* vg, float width, float height, double seconds, boo
     int bank = 0;
     for (float x = 9.0f; x < width; x += 37.0f, bank++)
         nvgEllipse(vg, x, ground + 0.5f, 5.0f + 0.4f * (festive::fir_height(bank + 3000) - 15.0f), 2.2f);
-    nvgFillColor(vg, snow);
+    frieze_fill(vg, snow);
     nvgFill(vg);
 
     // Houses: bodies (two shades) and chimneys
@@ -323,7 +344,7 @@ void draw_village(NVGcontext* vg, float width, float height, double seconds, boo
             nvgRect(vg, cx - 8.4f, ground - body, 16.8f, body);
             nvgRect(vg, cx + 3.6f, ground - tall + 1.2f, 3.6f, 7.2f);
         }
-        nvgFillColor(vg, pass == 0 ? (dark ? nvgRGBA(58, 66, 98, 245) : nvgRGBA(170, 130, 110, 245)) : (dark ? nvgRGBA(72, 60, 96, 245) : nvgRGBA(140, 125, 150, 245)));
+        frieze_fill(vg, pass == 0 ? (dark ? nvgRGBA(58, 66, 98, 245) : nvgRGBA(170, 130, 110, 245)) : (dark ? nvgRGBA(72, 60, 96, 245) : nvgRGBA(140, 125, 150, 245)));
         nvgFill(vg);
     }
     // Roofs, the snow on them, the windows (lit at night, not all)
@@ -341,7 +362,7 @@ void draw_village(NVGcontext* vg, float width, float height, double seconds, boo
         nvgLineTo(vg, cx, ground - tall);
         nvgClosePath(vg);
     }
-    nvgFillColor(vg, dark ? nvgRGBA(112, 58, 68, 245) : nvgRGBA(130, 60, 60, 245));
+    frieze_fill(vg, dark ? nvgRGBA(112, 58, 68, 245) : nvgRGBA(130, 60, 60, 245));
     nvgFill(vg);
     nvgBeginPath(vg);
     index = 0;
@@ -358,7 +379,7 @@ void draw_village(NVGcontext* vg, float width, float height, double seconds, boo
         nvgLineTo(vg, cx - 11.4f * 0.7f, peak + drop);
         nvgClosePath(vg);
     }
-    nvgFillColor(vg, snow);
+    frieze_fill(vg, snow);
     nvgFill(vg);
     for (int lit = 0; lit < 2; lit++)
     {
@@ -372,7 +393,7 @@ void draw_village(NVGcontext* vg, float width, float height, double seconds, boo
             const float body = festive::house_height(index) * VILLAGE * 0.6f;
             nvgRect(vg, cx - 3.0f, ground - body * 0.7f, 6.0f, 5.4f);
         }
-        nvgFillColor(vg, lit ? warm : (dark ? nvgRGBA(26, 32, 48, 245) : nvgRGBA(96, 106, 126, 245)));
+        frieze_fill(vg, lit ? warm : (dark ? nvgRGBA(26, 32, 48, 245) : nvgRGBA(96, 106, 126, 245)));
         nvgFill(vg);
     }
     // A garland under the eave of one house in three (a path per colour)
@@ -390,7 +411,7 @@ void draw_village(NVGcontext* vg, float width, float height, double seconds, boo
                 if ((index + k) % 4 == colour)
                     nvgCircle(vg, cx - 6.3f + 4.2f * k, eave + 1.6f, 1.2f);
         }
-        nvgFillColor(vg, faded(BULBS[colour], night ? 1.0f : 0.75f));
+        frieze_fill(vg, faded(BULBS[colour], night ? 1.0f : 0.75f));
         nvgFill(vg);
     }
     // Smoke from one chimney in two, while motion is allowed
@@ -410,7 +431,7 @@ void draw_village(NVGcontext* vg, float width, float height, double seconds, boo
                 nvgCircle(vg, cx + 5.4f + 9.0f * r + 1.5f * std::sin(5.0f * r + (float)index), top - 2.0f - 10.0f * r, 1.6f + 3.6f * r);
             }
         }
-        nvgFillColor(vg, dark ? nvgRGBA(205, 214, 228, (unsigned char)(34.0f * fade)) : nvgRGBA(110, 120, 136, (unsigned char)(42.0f * fade)));
+        frieze_fill(vg, dark ? nvgRGBA(205, 214, 228, (unsigned char)(34.0f * fade)) : nvgRGBA(110, 120, 136, (unsigned char)(42.0f * fade)));
         nvgFill(vg);
     }
 
@@ -426,7 +447,7 @@ void draw_village(NVGcontext* vg, float width, float height, double seconds, boo
         nvgRect(vg, cx - 2.6f, ground - LAMP_HEIGHT - 3.6f, 5.2f, 1.4f);
         nvgRect(vg, cx - 2.0f, ground - 2.0f, 4.0f, 2.0f);
     }
-    nvgFillColor(vg, dark ? nvgRGBA(104, 116, 140, 245) : nvgRGBA(62, 58, 72, 245));
+    frieze_fill(vg, dark ? nvgRGBA(104, 116, 140, 245) : nvgRGBA(62, 58, 72, 245));
     nvgFill(vg);
     index = 0;
     for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
@@ -439,12 +460,12 @@ void draw_village(NVGcontext* vg, float width, float height, double seconds, boo
         {
             nvgBeginPath(vg);
             nvgCircle(vg, cx, cy, 15.0f);
-            nvgFillPaint(vg, nvgRadialGradient(vg, cx, cy, 1.0f, 15.0f, faded(warm, dark ? 0.5f : 0.35f), faded(warm, 0.0f)));
+            nvgFillPaint(vg, nvgRadialGradient(vg, cx, cy, 1.0f, 15.0f, faded(warm, dark ? 0.3f : 0.2f), faded(warm, 0.0f)));
             nvgFill(vg);
         }
         nvgBeginPath(vg);
         nvgCircle(vg, cx, cy, 2.4f);
-        nvgFillColor(vg, night ? warm : (dark ? nvgRGBA(150, 158, 176, 245) : nvgRGBA(210, 214, 222, 245)));
+        frieze_fill(vg, night ? warm : (dark ? nvgRGBA(150, 158, 176, 245) : nvgRGBA(210, 214, 222, 245)));
         nvgFill(vg);
     }
 
@@ -460,11 +481,11 @@ void draw_village(NVGcontext* vg, float width, float height, double seconds, boo
         nvgCircle(vg, cx, ground - 11.0f, 3.3f);
         nvgCircle(vg, cx, ground - 16.0f, 2.4f);
     }
-    nvgFillColor(vg, snow);
+    frieze_fill(vg, snow);
     nvgFill(vg);
     if (!dark)
     {
-        nvgStrokeColor(vg, nvgRGBA(140, 156, 178, 220));
+        frieze_stroke(vg, nvgRGBA(140, 156, 178, 220));
         nvgStrokeWidth(vg, 0.8f);
         nvgStroke(vg);
     }
@@ -480,7 +501,7 @@ void draw_village(NVGcontext* vg, float width, float height, double seconds, boo
         nvgCircle(vg, cx - 0.9f, ground - 16.4f, 0.45f);
         nvgCircle(vg, cx + 0.9f, ground - 16.4f, 0.45f);
     }
-    nvgFillColor(vg, nvgRGBA(28, 30, 38, 245));
+    frieze_fill(vg, nvgRGBA(28, 30, 38, 245));
     nvgFill(vg);
     nvgBeginPath(vg);
     index = 0;
@@ -492,7 +513,7 @@ void draw_village(NVGcontext* vg, float width, float height, double seconds, boo
         nvgRect(vg, cx - 3.0f, ground - 14.0f, 6.0f, 1.4f);
         nvgRect(vg, cx + 1.2f, ground - 14.0f, 1.4f, 3.6f);
     }
-    nvgFillColor(vg, nvgRGB(200, 48, 58));
+    frieze_fill(vg, nvgRGB(200, 48, 58));
     nvgFill(vg);
 }
 
@@ -518,25 +539,25 @@ void draw_car(NVGcontext* vg, float width, float height, double seconds, float f
     nvgBeginPath(vg);
     nvgRoundedRect(vg, x - 11.0f, ground - 7.6f, 22.0f, 5.2f, 1.6f);
     nvgRoundedRect(vg, x - 5.0f, ground - 11.4f, 11.0f, 4.4f, 1.6f);
-    nvgFillColor(vg, nvgRGB(52, 110, 170));
+    frieze_fill(vg, nvgRGB(52, 110, 170));
     nvgFill(vg);
     nvgBeginPath(vg);
     nvgRect(vg, x - 3.8f, ground - 10.6f, 3.6f, 2.8f);
     nvgRect(vg, x + 0.8f, ground - 10.6f, 3.6f, 2.8f);
-    nvgFillColor(vg, nvgRGB(196, 222, 240));
+    frieze_fill(vg, nvgRGB(196, 222, 240));
     nvgFill(vg);
     nvgBeginPath(vg);
     nvgCircle(vg, x - 6.4f, ground - 2.0f, 2.0f);
     nvgCircle(vg, x + 6.4f, ground - 2.0f, 2.0f);
-    nvgFillColor(vg, nvgRGB(22, 24, 30));
+    frieze_fill(vg, nvgRGB(22, 24, 30));
     nvgFill(vg);
     nvgBeginPath(vg);
     nvgRect(vg, x - 11.0f, ground - 6.6f, 1.4f, 1.8f);
-    nvgFillColor(vg, warm);
+    frieze_fill(vg, warm);
     nvgFill(vg);
     nvgBeginPath(vg);
     nvgRect(vg, x + 9.8f, ground - 6.6f, 1.2f, 1.8f);
-    nvgFillColor(vg, nvgRGB(224, 56, 60));
+    frieze_fill(vg, nvgRGB(224, 56, 60));
     nvgFill(vg);
     nvgRestore(vg);
 }
@@ -1017,6 +1038,8 @@ void on_overlay(NVGcontext* vg)
         draw_sleigh_flight(vg, width, height, seconds, fade, dark);
     }
     draw_garland(vg, width, seconds, chase, dark);
+    frieze_top    = height - BIG_TREE - ROAD;
+    frieze_bottom = height - ROAD - 8.0f;
     draw_back_row(vg, width, height, dark);
     draw_firs(vg, width, height, seconds, chase, dark);
     draw_big_tree(vg, width, height, seconds, chase, dark);
