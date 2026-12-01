@@ -221,7 +221,9 @@
         "wrong_pin": "das System hat die Geheimzahl abgelehnt: falsche Geheimzahl oder nicht 4 bis 8 Ziffern"
     },
     "festive": {
-        "greeting": "Frohe Weihnachten und schöne Feiertage!"
+        "greeting": "Frohe Weihnachten und schöne Feiertage!",
+        "setting": "Saisondekoration",
+        "setting_hint": "Lichterkette, Schnee und ein Schlitten zu den Festtagen. Aus: Die Bildschirme bleiben schlicht."
     },
     "fw_gate": {
         "status_latest": "Noch keine {0}-Version unterstützt sie: Sie haben die neueste ({2}).",

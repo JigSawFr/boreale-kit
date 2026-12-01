@@ -221,7 +221,9 @@
         "wrong_pin": "the system refused the PIN: wrong PIN, or not 4 to 8 digits"
     },
     "festive": {
-        "greeting": "Merry Christmas and happy holidays!"
+        "greeting": "Merry Christmas and happy holidays!",
+        "setting": "Seasonal decor",
+        "setting_hint": "A garland, snow and a sleigh around the holidays. Off keeps the screens plain."
     },
     "fw_gate": {
         "status_latest": "No {0} version supports it yet: you have the latest one ({2}).",
