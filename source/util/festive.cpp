@@ -87,6 +87,27 @@ Flake snowflake(int index, double seconds, float width, float height)
     return flake;
 }
 
+int star_count(float width)
+{
+    if (width <= 0.0f)
+        return 0;
+    const int n = (int)(width / 45.0f);
+    return n < 1 ? 1 : (n > MAX_STARS ? MAX_STARS : n);
+}
+
+Star star(int index, double seconds, float width, float height)
+{
+    const uint32_t i   = (uint32_t)index;
+    const double hz    = 0.2 + 0.4 * unit(i, 11);
+    const double wave  = 0.5 + 0.5 * std::sin(6.283185307179586 * (seconds * hz + unit(i, 12)));
+    Star s;
+    s.x      = 8.0f + (width - 16.0f) * unit(i, 9);
+    s.y      = 28.0f + (height * 0.6f - 28.0f) * unit(i, 10);
+    s.radius = 0.8f + 1.1f * unit(i, 13);
+    s.alpha  = 0.1f + 0.8f * (float)(wave * wave);
+    return s;
+}
+
 bool is_gift_day(int month, int day)
 {
     return month == 12 && (day == 24 || day == 25);

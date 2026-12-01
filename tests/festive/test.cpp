@@ -136,6 +136,29 @@ static void test_gifts()
     }
 }
 
+static void test_stars()
+{
+    CHECK(festive::star_count(0.0f) == 0 && festive::star_count(10.0f) == 1);
+    CHECK(festive::star_count(900.0f) == 20 && festive::star_count(1280.0f) == festive::MAX_STARS);
+    const float width = 1280.0f, height = 720.0f;
+    bool twinkles = false;
+    for (int i = 0; i < festive::MAX_STARS; i++)
+    {
+        const festive::Star first = festive::star(i, 0.0, width, height);
+        for (double t = 0.0; t < 120.0; t += 0.9)
+        {
+            const festive::Star st = festive::star(i, t, width, height);
+            CHECK(st.x >= 8.0f - 1e-3f && st.x <= width - 8.0f + 1e-3f);
+            CHECK(st.y >= 28.0f - 1e-3f && st.y <= height * 0.6f + 1e-3f);   // under the garland, upper part
+            CHECK(st.x == first.x && st.y == first.y && st.radius == first.radius);   // it keeps its place
+            CHECK(st.radius >= 0.8f - 1e-6f && st.radius <= 1.9f + 1e-6f);
+            CHECK(st.alpha >= 0.1f - 1e-6f && st.alpha <= 0.9f + 1e-6f);
+            twinkles = twinkles || st.alpha != first.alpha;
+        }
+    }
+    CHECK(twinkles);
+}
+
 static void test_fade()
 {
     CHECK(festive::motion_fade(0.0, 60.0) == 1.0f && festive::motion_fade(56.0, 60.0) == 1.0f);
@@ -152,6 +175,7 @@ int main()
     test_snow();
     test_sleigh();
     test_gifts();
+    test_stars();
     test_fade();
-    CHECK_DONE("festive days, lights, firs, snow, sleigh, gifts and fade assertions passed");
+    CHECK_DONE("festive days, lights, firs, snow, stars, sleigh, gifts and fade assertions passed");
 }
