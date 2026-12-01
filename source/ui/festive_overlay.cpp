@@ -24,10 +24,12 @@ constexpr float GARLAND_SWAG    = 160.0f;
 constexpr float GARLAND_SAG     = 12.0f;
 constexpr float GARLAND_GAP     = 40.0f;
 constexpr float FIR_STEP        = 21.0f;
+constexpr float ROAD            = 3.0f;            // the road along the bottom edge
+constexpr float LAMP_HEIGHT     = 22.0f;
 
 constexpr float SLEIGH_SCALE    = 1.3f;             // the drawing is made at 1, the screen shows it 30 % larger
 constexpr float SLEIGH_SPAN     = 240.0f;           // the extra width the sleigh crosses to enter and leave
-constexpr float SLEIGH_LIFT     = 56.0f;            // its runners fly this far above the bottom edge
+constexpr float SLEIGH_LIFT     = 96.0f;            // its runners fly this far above the bottom edge: over the hint bar (about 73 high on 720), not across its buttons
 
 const NVGcolor BULBS[] = { nvgRGB(224, 56, 79), nvgRGB(242, 201, 76), nvgRGB(63, 174, 106), nvgRGB(120, 190, 240) };
 
@@ -106,6 +108,7 @@ void draw_garland(NVGcontext* vg, float width, double seconds, bool chase, bool 
 
 void draw_firs(NVGcontext* vg, float width, float height, double seconds, bool chase, bool dark)
 {
+    const float ground = height - ROAD;   // the road runs along the bottom edge
     const NVGcolor shades[2] = { dark ? nvgRGBA(21, 74, 48, 235) : nvgRGBA(29, 107, 69, 235), dark ? nvgRGBA(33, 100, 64, 235) : nvgRGBA(47, 130, 86, 235) };
     for (int pass = 0; pass < 2; pass++)
     {
@@ -113,21 +116,21 @@ void draw_firs(NVGcontext* vg, float width, float height, double seconds, bool c
         int index = 0;
         for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
         {
-            if (index % 2 != pass)
+            if (index % 2 != pass || festive::skyline(index) != festive::Skyline::FIR)
                 continue;
             const float tall = festive::fir_height(index);
             const float cx   = x + 5.0f * (festive::fir_height(index + 1000) - 15.0f) / 10.0f;
             for (int tier = 0; tier < 3; tier++)
             {
-                const float top    = height - tall * (1.0f - 0.28f * tier) + tier * 3.0f;
-                const float base   = height - tall * (0.62f - 0.30f * tier) + tier * 3.0f;
+                const float top    = ground - tall * (1.0f - 0.28f * tier) + tier * 3.0f;
+                const float base   = ground - tall * (0.62f - 0.30f * tier) + tier * 3.0f;
                 const float spread = 5.0f + 3.0f * (tier + 1);
                 nvgMoveTo(vg, cx, top);
                 nvgLineTo(vg, cx + spread, base);
                 nvgLineTo(vg, cx - spread, base);
                 nvgClosePath(vg);
             }
-            nvgRect(vg, cx - 1.2f, height - 3.0f, 2.4f, 3.0f);
+            nvgRect(vg, cx - 1.2f, ground - 3.0f, 2.4f, 3.0f);
         }
         nvgFillColor(vg, shades[pass]);
         nvgFill(vg);
@@ -137,12 +140,14 @@ void draw_firs(NVGcontext* vg, float width, float height, double seconds, bool c
     int cap_index = 0;
     for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, cap_index++)
     {
+        if (festive::skyline(cap_index) != festive::Skyline::FIR)
+            continue;
         const float tall = festive::fir_height(cap_index);
         const float cx   = x + 5.0f * (festive::fir_height(cap_index + 1000) - 15.0f) / 10.0f;
         for (int tier = 0; tier < 3; tier++)
         {
-            const float top    = height - tall * (1.0f - 0.28f * tier) + tier * 3.0f;
-            const float base   = height - tall * (0.62f - 0.30f * tier) + tier * 3.0f;
+            const float top    = ground - tall * (1.0f - 0.28f * tier) + tier * 3.0f;
+            const float base   = ground - tall * (0.62f - 0.30f * tier) + tier * 3.0f;
             const float spread = 5.0f + 3.0f * (tier + 1);
             const float drop   = (base - top) * 0.42f;
             nvgMoveTo(vg, cx, top);
@@ -159,14 +164,125 @@ void draw_firs(NVGcontext* vg, float width, float height, double seconds, bool c
     int index = 0;
     for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
     {
-        if (index % 3 != 1)
+        if (index % 3 != 1 || festive::skyline(index) != festive::Skyline::FIR)
             continue;
         const float cx = x + 5.0f * (festive::fir_height(index + 1000) - 15.0f) / 10.0f;
-        const float cy = height - festive::fir_height(index) * 0.45f;
+        const float cy = ground - festive::fir_height(index) * 0.45f;
         const float lit = chase ? 0.45f + 0.55f * (0.5f + 0.5f * std::sin((float)(6.283185307179586 * (seconds / 1.7 + index * 0.31)))) : 1.0f;
         nvgBeginPath(vg);
         nvgCircle(vg, cx, cy, 2.1f);
         nvgFillColor(vg, lighter(faded(BULBS[(index / 3) % 4], 0.5f + 0.5f * lit), 0.2f * lit));
+        nvgFill(vg);
+    }
+}
+
+// The village among the firs: a road along the bottom edge, houses with a
+// snowy roof and a lit window, lamp posts with a warm glow. Each kind is one
+// path and one fill (the lamps' glow apart), nothing allocated.
+void draw_village(NVGcontext* vg, float width, float height, bool dark)
+{
+    const float ground = height - ROAD;
+    nvgBeginPath(vg);
+    nvgRect(vg, 0.0f, ground, width, ROAD);
+    nvgFillColor(vg, dark ? nvgRGBA(34, 42, 60, 240) : nvgRGBA(120, 128, 145, 240));
+    nvgFill(vg);
+    nvgBeginPath(vg);
+    nvgRect(vg, 0.0f, ground, width, 1.0f);
+    nvgFillColor(vg, nvgRGBA(246, 250, 255, 220));
+    nvgFill(vg);
+
+    // Bodies (two shades) and chimneys
+    for (int pass = 0; pass < 2; pass++)
+    {
+        nvgBeginPath(vg);
+        int index = 0;
+        for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
+        {
+            if (festive::skyline(index) != festive::Skyline::HOUSE || index % 2 != pass)
+                continue;
+            const float tall = festive::house_height(index);
+            const float cx   = x + 5.0f * (festive::fir_height(index + 1000) - 15.0f) / 10.0f;
+            const float body = tall * 0.6f;
+            nvgRect(vg, cx - 7.0f, ground - body, 14.0f, body);
+            nvgRect(vg, cx + 3.0f, ground - tall + 1.0f, 3.0f, 6.0f);
+        }
+        nvgFillColor(vg, pass == 0 ? (dark ? nvgRGBA(58, 66, 98, 245) : nvgRGBA(170, 130, 110, 245)) : (dark ? nvgRGBA(72, 60, 96, 245) : nvgRGBA(140, 125, 150, 245)));
+        nvgFill(vg);
+    }
+    // Roofs, then the snow on them, then the lit windows
+    nvgBeginPath(vg);
+    int index = 0;
+    for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
+    {
+        if (festive::skyline(index) != festive::Skyline::HOUSE)
+            continue;
+        const float tall = festive::house_height(index);
+        const float cx   = x + 5.0f * (festive::fir_height(index + 1000) - 15.0f) / 10.0f;
+        const float eave = ground - tall * 0.6f;
+        nvgMoveTo(vg, cx - 9.5f, eave);
+        nvgLineTo(vg, cx + 9.5f, eave);
+        nvgLineTo(vg, cx, ground - tall);
+        nvgClosePath(vg);
+    }
+    nvgFillColor(vg, dark ? nvgRGBA(112, 58, 68, 245) : nvgRGBA(130, 60, 60, 245));
+    nvgFill(vg);
+    nvgBeginPath(vg);
+    index = 0;
+    for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
+    {
+        if (festive::skyline(index) != festive::Skyline::HOUSE)
+            continue;
+        const float tall = festive::house_height(index);
+        const float cx   = x + 5.0f * (festive::fir_height(index + 1000) - 15.0f) / 10.0f;
+        const float peak = ground - tall;
+        const float drop = tall * 0.4f * 0.7f;
+        nvgMoveTo(vg, cx, peak);
+        nvgLineTo(vg, cx + 9.5f * 0.7f, peak + drop);
+        nvgLineTo(vg, cx - 9.5f * 0.7f, peak + drop);
+        nvgClosePath(vg);
+    }
+    nvgFillColor(vg, nvgRGBA(246, 250, 255, 240));
+    nvgFill(vg);
+    nvgBeginPath(vg);
+    index = 0;
+    for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
+    {
+        if (festive::skyline(index) != festive::Skyline::HOUSE)
+            continue;
+        const float body = festive::house_height(index) * 0.6f;
+        const float cx   = x + 5.0f * (festive::fir_height(index + 1000) - 15.0f) / 10.0f;
+        nvgRect(vg, cx - 2.5f, ground - body * 0.7f, 5.0f, 4.5f);
+    }
+    nvgFillColor(vg, nvgRGBA(255, 214, 120, 245));
+    nvgFill(vg);
+
+    // Lamp posts: poles in one path, then a glow and a bulb each
+    nvgBeginPath(vg);
+    index = 0;
+    for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
+    {
+        if (festive::skyline(index) != festive::Skyline::LAMP)
+            continue;
+        const float cx = x + 5.0f * (festive::fir_height(index + 1000) - 15.0f) / 10.0f;
+        nvgRect(vg, cx - 0.8f, ground - LAMP_HEIGHT, 1.6f, LAMP_HEIGHT);
+    }
+    nvgFillColor(vg, dark ? nvgRGBA(30, 36, 52, 245) : nvgRGBA(60, 56, 66, 245));
+    nvgFill(vg);
+    index = 0;
+    for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
+    {
+        if (festive::skyline(index) != festive::Skyline::LAMP)
+            continue;
+        const float cx = x + 5.0f * (festive::fir_height(index + 1000) - 15.0f) / 10.0f;
+        const float cy = ground - LAMP_HEIGHT;
+        const NVGcolor warm = nvgRGBA(255, 214, 120, 255);
+        nvgBeginPath(vg);
+        nvgCircle(vg, cx, cy, 14.0f);
+        nvgFillPaint(vg, nvgRadialGradient(vg, cx, cy, 1.0f, 14.0f, faded(warm, dark ? 0.5f : 0.35f), faded(warm, 0.0f)));
+        nvgFill(vg);
+        nvgBeginPath(vg);
+        nvgCircle(vg, cx, cy, 2.2f);
+        nvgFillColor(vg, warm);
         nvgFill(vg);
     }
 }
@@ -410,7 +526,7 @@ void draw_sleigh_flight(NVGcontext* vg, float width, float height, double second
             const float x0 = -110.0f + (width + SLEIGH_SPAN) * at - 14.0f * SLEIGH_SCALE;
             const float y0 = height - SLEIGH_LIFT + 4.0f * std::sin(6.2831853f * at * 3.0f) - 6.0f;
             // it keeps a little of the sleigh's speed while it falls
-            draw_gift(vg, x0 + 70.0f * fall, y0 + (height - 14.0f - y0) * fall, 1.6f * fall * (slot % 2 ? 1.0f : -1.0f), slot);
+            draw_gift(vg, x0 + 70.0f * fall, y0 + (height - ROAD - 11.0f - y0) * fall, 1.6f * fall * (slot % 2 ? 1.0f : -1.0f), slot);
         }
         nvgRestore(vg);
     }
@@ -648,6 +764,7 @@ void on_overlay(NVGcontext* vg)
     }
     draw_garland(vg, aurore::Application::contentWidth, seconds, chase, dark);
     draw_firs(vg, aurore::Application::contentWidth, aurore::Application::contentHeight, seconds, chase, dark);
+    draw_village(vg, aurore::Application::contentWidth, aurore::Application::contentHeight, dark);
 }
 
 void on_run_loop()

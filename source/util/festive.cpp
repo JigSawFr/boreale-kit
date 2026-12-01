@@ -114,6 +114,28 @@ float fir_height(int index)
     return 15.0f + 10.0f * unit((uint32_t)index, 0);
 }
 
+namespace
+{
+Skyline candidate(int index)
+{
+    const float u = unit((uint32_t)index, 7);
+    return u < 0.50f ? Skyline::FIR : (u < 0.80f ? Skyline::HOUSE : Skyline::LAMP);
+}
+}   // namespace
+
+Skyline skyline(int index)
+{
+    const Skyline kind = candidate(index);
+    if (kind == Skyline::LAMP && index > 0 && candidate(index - 1) == Skyline::LAMP)
+        return Skyline::FIR;
+    return kind;
+}
+
+float house_height(int index)
+{
+    return 14.0f + 8.0f * unit((uint32_t)index, 8);
+}
+
 int flake_count(float width)
 {
     if (width <= 0.0f)

@@ -53,6 +53,25 @@ static void test_firs()
     }
 }
 
+static void test_skyline()
+{
+    int firs = 0, houses = 0, lamps = 0;
+    for (int i = 0; i < 400; i++)
+    {
+        const festive::Skyline kind = festive::skyline(i);
+        CHECK(kind == festive::skyline(i));   // a function of the place only
+        CHECK(!(kind == festive::Skyline::LAMP && i > 0 && festive::skyline(i - 1) == festive::Skyline::LAMP));
+        firs += kind == festive::Skyline::FIR;
+        houses += kind == festive::Skyline::HOUSE;
+        lamps += kind == festive::Skyline::LAMP;
+        const float h = festive::house_height(i);
+        CHECK(h >= 14.0f && h <= 22.0f);
+    }
+    // Firs most, then houses, a lamp post now and then
+    CHECK(firs > houses && houses > lamps && lamps > 15);
+    CHECK(firs + houses + lamps == 400);
+}
+
 static void test_snow()
 {
     CHECK(festive::flake_count(0.0f) == 0);
@@ -222,6 +241,7 @@ int main()
     test_greeting();
     test_lights();
     test_firs();
+    test_skyline();
     test_snow();
     test_sleigh();
     test_gifts();

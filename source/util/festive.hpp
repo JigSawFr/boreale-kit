@@ -124,4 +124,18 @@ float gift_fall(float progress, int slot);
 constexpr double FADE_SECONDS = 3.0;
 float motion_fade(double idle, double idle_limit);
 
+// What stands at a place along the bottom edge: a fir, a house (about half
+// as many as firs) or a lamp post. A function of the place only, with never
+// two lamp posts side by side.
+enum class Skyline
+{
+    FIR,
+    HOUSE,
+    LAMP
+};
+Skyline skyline(int index);
+
+// A house's height in layout units, 14 to 22, a function of its place only.
+float house_height(int index);
+
 }   // namespace festive
