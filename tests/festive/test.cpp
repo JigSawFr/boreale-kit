@@ -55,21 +55,68 @@ static void test_firs()
 
 static void test_skyline()
 {
-    int firs = 0, houses = 0, lamps = 0;
+    int firs = 0, houses = 0, lamps = 0, snowmen = 0;
     for (int i = 0; i < 400; i++)
     {
         const festive::Skyline kind = festive::skyline(i);
         CHECK(kind == festive::skyline(i));   // a function of the place only
+        CHECK(kind != festive::Skyline::NONE);
         CHECK(!(kind == festive::Skyline::LAMP && i > 0 && festive::skyline(i - 1) == festive::Skyline::LAMP));
+        CHECK(!(kind == festive::Skyline::SNOWMAN && i > 0 && festive::skyline(i - 1) == festive::Skyline::SNOWMAN));
         firs += kind == festive::Skyline::FIR;
         houses += kind == festive::Skyline::HOUSE;
         lamps += kind == festive::Skyline::LAMP;
+        snowmen += kind == festive::Skyline::SNOWMAN;
         const float h = festive::house_height(i);
         CHECK(h >= 14.0f && h <= 22.0f);
     }
-    // Firs most, then houses, a lamp post now and then
-    CHECK(firs > houses && houses > lamps && lamps > 15);
-    CHECK(firs + houses + lamps == 400);
+    // Firs most, then houses, lamp posts, a snowman now and then
+    CHECK(firs > houses && houses > lamps && lamps > snowmen && snowmen > 5);
+    CHECK(firs + houses + lamps + snowmen == 400);
+    // The big tree's clearing, at 30 % of the width
+    CHECK(festive::skyline_at(5, 384.0f, 1280.0f) == festive::Skyline::NONE);
+    CHECK(festive::skyline_at(5, 384.0f + festive::BIG_TREE_CLEAR + 1.0f, 1280.0f) == festive::skyline(5));
+    CHECK(festive::skyline_at(5, 100.0f, 1280.0f) == festive::skyline(5));
+}
+
+static void test_night()
+{
+    CHECK(!festive::is_night(8) && !festive::is_night(12) && !festive::is_night(16));
+    CHECK(festive::is_night(17) && festive::is_night(23) && festive::is_night(0) && festive::is_night(7));
+    int evening = 0, late = 0;
+    for (int i = 0; i < 200; i++)
+    {
+        CHECK(!festive::window_lit(i, 12));   // none by day
+        CHECK(festive::window_lit(i, 19) == festive::window_lit(i, 19));
+        evening += festive::window_lit(i, 19);
+        late += festive::window_lit(i, 2);
+        CHECK(!festive::window_lit(i, 2) || festive::window_lit(i, 19));   // a window lit late is lit in the evening
+    }
+    CHECK(evening > 140 && evening < 180);   // about 80 %
+    CHECK(late > 90 && late < evening);      // about 55 %
+}
+
+static void test_smoke_and_car()
+{
+    for (int i = 0; i < 20; i++)
+        for (int puff = 0; puff < festive::SMOKE_PUFFS; puff++)
+            for (double t = 0.0; t < 20.0; t += 0.7)
+            {
+                const float r = festive::smoke_rise(i, puff, t);
+                CHECK(r >= 0.0f && r < 1.0f);
+            }
+    // The puffs of a chimney are spread, not on top of one another
+    CHECK(festive::smoke_rise(3, 0, 1.0) != festive::smoke_rise(3, 1, 1.0));
+    CHECK(festive::smoke_rise(3, 0, 1.0) < festive::smoke_rise(3, 0, 1.5) || festive::smoke_rise(3, 0, 1.5) < 0.2f);
+    int on_road = 0;
+    for (double t = 0.0; t < festive::CAR_EVERY * 4; t += 0.5)
+    {
+        const float p = festive::car_progress(t);
+        CHECK(p == -1.0f || (p >= 0.0f && p < 1.0f));
+        on_road += p >= 0.0f;
+    }
+    CHECK(on_road == (int)(festive::CAR_DRIVE / 0.5) * 4);
+    CHECK(festive::car_progress(0.0) < 0.0f);   // not at once
 }
 
 static void test_snow()
@@ -242,6 +289,8 @@ int main()
     test_lights();
     test_firs();
     test_skyline();
+    test_night();
+    test_smoke_and_car();
     test_snow();
     test_sleigh();
     test_gifts();
@@ -249,5 +298,5 @@ int main()
     test_seasons();
     test_lanterns_and_bats();
     test_fade();
-    CHECK_DONE("festive days, lights, firs, snow, stars, sleigh, gifts, seasons, lanterns, bats and fade assertions passed");
+    CHECK_DONE("festive days, lights, firs, snow, stars, sleigh, gifts, seasons, lanterns, bats, fade, village, night, smoke and car assertions passed");
 }

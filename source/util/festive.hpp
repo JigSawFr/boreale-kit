@@ -124,16 +124,46 @@ float gift_fall(float progress, int slot);
 constexpr double FADE_SECONDS = 3.0;
 float motion_fade(double idle, double idle_limit);
 
-// What stands at a place along the bottom edge: a fir, a house (about half
-// as many as firs) or a lamp post. A function of the place only, with never
-// two lamp posts side by side.
+// What stands at a place along the bottom edge: a fir (half of them), a
+// house, a lamp post or now and then a snowman. A function of the place
+// only, with never two lamp posts nor two snowmen side by side.
 enum class Skyline
 {
     FIR,
     HOUSE,
-    LAMP
+    LAMP,
+    SNOWMAN,
+    NONE    // the clearing around the big tree
 };
 Skyline skyline(int index);
+
+// The big decorated tree stands at this share of the width (left of the
+// apps' hints, right of their clock), the places within BIG_TREE_CLEAR of it
+// left empty.
+constexpr float BIG_TREE_AT    = 0.3f;
+constexpr float BIG_TREE_CLEAR = 22.0f;
+// skyline(index) for a place drawn at `x` on a screen `width` wide: NONE in
+// the big tree's clearing.
+Skyline skyline_at(int index, float x, float width);
+
+// Night by the console's clock: from 17:00 to 7:59. The windows and the lamp
+// posts are lit only then.
+bool is_night(int hour);
+// Whether the window of the house at `index` is lit at `hour`: none by day,
+// most at night, fewer after 23:00 (a function of the place and the hour).
+bool window_lit(int index, int hour);
+
+// The chimney smoke: SMOKE_PUFFS puffs over a house, each rising 0 to 1 and
+// starting again (a function of the place and the time).
+constexpr int SMOKE_PUFFS = 3;
+float smoke_rise(int index, int puff, double seconds);
+
+// A small car drives along the road from right to left every CAR_EVERY
+// seconds, for CAR_DRIVE seconds. Its progress, 0 to 1, or -1 while it is not
+// on the road.
+constexpr double CAR_EVERY = 37.0;
+constexpr double CAR_DRIVE = 12.0;
+float car_progress(double seconds);
 
 // A house's height in layout units, 14 to 22, a function of its place only.
 float house_height(int index);
