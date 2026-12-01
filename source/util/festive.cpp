@@ -87,10 +87,29 @@ Flake snowflake(int index, double seconds, float width, float height)
     return flake;
 }
 
-float sleigh_progress(double seconds)
+bool is_gift_day(int month, int day)
+{
+    return month == 12 && (day == 24 || day == 25);
+}
+
+float gift_drop_at(int slot)
+{
+    return 0.2f * (float)(slot + 1);
+}
+
+float gift_fall(float progress, int slot)
+{
+    const float u = (progress - gift_drop_at(slot)) / GIFT_FALL;
+    if (progress < 0.0f || u < 0.0f || u >= 1.0f)
+        return -1.0f;
+    return u * u;
+}
+
+float sleigh_progress(double seconds, bool gift_day)
 {
     // The first flight comes a good while after the start, not at once
-    const double t = std::fmod(seconds, SLEIGH_EVERY) - (SLEIGH_EVERY - SLEIGH_FLIGHT);
+    const double every = gift_day ? SLEIGH_EVERY_GIFTS : SLEIGH_EVERY;
+    const double t     = std::fmod(seconds, every) - (every - SLEIGH_FLIGHT);
     if (t < 0.0)
         return -1.0f;
     return (float)(t / SLEIGH_FLIGHT);

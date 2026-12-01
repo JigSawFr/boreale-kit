@@ -52,7 +52,23 @@ Flake snowflake(int index, double seconds, float width, float height);
 // or -1 while it is not in the sky.
 constexpr double SLEIGH_EVERY  = 50.0;
 constexpr double SLEIGH_FLIGHT = 16.0;
-float sleigh_progress(double seconds);
+// On 24 and 25 December it comes twice as often (SLEIGH_EVERY / 2) and drops gifts.
+constexpr double SLEIGH_EVERY_GIFTS = 25.0;
+float sleigh_progress(double seconds, bool gift_day = false);
+
+// 24 and 25 December: the sleigh comes more often and drops gifts.
+bool is_gift_day(int month, int day);
+
+// The gifts it drops during a flight: GIFT_SLOTS of them, the first at a fifth of
+// the way across, then every fifth, each falling for GIFT_FALL of the flight.
+constexpr int GIFT_SLOTS   = 4;
+constexpr float GIFT_FALL  = 0.09f;
+// Where slot `slot` leaves the sleigh, 0 to 1 across the screen.
+float gift_drop_at(int slot);
+// How far slot `slot`'s gift has fallen at flight progress `progress` (0 just
+// left the sleigh, 1 in the firs, accelerating as it falls), or -1 when it is not
+// in the air (not yet dropped, or landed).
+float gift_fall(float progress, int slot);
 
 // How much of the moving decor (snow, sleigh) is drawn, 0 to 1: all of it
 // while the console is used, fading out over the last FADE_SECONDS before

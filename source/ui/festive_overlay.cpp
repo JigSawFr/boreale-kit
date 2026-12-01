@@ -36,6 +36,8 @@ int frames_since    = 0;
 aurore::Time asked  = 0;     // when the last redraw was asked for
 
 // The day, read once a minute (a console wakes up on another day)
+bool gift_day = false;   // 24 and 25 December, read with the day
+
 bool on_today()
 {
     static std::time_t minute = -1;
@@ -46,7 +48,10 @@ bool on_today()
         minute = now / 60;
         std::tm local{};
         if (localtime_r(&now, &local))
-            on = festive::is_christmas(local.tm_mon + 1, local.tm_mday);
+        {
+            on       = festive::is_christmas(local.tm_mon + 1, local.tm_mday);
+            gift_day = festive::is_gift_day(local.tm_mon + 1, local.tm_mday);
+        }
     }
     return on;
 }
@@ -292,13 +297,54 @@ void draw_sleigh(NVGcontext* vg, double seconds, bool dark)
     nvgFill(vg);
 }
 
+// A wrapped gift falling from the sleigh into the firs (on 24 and 25 December)
+void draw_gift(NVGcontext* vg, float x, float y, float turn, int slot)
+{
+    const NVGcolor wrap = BULBS[slot % 4];
+    nvgSave(vg);
+    nvgTranslate(vg, x, y);
+    nvgRotate(vg, turn);
+    nvgBeginPath(vg);
+    nvgRect(vg, -5.0f, -4.5f, 10.0f, 9.0f);
+    nvgFillColor(vg, wrap);
+    nvgFill(vg);
+    nvgBeginPath(vg);
+    nvgRect(vg, -1.0f, -4.5f, 2.0f, 9.0f);
+    nvgRect(vg, -5.0f, -0.8f, 10.0f, 1.6f);
+    nvgFillColor(vg, nvgRGB(250, 250, 250));
+    nvgFill(vg);
+    nvgBeginPath(vg);
+    nvgEllipse(vg, -2.2f, -5.6f, 2.2f, 1.4f);
+    nvgEllipse(vg, 2.2f, -5.6f, 2.2f, 1.4f);
+    nvgFillColor(vg, nvgRGB(250, 250, 250));
+    nvgFill(vg);
+    nvgRestore(vg);
+}
+
 void draw_sleigh_flight(NVGcontext* vg, float width, float height, double seconds, float fade, bool dark)
 {
-    const float p = festive::sleigh_progress(seconds);
+    const float p = festive::sleigh_progress(seconds, gift_day);
     if (p < 0.0f)
         return;
     const float x = -110.0f + (width + SLEIGH_SPAN) * p;
     const float y = height - SLEIGH_LIFT + 4.0f * std::sin(6.2831853f * p * 3.0f);
+    if (gift_day)
+    {
+        nvgSave(vg);
+        nvgGlobalAlpha(vg, fade);
+        for (int slot = 0; slot < festive::GIFT_SLOTS; slot++)
+        {
+            const float fall = festive::gift_fall(p, slot);
+            if (fall < 0.0f)
+                continue;
+            const float at = festive::gift_drop_at(slot);
+            const float x0 = -110.0f + (width + SLEIGH_SPAN) * at - 14.0f * SLEIGH_SCALE;
+            const float y0 = height - SLEIGH_LIFT + 4.0f * std::sin(6.2831853f * at * 3.0f) - 6.0f;
+            // it keeps a little of the sleigh's speed while it falls
+            draw_gift(vg, x0 + 70.0f * fall, y0 + (height - 14.0f - y0) * fall, 1.6f * fall * (slot % 2 ? 1.0f : -1.0f), slot);
+        }
+        nvgRestore(vg);
+    }
     nvgSave(vg);
     nvgGlobalAlpha(vg, fade);
     nvgTranslate(vg, x, y);
