@@ -1,7 +1,8 @@
 // festive — the Christmas decor's rules, apart from the drawing (ui/festive_overlay):
 // the days it is on, the days the greeting is said, how bright each bulb of the garland is while the lights
-// chase one another, and the firs' heights. Plain C++ so the host tests can
-// run it (tests/festive).
+// chase one another, the firs' heights, where each snowflake is at a given
+// second, when the sleigh flies over and how the decor fades out when nobody
+// touches the console. Plain C++ so the host tests can run it (tests/festive).
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #pragma once
 
@@ -28,5 +29,36 @@ float bulb_light(int index, double seconds, bool chase);
 
 // A fir's height in layout units, 15 to 25, a function of its place only.
 float fir_height(int index);
+
+// How many snowflakes a screen `width` layout units wide gets (at most
+// MAX_FLAKES; a narrow window gets fewer, never none above 0 width).
+constexpr int MAX_FLAKES = 40;
+int flake_count(float width);
+
+// One snowflake: where it is (layout units) and how it looks. A function of its
+// place in the sky (`index`), the time and the screen only, so nothing is
+// kept between frames. It falls at its own pace, sways and drifts with a light
+// wind, and starts again from the top (y runs from -4 to height + 4).
+struct Flake
+{
+    float x, y;
+    float radius;   // 1.4 to 3
+    float alpha;    // 0.5 to 0.9
+};
+Flake snowflake(int index, double seconds, float width, float height);
+
+// The sleigh flies over the forest from left to right every SLEIGH_EVERY
+// seconds, for SLEIGH_FLIGHT seconds. Its progress across the screen, 0 to 1,
+// or -1 while it is not in the sky.
+constexpr double SLEIGH_EVERY  = 50.0;
+constexpr double SLEIGH_FLIGHT = 16.0;
+float sleigh_progress(double seconds);
+
+// How much of the moving decor (snow, sleigh) is drawn, 0 to 1: all of it
+// while the console is used, fading out over the last FADE_SECONDS before
+// `idle_limit` seconds without input, none after. `idle` is the seconds since
+// the last input.
+constexpr double FADE_SECONDS = 3.0;
+float motion_fade(double idle, double idle_limit);
 
 }   // namespace festive

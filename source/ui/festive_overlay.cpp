@@ -24,6 +24,10 @@ constexpr float GARLAND_SAG     = 12.0f;
 constexpr float GARLAND_GAP     = 40.0f;
 constexpr float FIR_STEP        = 21.0f;
 
+constexpr float SLEIGH_SCALE    = 1.3f;             // the drawing is made at 1, the screen shows it 30 % larger
+constexpr float SLEIGH_SPAN     = 240.0f;           // the extra width the sleigh crosses to enter and leave
+constexpr float SLEIGH_LIFT     = 56.0f;            // its runners fly this far above the bottom edge
+
 const NVGcolor BULBS[] = { nvgRGB(224, 56, 79), nvgRGB(242, 201, 76), nvgRGB(63, 174, 106), nvgRGB(120, 190, 240) };
 
 bool installed      = false;
@@ -138,6 +142,172 @@ void draw_firs(NVGcontext* vg, float width, float height, double seconds, bool c
     }
 }
 
+// Snow: a few small flakes falling in front of the screen (one path, one fill
+// and, on a light screen where white would vanish, one outline).
+void draw_snow(NVGcontext* vg, float width, float height, double seconds, float fade, bool dark)
+{
+    const int count = festive::flake_count(width);
+    for (int pass = 0; pass < 2; pass++)
+    {
+        // Two strengths of flake, so the paint is set twice and not once a flake
+        nvgBeginPath(vg);
+        float alpha = 0.0f;
+        for (int i = pass; i < count; i += 2)
+        {
+            const festive::Flake f = festive::snowflake(i, seconds, width, height);
+            nvgCircle(vg, f.x, f.y, f.radius);
+            alpha += f.alpha;
+        }
+        if (count <= pass)
+            continue;
+        const float mean = alpha / (float)((count - pass + 1) / 2);
+        nvgFillColor(vg, nvgRGBAf(1.0f, 1.0f, 1.0f, mean * fade));
+        nvgFill(vg);
+        if (!dark)
+        {
+            nvgStrokeColor(vg, nvgRGBAf(0.45f, 0.58f, 0.74f, 0.55f * fade));
+            nvgStrokeWidth(vg, 0.8f);
+            nvgStroke(vg);
+        }
+    }
+}
+
+// One reindeer, facing right, its legs in a gallop (phase 0 to 1); origin at its chest.
+void draw_reindeer(NVGcontext* vg, float phase, bool dark)
+{
+    const NVGcolor coat = dark ? nvgRGB(176, 128, 92) : nvgRGB(120, 78, 50);
+    const float swing   = 5.0f * std::sin(6.2831853f * phase);
+    nvgStrokeColor(vg, coat);
+    nvgStrokeWidth(vg, 1.8f);
+    nvgLineCap(vg, NVG_ROUND);
+    // Legs, then antlers
+    nvgBeginPath(vg);
+    nvgMoveTo(vg, -6.0f, 3.0f);
+    nvgLineTo(vg, -6.0f - swing, 10.0f);
+    nvgMoveTo(vg, -2.0f, 3.0f);
+    nvgLineTo(vg, -2.0f + swing, 10.0f);
+    nvgMoveTo(vg, 8.0f, 3.0f);
+    nvgLineTo(vg, 8.0f + swing, 10.0f);
+    nvgMoveTo(vg, 12.0f, 3.0f);
+    nvgLineTo(vg, 12.0f - swing, 10.0f);
+    nvgMoveTo(vg, 18.0f, -9.0f);
+    nvgLineTo(vg, 16.0f, -15.0f);
+    nvgLineTo(vg, 18.0f, -18.0f);
+    nvgMoveTo(vg, 16.0f, -13.0f);
+    nvgLineTo(vg, 19.5f, -14.0f);
+    nvgStroke(vg);
+    // Body, neck and head
+    nvgBeginPath(vg);
+    nvgEllipse(vg, 3.0f, 0.0f, 10.0f, 4.6f);
+    nvgMoveTo(vg, 10.0f, -2.0f);
+    nvgLineTo(vg, 16.0f, -9.0f);
+    nvgLineTo(vg, 19.0f, -7.0f);
+    nvgLineTo(vg, 13.0f, 1.0f);
+    nvgClosePath(vg);
+    nvgEllipse(vg, 19.0f, -7.0f, 3.6f, 2.6f);
+    nvgFillColor(vg, coat);
+    nvgFill(vg);
+}
+
+// The sleigh with its two reindeer, facing right, origin where the sleigh sits.
+void draw_sleigh(NVGcontext* vg, double seconds, bool dark)
+{
+    const NVGcolor red   = nvgRGB(200, 48, 58);
+    const NVGcolor gold  = dark ? nvgRGB(236, 196, 96) : nvgRGB(196, 150, 40);
+    const float gallop   = (float)std::fmod(seconds * 2.2, 1.0);
+    // Harness
+    nvgBeginPath(vg);
+    nvgMoveTo(vg, -4.0f, -4.0f);
+    nvgLineTo(vg, 34.0f, -2.0f);
+    nvgMoveTo(vg, 34.0f, -2.0f);
+    nvgLineTo(vg, 64.0f, -2.0f);
+    nvgStrokeColor(vg, gold);
+    nvgStrokeWidth(vg, 1.0f);
+    nvgStroke(vg);
+    nvgSave(vg);
+    nvgTranslate(vg, 38.0f, -2.0f);
+    draw_reindeer(vg, gallop, dark);
+    nvgRestore(vg);
+    nvgSave(vg);
+    nvgTranslate(vg, 66.0f, -3.0f);
+    draw_reindeer(vg, gallop + 0.5f, dark);
+    nvgRestore(vg);
+    // The sack, behind the seat
+    nvgBeginPath(vg);
+    nvgEllipse(vg, -22.0f, -15.0f, 8.0f, 7.5f);
+    nvgFillColor(vg, nvgRGB(142, 98, 62));
+    nvgFill(vg);
+    // The body of the sleigh, its prow curling up at the front, and the runner
+    nvgBeginPath(vg);
+    nvgMoveTo(vg, -30.0f, -14.0f);
+    nvgLineTo(vg, -26.0f, -3.0f);
+    nvgLineTo(vg, 2.0f, -3.0f);
+    nvgBezierTo(vg, 8.0f, -3.0f, 11.0f, -9.0f, 10.0f, -14.0f);
+    nvgBezierTo(vg, 6.0f, -10.0f, 3.0f, -10.0f, -2.0f, -10.0f);
+    nvgLineTo(vg, -30.0f, -14.0f);
+    nvgClosePath(vg);
+    nvgFillColor(vg, red);
+    nvgFill(vg);
+    nvgBeginPath(vg);
+    nvgMoveTo(vg, -32.0f, 1.0f);
+    nvgLineTo(vg, 4.0f, 1.0f);
+    nvgBezierTo(vg, 12.0f, 1.0f, 14.0f, -4.0f, 12.0f, -8.0f);
+    nvgStrokeColor(vg, gold);
+    nvgStrokeWidth(vg, 1.6f);
+    nvgLineCap(vg, NVG_ROUND);
+    nvgStroke(vg);
+    nvgBeginPath(vg);
+    nvgMoveTo(vg, -22.0f, 1.0f);
+    nvgLineTo(vg, -22.0f, -3.0f);
+    nvgMoveTo(vg, -4.0f, 1.0f);
+    nvgLineTo(vg, -4.0f, -3.0f);
+    nvgStroke(vg);
+    // The driver: coat, head, beard, hat with its bobble
+    nvgBeginPath(vg);
+    nvgCircle(vg, -10.0f, -13.0f, 6.5f);
+    nvgFillColor(vg, red);
+    nvgFill(vg);
+    nvgBeginPath(vg);
+    nvgCircle(vg, -9.0f, -22.0f, 3.6f);
+    nvgFillColor(vg, nvgRGB(240, 202, 170));
+    nvgFill(vg);
+    nvgBeginPath(vg);
+    nvgMoveTo(vg, -12.0f, -21.0f);
+    nvgLineTo(vg, -9.0f, -15.0f);
+    nvgLineTo(vg, -6.0f, -21.0f);
+    nvgClosePath(vg);
+    nvgFillColor(vg, nvgRGB(250, 250, 250));
+    nvgFill(vg);
+    nvgBeginPath(vg);
+    nvgMoveTo(vg, -13.0f, -23.0f);
+    nvgLineTo(vg, -9.0f, -31.0f);
+    nvgLineTo(vg, -4.5f, -23.0f);
+    nvgClosePath(vg);
+    nvgFillColor(vg, red);
+    nvgFill(vg);
+    nvgBeginPath(vg);
+    nvgCircle(vg, -9.0f, -31.5f, 1.8f);
+    nvgRect(vg, -13.5f, -24.0f, 9.5f, 1.8f);
+    nvgFillColor(vg, nvgRGB(250, 250, 250));
+    nvgFill(vg);
+}
+
+void draw_sleigh_flight(NVGcontext* vg, float width, float height, double seconds, float fade, bool dark)
+{
+    const float p = festive::sleigh_progress(seconds);
+    if (p < 0.0f)
+        return;
+    const float x = -110.0f + (width + SLEIGH_SPAN) * p;
+    const float y = height - SLEIGH_LIFT + 4.0f * std::sin(6.2831853f * p * 3.0f);
+    nvgSave(vg);
+    nvgGlobalAlpha(vg, fade);
+    nvgTranslate(vg, x, y);
+    nvgRotate(vg, -0.03f * std::sin(6.2831853f * p * 3.0f));
+    nvgScale(vg, SLEIGH_SCALE, SLEIGH_SCALE);
+    draw_sleigh(vg, seconds, dark);
+    nvgRestore(vg);
+}
+
 void on_overlay(NVGcontext* vg)
 {
     if (!on_today())
@@ -146,6 +316,15 @@ void on_overlay(NVGcontext* vg)
     const bool chase       = !aurore::Application::getReduceMotion() && now - aurore::Application::getLastInputTime() < IDLE;
     const bool dark        = aurore::Application::getThemeVariant() == aurore::ThemeVariant::DARK;
     const double seconds   = (double)(now / PERIOD * PERIOD) / (double)SECOND;
+    // Snow and sleigh only where motion is allowed (Preferences > Visual
+    // effects "full", or "auto" on the dock), and only while the console is
+    // used: they fade out before the chase of the lights rests
+    if (chase)
+    {
+        const float fade = festive::motion_fade((double)(now - aurore::Application::getLastInputTime()) / (double)SECOND, (double)IDLE / (double)SECOND);
+        draw_snow(vg, aurore::Application::contentWidth, aurore::Application::contentHeight, seconds, fade, dark);
+        draw_sleigh_flight(vg, aurore::Application::contentWidth, aurore::Application::contentHeight, seconds, fade, dark);
+    }
     draw_garland(vg, aurore::Application::contentWidth, seconds, chase, dark);
     draw_firs(vg, aurore::Application::contentWidth, aurore::Application::contentHeight, seconds, chase, dark);
 }

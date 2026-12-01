@@ -53,11 +53,69 @@ static void test_firs()
     }
 }
 
+static void test_snow()
+{
+    CHECK(festive::flake_count(0.0f) == 0);
+    CHECK(festive::flake_count(10.0f) == 1);
+    CHECK(festive::flake_count(640.0f) == 20);
+    CHECK(festive::flake_count(1280.0f) == festive::MAX_FLAKES && festive::flake_count(4000.0f) == festive::MAX_FLAKES);
+    const float width = 1280.0f, height = 720.0f;
+    bool differ = false, moves = false;
+    for (int i = 0; i < festive::MAX_FLAKES; i++)
+        for (double t = 0.0; t < 600.0; t += 7.3)
+        {
+            const festive::Flake f = festive::snowflake(i, t, width, height);
+            CHECK(f.y >= -4.0f - 1e-3f && f.y <= height + 4.0f + 1e-3f);
+            CHECK(f.x >= -14.0f && f.x <= width + 14.0f);
+            CHECK(f.radius >= 1.4f - 1e-6f && f.radius <= 3.0f + 1e-6f);
+            CHECK(f.alpha >= 0.5f - 1e-6f && f.alpha <= 0.9f + 1e-6f);
+            const festive::Flake g = festive::snowflake(i, t, width, height);
+            CHECK(f.x == g.x && f.y == g.y);   // a function of place and time only
+            differ = differ || f.x != festive::snowflake(0, t, width, height).x;
+            moves  = moves || f.y != festive::snowflake(i, t + 1.0, width, height).y;
+        }
+    CHECK(differ && moves);
+    // It falls: a moment later it is lower (unless it started again at the top)
+    const festive::Flake a = festive::snowflake(3, 10.0, width, height), b = festive::snowflake(3, 10.2, width, height);
+    CHECK(b.y > a.y || b.y < 0.0f);
+}
+
+static void test_sleigh()
+{
+    int in_sky = 0;
+    float last = -1.0f;
+    for (double t = 0.0; t < festive::SLEIGH_EVERY * 3; t += 0.5)
+    {
+        const float p = festive::sleigh_progress(t);
+        CHECK(p == -1.0f || (p >= 0.0f && p < 1.0f));
+        if (p >= 0.0f)
+        {
+            in_sky++;
+            CHECK(p >= last || last < 0.0f || p < 0.1f);   // left to right, then a new flight
+            last = p;
+        }
+    }
+    // One flight in every period, and not at the very start
+    CHECK(in_sky == (int)(festive::SLEIGH_FLIGHT / 0.5) * 3);
+    CHECK(festive::sleigh_progress(0.0) == -1.0f && festive::sleigh_progress(10.0) == -1.0f);
+    CHECK(festive::sleigh_progress(festive::SLEIGH_EVERY - festive::SLEIGH_FLIGHT) == 0.0f);
+}
+
+static void test_fade()
+{
+    CHECK(festive::motion_fade(0.0, 60.0) == 1.0f && festive::motion_fade(56.0, 60.0) == 1.0f);
+    CHECK(festive::motion_fade(58.5, 60.0) > 0.0f && festive::motion_fade(58.5, 60.0) < 1.0f);
+    CHECK(festive::motion_fade(60.0, 60.0) == 0.0f && festive::motion_fade(300.0, 60.0) == 0.0f);
+}
+
 int main()
 {
     test_days();
     test_greeting();
     test_lights();
     test_firs();
-    CHECK_DONE("festive days, chase of the lights and heights of the firs assertions passed");
+    test_snow();
+    test_sleigh();
+    test_fade();
+    CHECK_DONE("festive days, lights, firs, snow, sleigh and fade assertions passed");
 }
