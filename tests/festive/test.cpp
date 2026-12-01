@@ -101,6 +101,41 @@ static void test_sleigh()
     CHECK(festive::sleigh_progress(festive::SLEIGH_EVERY - festive::SLEIGH_FLIGHT) == 0.0f);
 }
 
+static void test_gifts()
+{
+    CHECK(festive::is_gift_day(12, 24) && festive::is_gift_day(12, 25));
+    CHECK(!festive::is_gift_day(12, 23) && !festive::is_gift_day(12, 26) && !festive::is_gift_day(11, 24));
+    // More flights on gift days: twice as many in the same time, none at the start
+    int plain = 0, gifts = 0;
+    for (double t = 0.0; t < 300.0; t += 0.5)
+    {
+        plain += festive::sleigh_progress(t, false) == 0.0f;
+        gifts += festive::sleigh_progress(t, true) == 0.0f;
+    }
+    CHECK(plain == 6 && gifts == 12);
+    CHECK(festive::sleigh_progress(0.0, true) == -1.0f);
+    CHECK(festive::sleigh_progress(festive::SLEIGH_EVERY_GIFTS - festive::SLEIGH_FLIGHT, true) == 0.0f);
+    // Four gifts a flight, each falls from the sleigh to the firs, only once, speeding up
+    for (int slot = 0; slot < festive::GIFT_SLOTS; slot++)
+    {
+        const float at = festive::gift_drop_at(slot);
+        CHECK(at > 0.0f && at < 1.0f - festive::GIFT_FALL);
+        CHECK(festive::gift_fall(at - 0.01f, slot) == -1.0f);
+        CHECK(festive::gift_fall(at, slot) == 0.0f);
+        CHECK(festive::gift_fall(at + festive::GIFT_FALL / 2, slot) > 0.0f && festive::gift_fall(at + festive::GIFT_FALL / 2, slot) < 1.0f);
+        CHECK(festive::gift_fall(at + festive::GIFT_FALL + 0.001f, slot) == -1.0f);
+        CHECK(festive::gift_fall(-1.0f, slot) == -1.0f);
+    }
+    // At most one gift in the air at any moment
+    for (float p = 0.0f; p < 1.0f; p += 0.001f)
+    {
+        int air = 0;
+        for (int slot = 0; slot < festive::GIFT_SLOTS; slot++)
+            air += festive::gift_fall(p, slot) >= 0.0f;
+        CHECK(air <= 1);
+    }
+}
+
 static void test_fade()
 {
     CHECK(festive::motion_fade(0.0, 60.0) == 1.0f && festive::motion_fade(56.0, 60.0) == 1.0f);
@@ -116,6 +151,7 @@ int main()
     test_firs();
     test_snow();
     test_sleigh();
+    test_gifts();
     test_fade();
-    CHECK_DONE("festive days, lights, firs, snow, sleigh and fade assertions passed");
+    CHECK_DONE("festive days, lights, firs, snow, sleigh, gifts and fade assertions passed");
 }
