@@ -14,6 +14,38 @@ namespace festive
 // 1 to 28 December (Aurore's christmas preset runs the same days); month is 1..12.
 bool is_christmas(int month, int day);
 
+// The other seasons the decor knows: Halloween (24 to 31 October: cobwebs,
+// pumpkins, bats) and the Lunar New Year (from the day itself, 15 days to the
+// Lantern Festival: red lanterns). The Lunar New Year days are a table, 2027 to
+// 2035 (nothing outside it: a later release adds the years).
+enum class Season
+{
+    NONE,
+    CHRISTMAS,
+    HALLOWEEN,
+    LUNAR_NEW_YEAR
+};
+bool is_halloween(int month, int day);
+bool is_lunar_new_year(int year, int month, int day);
+// Which season, if any, a day is in (month 1..12).
+Season season(int year, int month, int day);
+
+// A lantern's swing, in radians (-0.07 to 0.07), slow and out of step with its neighbours.
+float lantern_sway(int index, double seconds);
+
+// A bat: three of them cross the upper part of the screen, each on its own
+// cycle (one flight of 9 seconds every 19, 26 or 33 seconds, never at the very
+// start), left to right or right to left, with a wingbeat (flap, -1 to 1).
+// `visible` false while it is not in the sky.
+constexpr int BATS = 3;
+struct Bat
+{
+    bool visible;
+    float x, y;
+    float flap;
+};
+Bat bat(int index, double seconds, float width, float height);
+
 // The days the greeting is said, once each: 24, 25 and 26 December.
 bool is_greeting_day(int month, int day);
 // "YYYY-MM-DD", what the marker file keeps of the last day greeted.
