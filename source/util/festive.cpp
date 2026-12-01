@@ -114,6 +114,63 @@ float fir_height(int index)
     return 15.0f + 10.0f * unit((uint32_t)index, 0);
 }
 
+namespace
+{
+Skyline candidate(int index)
+{
+    const float u = unit((uint32_t)index, 7);
+    return u < 0.50f ? Skyline::FIR : (u < 0.76f ? Skyline::HOUSE : (u < 0.92f ? Skyline::LAMP : Skyline::SNOWMAN));
+}
+}   // namespace
+
+Skyline skyline(int index)
+{
+    const Skyline kind = candidate(index);
+    if ((kind == Skyline::LAMP || kind == Skyline::SNOWMAN) && index > 0 && candidate(index - 1) == kind)
+        return Skyline::FIR;
+    return kind;
+}
+
+Skyline skyline_at(int index, float x, float width)
+{
+    if (std::fabs(x - width * BIG_TREE_AT) < BIG_TREE_CLEAR)
+        return Skyline::NONE;
+    return skyline(index);
+}
+
+bool is_night(int hour)
+{
+    return hour >= 17 || hour < 8;
+}
+
+bool window_lit(int index, int hour)
+{
+    if (!is_night(hour))
+        return false;
+    const float dark_share = (hour >= 23 || hour < 6) ? 0.45f : 0.2f;
+    return unit((uint32_t)index, 9) >= dark_share;
+}
+
+float smoke_rise(int index, int puff, double seconds)
+{
+    const double t = seconds / 3.5 + (double)puff / SMOKE_PUFFS + unit((uint32_t)index, 10);
+    return (float)(t - std::floor(t));
+}
+
+float car_progress(double seconds)
+{
+    // Not with the sleigh's first flight: the car comes first, a while in
+    const double t = std::fmod(seconds + 11.0, CAR_EVERY) - (CAR_EVERY - CAR_DRIVE);
+    if (t < 0.0)
+        return -1.0f;
+    return (float)(t / CAR_DRIVE);
+}
+
+float house_height(int index)
+{
+    return 14.0f + 8.0f * unit((uint32_t)index, 8);
+}
+
 int flake_count(float width)
 {
     if (width <= 0.0f)
