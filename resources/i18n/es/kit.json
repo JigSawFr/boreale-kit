@@ -223,7 +223,9 @@
     "festive": {
         "greeting": "¡Feliz Navidad y felices fiestas!",
         "setting": "Decoración de temporada",
-        "setting_hint": "Guirnalda, nieve y un trineo en las fiestas. Desactivada: las pantallas se quedan sobrias."
+        "setting_hint": "Guirnalda, nieve y un trineo en las fiestas. Desactivada: las pantallas se quedan sobrias.",
+        "on": "Activado",
+        "off": "Desactivado"
     },
     "fw_gate": {
         "status_latest": "Aún no hay ninguna versión de {0} compatible: tiene la más reciente ({2}).",

@@ -223,7 +223,9 @@
     "festive": {
         "greeting": "Merry Christmas and happy holidays!",
         "setting": "Seasonal decor",
-        "setting_hint": "A garland, snow and a sleigh around the holidays. Off keeps the screens plain."
+        "setting_hint": "A garland, snow and a sleigh around the holidays. Off keeps the screens plain.",
+        "on": "On",
+        "off": "Off"
     },
     "fw_gate": {
         "status_latest": "No {0} version supports it yet: you have the latest one ({2}).",

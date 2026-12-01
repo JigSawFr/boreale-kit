@@ -223,7 +223,9 @@
     "festive": {
         "greeting": "Buon Natale e buone feste!",
         "setting": "Decorazioni stagionali",
-        "setting_hint": "Ghirlanda, neve e una slitta durante le feste. Disattivate: gli schermi restano sobri."
+        "setting_hint": "Ghirlanda, neve e una slitta durante le feste. Disattivate: gli schermi restano sobri.",
+        "on": "Attivo",
+        "off": "Disattivo"
     },
     "fw_gate": {
         "status_latest": "Nessuna versione di {0} lo supporta ancora: hai già la più recente ({2}).",

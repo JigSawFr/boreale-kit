@@ -3,6 +3,7 @@
 #include "ui/festive_overlay.hpp"
 
 #include <aurore.hpp>
+#include <aurore/cadran/ui/hooks.hpp>
 #include <algorithm>
 #include <cmath>
 #include <ctime>
@@ -1080,6 +1081,23 @@ void festive_install()
     installed = true;
     aurore::Application::getOverlayDrawEvent()->subscribe(on_overlay);
     aurore::Application::getRunLoopEvent()->subscribe(on_run_loop);
+    // Its line in the − menu (Aurore's quick settings), after the look's own
+    // and after any line the app adds: A turns it on or off and saves.
+    const auto before = hooks::get().quick_lines;
+    hooks::get().quick_lines = [before]()
+    {
+        std::vector<hooks::QuickLine> lines = before ? before() : std::vector<hooks::QuickLine>{};
+        const bool on = kit_settings::get().festive;
+        lines.push_back({ festive_setting_label() + " · " + kit_text::str(on ? "festive/on" : "festive/off"), "sparkle",
+            [](std::function<void()> after)
+            {
+                kit_settings::get().festive = !kit_settings::get().festive;
+                save_config();
+                if (after)
+                    after();
+            } });
+        return lines;
+    };
 }
 
 }   // namespace ui

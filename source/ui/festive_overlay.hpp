@@ -17,7 +17,8 @@ namespace ui
 {
 
 // Once at start-up (after Application::init): from then on the decor comes on
-// by itself in the days it belongs to. Does nothing the rest of the year.
+// by itself in the days it belongs to. Does nothing the rest of the year,
+// but for its line in the − menu (ui::quick_settings), on or off.
 void festive_install();
 
 // The texts of the app's switch in Preferences (config festive): its label
