@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.6.0 (2026-12-01)
+
+### 🚀 Features
+
+* **diagnostics:** attach the newest crash file to the report (boreale-kit#42)
+* **settings:** default visual effects to full (boreale-kit#43)
+* **festive:** snow and a sleigh over the firs (boreale-kit#44)
+* **festive:** more flights and falling gifts on 24 and 25 December (boreale-kit#45)
+* **festive:** snow on the firs and twinkling stars on dark screens (boreale-kit#46)
+* **festive:** a Seasonal decor setting (boreale-kit#47)
+* **festive:** Halloween and Lunar New Year decor (boreale-kit#48)
+
+### 🐞 Bug Fixes
+
+* **ui:** show the app name in the What's new title (boreale-kit#41)
+
 ## 0.5.0 (2026-11-30)
 
 ### 🚀 Features
