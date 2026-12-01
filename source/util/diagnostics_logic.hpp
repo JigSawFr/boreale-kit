@@ -4,6 +4,7 @@
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <string>
 
@@ -22,6 +23,12 @@ std::string bytes(uint64_t n);
 
 // The text up to its first line end (all of it without one).
 std::string first_line(const std::string& text);
+
+// The "last crash" section of the report: the newest crash file `name` whole
+// (its summary, the backtrace, the registers), cut after `max_bytes` with a
+// line saying how much was left out; "" without a crash file (`name` empty).
+// An empty `text` says the file could not be read. Ends with a blank line.
+std::string crash_section(const std::string& name, const std::string& text, size_t max_bytes = 16384);
 
 // The game patches' line of the report: sys-patch's state and why, its log,
 // each module, what it left unpatched and the sigpatch files found (no

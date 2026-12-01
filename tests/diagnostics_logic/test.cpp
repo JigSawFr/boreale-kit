@@ -26,6 +26,25 @@ static void test_names()
     CHECK(first_line("one line") == "one line" && first_line("").empty() && first_line("\nx").empty());
 }
 
+static void test_crash_section()
+{
+    // No crash file: no section.
+    CHECK(crash_section("", "ignored").empty());
+    // A file kept whole, with its backtrace.
+    const std::string text = "2026-11-23 23:38:00  App 1.0.0: data abort\nbacktrace:\n  #0 0x1234\n";
+    CHECK(crash_section("crash_20261123_233800.txt", text) == "=== last crash: crash_20261123_233800.txt ===\n" + text + "\n");
+    // No final line end: one is added.
+    CHECK(crash_section("c.txt", "abc") == "=== last crash: c.txt ===\nabc\n\n");
+    // Unreadable file.
+    CHECK(crash_section("c.txt", "") == "=== last crash: c.txt ===\n(cannot be read)\n\n");
+    // Too long: cut, and the size left out is said.
+    const std::string big(3000, 'x');
+    const std::string cut = crash_section("c.txt", big, 1024);
+    CHECK(cut.find(std::string(1024, 'x') + "\n") != std::string::npos);
+    CHECK(cut.find(std::string(1025, 'x')) == std::string::npos);
+    CHECK(cut.find("[cut: 2 KiB left out]") != std::string::npos);
+}
+
 static void test_patch_line()
 {
     patches::Report r;
@@ -60,6 +79,7 @@ int main()
 {
     test_bytes();
     test_names();
+    test_crash_section();
     test_patch_line();
     return CHECK_DONE("diagnostics_logic tests passed");
 }

@@ -14,7 +14,7 @@ namespace diagnostic
 // launch mode, storage, game patches, the app's own lines: add_header_line)
 // + this run's start-up times + the
 // app's own sections (add_section) + the logs (this run's session file, how
-// the last one ended, memory, SD card, the newest crash files) + the last
+// the last one ended, memory, SD card, the newest crash files, then the newest one whole) + the last
 // lines logged. Read-only; nothing that names the console's owner.
 std::string current_report();
 
