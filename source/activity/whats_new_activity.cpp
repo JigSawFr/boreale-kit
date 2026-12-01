@@ -22,6 +22,7 @@ void WhatsNewActivity::onContentAvailable()
     if (highlights.empty()) release_notes::fill(notes, lines);
     else release_notes::fill_highlights(notes, highlights);
     full->setVisibility(!highlights.empty() && !lines.empty() ? aurore::Visibility::VISIBLE : aurore::Visibility::GONE);
+    full->setOpens(true);   // a screen of its own: the chevron says it can be pressed
     full->registerClickAction([](aurore::View*) {
         aurore::Application::pushActivity(new ChangelogActivity());
         return true;
