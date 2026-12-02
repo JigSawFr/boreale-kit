@@ -11,7 +11,7 @@
 //                                              play_timer/), left alone here
 //
 // The reports, the crashes, the sessions and the uploads are pruned with the limits of
-// About › Help & diagnostics (config: logs_keep, logs_keep_days, logs_keep_mb), each folder on
+// Preferences › Logs (config: logs_keep, logs_keep_days, logs_keep_mb), each folder on
 // its own.
 // The date in the name (local time, as the console shows it) is what counts,
 // not the file's date, which the SD card does not always keep.
@@ -31,6 +31,10 @@ constexpr const char* REPORT = "report";
 constexpr const char* CRASH  = "crash";
 constexpr const char* UPLOAD = "upload";
 constexpr const char* SESSION = "session";
+
+// The most older parts a session file has ("session_….txt.1" … ".10": the
+// journal's rotation, util/session_log); prune() removes them with it.
+constexpr unsigned MAX_PARTS = 10;
 
 // The extension of `prefix`'s files: ".url" for the uploads, ".txt" for the others.
 const char* extension(const char* prefix);

@@ -164,6 +164,32 @@ static void test_prune()
     CHECK(lf::prune(g_root + "/missing", lf::REPORT, lf::Limits{ 1, 1, 1 }, NOW) == 0);
 }
 
+// A session file goes with its rotated parts (util/session_log), whose size counts.
+static void test_prune_sessions()
+{
+    const TempDir root("logs");
+    g_root = root.path();
+    const std::string dir = g_root + "/logs/sessions";
+    write_size("logs/sessions/session_20261011_100000.txt", 10);
+    write_size("logs/sessions/session_20261010_100000.txt", 10);
+    write_size("logs/sessions/session_20261010_100000.txt.1", 100);
+    write_size("logs/sessions/session_20261010_100000.txt.2", 100);
+    write_size("logs/sessions/session_20261009_100000.txt", 10);
+    CHECK(lf::prune(dir, lf::SESSION, lf::Limits{ 2, 0, 0 }, NOW) == 1);
+    CHECK(!there("logs/sessions/session_20261009_100000.txt") && there("logs/sessions/session_20261010_100000.txt.1"));
+    CHECK(lf::prune(dir, lf::SESSION, lf::Limits{ 1, 0, 0 }, NOW) == 1);
+    CHECK(!there("logs/sessions/session_20261010_100000.txt") && !there("logs/sessions/session_20261010_100000.txt.1") &&
+          !there("logs/sessions/session_20261010_100000.txt.2") && there("logs/sessions/session_20261011_100000.txt"));
+    // The parts count in the size limit: with 1 MB, the newest file fits, an
+    // older one with a part of 1 MB does not.
+    write_size("logs/sessions/session_20261012_100000.txt", 10);
+    write_size("logs/sessions/session_20261012_100000.txt.1", 1024 * 1024);
+    write_size("logs/sessions/session_20261013_100000.txt", 10);
+    CHECK(lf::prune(dir, lf::SESSION, lf::Limits{ 0, 0, 1 }, NOW) == 2);   // the 12th and the 11th
+    CHECK(there("logs/sessions/session_20261013_100000.txt") && !there("logs/sessions/session_20261012_100000.txt") &&
+          !there("logs/sessions/session_20261012_100000.txt.1"));
+}
+
 int main()
 {
     setenv("TZ", "UTC", 1);
@@ -173,5 +199,6 @@ int main()
     test_to_prune();
     test_save();
     test_prune();
+    test_prune_sessions();
     return CHECK_DONE("log_files names, order and limits tests passed");
 }

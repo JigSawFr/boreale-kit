@@ -4,7 +4,7 @@
 //   logs/sessions/session_20261015_142530.txt
 //
 // It starts with a header (the build, when it started), then one line per
-// message ("14:25:31.042 I start-up: first screen ready after 2913 ms"), and
+// message ("14:25:31.042 I start-up first screen ready after 2913 ms"), and
 // ends with "=== end: clean exit ===" when the app quits normally, or
 // "=== end: crash, see logs/crashes/crash_<date>.txt ===" when it caught its
 // own crash. A file without an end line is a run that stopped without
@@ -23,7 +23,21 @@
 // The last RING_LINES lines also stay in memory, for the crash files and
 // the diagnostic report: that part allocates nothing and takes no lock
 // (recent()), as the CPU exception handler reads it.
-// The files are pruned with the reports (the limits of About › Help & diagnostics).
+// The files are pruned with the reports (Preferences › Logs: logs_keep…).
+//
+// The line is the one of every Boréale journal, the agent's too
+// (boreale-link/source/bl_log.h, bl_log_parse reads both): the time, a level
+// letter (E, W, I, D), a short module word, the text. The level is a
+// threshold (configure()): a line past it is not written to the file, and
+// enabled() is the one integer comparison to write before formatting a
+// debug message, so a refused line costs nothing. The lines kept in memory
+// for the crash files go one level further than the file (up to Info
+// whatever the threshold), so a crash report has its context even at Error.
+//
+// A file is rotated by size (Config::max_kb): at the limit the file becomes
+// <name>.1 (the older ones .2 … .keep_files, the oldest dropped) and the
+// run goes on in a new <name>, which starts with a line saying so. A run's
+// disk use is bounded by max_kb x (keep_files + 1).
 // Plain C++ (no Aurore): host-tested (tests/session_log).
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #pragma once
@@ -35,10 +49,38 @@
 namespace session_log
 {
 
-// Past this size a session file stops growing (one line says so): a message
-// repeated every frame must not fill the SD card. The lines still reach the
-// memory kept for the crash files.
-constexpr size_t MAX_BYTES = 1024 * 1024;
+// The levels, as boreale-link's BlLogLevel: Error < Warn < Info < Debug.
+// Warn comes with Info, never alone.
+enum Level
+{
+    ERROR = 0,
+    WARN  = 1,
+    INFO  = 2,
+    DEBUG = 3,
+};
+
+// What the file keeps and how it rotates (clamped to boreale-link's limits:
+// 256-2048 KB, 1-10 files). The defaults are a fresh install's.
+struct Config
+{
+    int      level      = INFO;
+    unsigned max_kb     = 512;
+    unsigned keep_files = 3;
+};
+
+// Applies `cfg` at once, from any thread. The file in use keeps its lines;
+// a lowered keep_files removes the older ones at the next rotation.
+void   configure(const Config& cfg);
+Config config();
+
+// Whether a line of `level` reaches the file under the threshold. No lock, no
+// allocation: write it before formatting a message that costs.
+bool enabled(int level) noexcept;
+
+// The module of a message that starts "<word>: " (a letter or digit first,
+// then letters, digits, '-', '_' or '.', at most 11 characters), the text
+// after it; "app" and the whole message otherwise.
+std::string module_of(const std::string& text, std::string* rest = nullptr);
 
 // The lines kept in memory, each cut to LINE_BYTES.
 constexpr size_t RING_LINES = 80;
@@ -54,9 +96,12 @@ constexpr size_t TAIL_BYTES = 16 * 1024;
 // What a finished file's last line starts with.
 constexpr const char* END = "=== end: ";
 
-// One line as written: "14:25:31.042 W text\n", the time in local time,
-// `level` one of E, W, I, D, V. A message of several lines keeps them, the
-// next ones indented by four spaces.
+// One line as written: "14:25:31.042 W net link lost\n", the time in local
+// time, `level` one of E, W, I, D (V counts as D), `module` a word without
+// spaces ("" for "app"). A message of several lines keeps them, the next ones
+// indented by four spaces. Without a module, the text's own "<word>: " is
+// the module (module_of()).
+std::string format(std::time_t t, int ms, char level, const std::string& module, const std::string& text);
 std::string format(std::time_t t, int ms, char level, const std::string& text);
 
 // Writes all of `data` to `fd`, retrying short writes; false on an error.
@@ -69,8 +114,10 @@ bool write_all(int fd, const char* data, size_t size);
 // still kept in memory).
 std::string start(const std::string& dir, std::time_t now, const std::string& header);
 
-// Logs one line: in memory, and in the file when one is open (at once for
-// `level` E or W, else with the next ones).
+// Logs one line: in memory, and in the file when one is open and the
+// threshold lets it through (at once for `level` E or W, else with the next
+// ones).
+void add(std::time_t t, int ms, char level, const std::string& module, const std::string& text);
 void add(std::time_t t, int ms, char level, const std::string& text);
 
 // Whether lines have waited FLUSH_MS (no lock: for a main loop), and the
