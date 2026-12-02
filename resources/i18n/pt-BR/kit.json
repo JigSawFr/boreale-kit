@@ -91,13 +91,24 @@
         "row_software": "{2}: software {3} MB/s (sem hardware)"
     },
     "dev": {
+        "build": "Instalar outra compilação",
+        "clear_cache": "Limpar o cache",
         "clear_cache_body": "Apagar o cache: {2}?\n\nOs nomes e ícones dos jogos e a lista de versões de desenvolvimento. O {0} os obtém de novo quando precisar.",
         "clear_empty": "Nada a excluir.",
         "clear_failed": "Excluído: {2}.\n\nNão excluídos, recusados pelo cartão SD: {3}.",
+        "clear_logs": "Excluir os arquivos de log",
         "clear_logs_body": "Apagar os arquivos de log: {2}?\n\nOs arquivos de falhas, os logs de sessão (exceto o desta execução) e os relatórios de diagnóstico salvos. Mantidos: os links dos relatórios enviados online (a única forma de removê-los).",
         "cleared": "Excluído: {2}.",
         "files": "{2} arquivos ({3})",
         "files_one": "1 arquivo ({2})",
+        "frame_stats": "Estatísticas de imagem",
+        "frame_stats_note": "Uma linha por segundo enquanto o {0} está aberto, em logs/frame_stats.txt: o modo (TV ou portátil) e o tamanho da imagem, a tela mostrada, as imagens por segundo, o tempo de cálculo da interface por imagem (média e máximo, em ms), o intervalo entre duas imagens (média e máximo) e quantas imagens chegaram atrasadas (mais de 20 ms). Para comparar telas, ou o halo de fundo ligado e desligado: deixe cada tela 30 s sem tocar em nada, em modo TV e depois portátil. O arquivo recomeça sempre que isto é ativado.",
+        "frame_stats_on": "Uma linha por segundo em {2}",
+        "frame_stats_wait": "Primeira linha dentro de um segundo…",
+        "glow": "Halo de fundo",
+        "mode": "Modo de desenvolvedor",
+        "mode_off_body": "Desativar o modo de desenvolvedor? As ferramentas saem de Sobre › Desenvolvedor e a gravação do tempo de jogo para. Sete toques em Y em Sobre › Versão as trazem de volta.",
+        "mode_off_confirm": "Desativar",
         "qr_failed": "The report is too big to fit in QR codes. Save it and send it online instead.",
         "qr_failed_title": "QR codes",
         "qr_next": "Next page",
@@ -105,9 +116,16 @@
         "qr_prev": "Previous page",
         "qr_title": "Report as QR codes ({2} of {3})",
         "qr_trimmed": "Report shortened: the start of the log is left out.",
+        "read_only": "Modo somente leitura",
+        "read_only_off_body": "Sair do modo somente leitura? O {0} poderá voltar a alterar o controle dos pais e o relógio do console.",
+        "read_only_off_confirm": "Permitir alterações",
+        "report": "Mostrar o relatório de diagnóstico",
         "report_qr": "Show as QR codes",
         "report_save": "Salvar",
         "report_upload": "Enviar online",
+        "section": "Desenvolvedor",
+        "section_measure": "Medições",
+        "section_reports": "Relatórios",
         "size_kb": "{2} KB",
         "size_mb": "{2} MB"
     },
@@ -243,9 +261,11 @@
         "denied": "A entrada no GitHub foi recusada.",
         "expired": "O código expirou antes de ser digitado. Tente de novo.",
         "failed": "Não foi possível entrar no GitHub: {2}",
+        "not_signed_in": "Não conectado",
         "sign_out": "Sair",
         "sign_out_body": "Sair do GitHub? O {0} esquece o token. Para revogá-lo também: GitHub › Settings › Applications › Authorized GitHub Apps › {0} dev builds.",
         "signed_in": "Conectado ao GitHub.",
+        "signed_in_short": "Conectado",
         "signed_out": "Desconectado do GitHub.",
         "starting": "Conectando ao GitHub…"
     },
@@ -452,5 +472,13 @@
         "sending": "Enviando…",
         "sign_in": "Fazer login",
         "where_gist": "um gist secreto no GitHub"
+    },
+    "help": {
+        "export": "Exportar relatório de diagnóstico",
+        "export_note": "Salvo em {2}. Anexe-o a um relato de bug. Ele nunca contém o PIN nem o número de série.",
+        "section_diag": "Diagnóstico",
+        "section_start": "Para começar",
+        "upload": "Enviar um relatório…",
+        "upload_note": "Envia um relatório para um gist secreto da sua conta do GitHub (faça login antes, se precisar) e mostra o link com um QR code: passe-o para quem está ajudando ou abra um relatório de bug com ele."
     }
 }

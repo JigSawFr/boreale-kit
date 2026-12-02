@@ -91,13 +91,24 @@
         "row_software": "{2} : logiciel {3} Mo/s (pas de matériel)"
     },
     "dev": {
+        "build": "Installer un autre build",
+        "clear_cache": "Vider le cache",
         "clear_cache_body": "Supprimer le cache : {2} ?\n\nLes noms et icônes des jeux et la liste des versions de développement. {0} les récupère de nouveau quand il en a besoin.",
         "clear_empty": "Rien à supprimer.",
         "clear_failed": "Supprimé : {2}.\n\nNon supprimés, refusés par la carte SD : {3}.",
+        "clear_logs": "Supprimer les fichiers journaux",
         "clear_logs_body": "Supprimer les fichiers journaux : {2} ?\n\nLes fichiers de plantage, les journaux de session (sauf celui de cette exécution) et les rapports de diagnostic enregistrés. Conservés : les liens des rapports envoyés en ligne (le seul moyen de les supprimer).",
         "cleared": "Supprimé : {2}.",
         "files": "{2} fichiers ({3})",
         "files_one": "1 fichier ({2})",
+        "frame_stats": "Statistiques d'image",
+        "frame_stats_note": "Une ligne par seconde tant que {0} est ouvert, dans logs/frame_stats.txt : le mode (dock ou portable) et la taille de l'image, l'écran affiché, les images par seconde, le temps de calcul de l'interface par image (moyenne et maximum, en ms), l'intervalle entre deux images (moyenne et maximum) et le nombre d'images en retard (plus de 20 ms). Pour comparer des écrans, ou le halo d'arrière-plan allumé et éteint : laisser chaque écran affiché 30 s sans rien toucher, en dock puis en portable. Le fichier repart de zéro à chaque activation.",
+        "frame_stats_on": "Une ligne par seconde dans {2}",
+        "frame_stats_wait": "Première ligne dans une seconde…",
+        "glow": "Halo d'arrière-plan",
+        "mode": "Mode développeur",
+        "mode_off_body": "Désactiver le mode développeur ? Ses outils quittent À propos › Développeur et l'enregistrement du temps de jeu s'arrête. Sept appuis sur Y dans À propos › Version les font revenir.",
+        "mode_off_confirm": "Désactiver",
         "qr_failed": "Le rapport est trop gros pour tenir en codes QR. Enregistrez-le et envoyez-le en ligne.",
         "qr_failed_title": "Codes QR",
         "qr_next": "Page suivante",
@@ -105,9 +116,16 @@
         "qr_prev": "Page précédente",
         "qr_title": "Rapport en codes QR ({2} sur {3})",
         "qr_trimmed": "Rapport raccourci : le début du journal est laissé de côté.",
+        "read_only": "Mode lecture seule",
+        "read_only_off_body": "Quitter le mode lecture seule ? {0} pourra de nouveau modifier le contrôle parental et l'horloge de la console.",
+        "read_only_off_confirm": "Autoriser les modifications",
+        "report": "Voir le rapport de diagnostic",
         "report_qr": "Afficher en codes QR",
         "report_save": "Enregistrer",
         "report_upload": "Envoyer en ligne",
+        "section": "Développeur",
+        "section_measure": "Mesures",
+        "section_reports": "Rapports",
         "size_kb": "{2} Ko",
         "size_mb": "{2} Mo"
     },
@@ -243,9 +261,11 @@
         "denied": "La connexion à GitHub a été refusée.",
         "expired": "Le code a expiré avant d'être saisi. Réessayez.",
         "failed": "Impossible de se connecter à GitHub : {2}",
+        "not_signed_in": "Non connecté",
         "sign_out": "Se déconnecter",
         "sign_out_body": "Se déconnecter de GitHub ? {0} oublie son jeton. Pour le révoquer aussi : GitHub › Settings › Applications › Authorized GitHub Apps › {0} dev builds.",
         "signed_in": "Connecté à GitHub.",
+        "signed_in_short": "Connecté",
         "signed_out": "Déconnecté de GitHub.",
         "starting": "Connexion à GitHub…"
     },
@@ -452,5 +472,13 @@
         "sending": "Envoi…",
         "sign_in": "Se connecter",
         "where_gist": "un gist secret GitHub"
+    },
+    "help": {
+        "export": "Exporter un rapport de diagnostic",
+        "export_note": "Enregistré dans {2}. Joignez-le à un signalement de bug. Il ne contient jamais le code PIN ni le numéro de série.",
+        "section_diag": "Diagnostic",
+        "section_start": "Pour commencer",
+        "upload": "Envoyer un rapport…",
+        "upload_note": "Envoie un rapport dans un gist secret de votre compte GitHub (connexion d'abord si besoin) et affiche son lien avec un QR code : donnez-le à qui vous aide, ou ouvrez un signalement de bug avec."
     }
 }

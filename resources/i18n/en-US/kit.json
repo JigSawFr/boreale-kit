@@ -91,13 +91,24 @@
         "row_software": "{2}: software {3} MB/s (no hardware)"
     },
     "dev": {
+        "build": "Install another build",
+        "clear_cache": "Clear the cache",
         "clear_cache_body": "Delete the cache: {2}?\n\nThe game names and icons and the development build list. {0} fetches them again when it needs them.",
         "clear_empty": "Nothing to delete.",
         "clear_failed": "Deleted: {2}.\n\nNot deleted, refused by the SD card: {3}.",
+        "clear_logs": "Delete the log files",
         "clear_logs_body": "Delete the log files: {2}?\n\nThe crash files, the session logs (all but this run's) and the saved diagnostic reports. Kept: the links of the reports sent online (the only way to remove them).",
         "cleared": "Deleted: {2}.",
         "files": "{2} files ({3})",
         "files_one": "1 file ({2})",
+        "frame_stats": "Frame statistics",
+        "frame_stats_note": "One line every second while {0} is open, in logs/frame_stats.txt: the mode (docked or handheld) and the frame size, the screen shown, the frames per second, the UI's own computing time per frame (mean and maximum, in ms), the interval between two frames (mean and maximum) and how many frames came late (more than 20 ms). To compare screens, or the background glow on and off: leave each screen shown for 30 s without touching anything, docked then handheld. The file starts over each time this is turned on.",
+        "frame_stats_on": "One line every second in {2}",
+        "frame_stats_wait": "First line in a second…",
+        "glow": "Background glow",
+        "mode": "Developer mode",
+        "mode_off_body": "Turn developer mode off? Its tools leave About › Developer and the play-timer recording stops. Seven presses of Y on About › Version bring them back.",
+        "mode_off_confirm": "Turn off",
         "qr_failed": "The report is too big to fit in QR codes. Save it and send it online instead.",
         "qr_failed_title": "QR codes",
         "qr_next": "Next page",
@@ -105,9 +116,16 @@
         "qr_prev": "Previous page",
         "qr_title": "Report as QR codes ({2} of {3})",
         "qr_trimmed": "Report shortened: the start of the log is left out.",
+        "read_only": "Read-only mode",
+        "read_only_off_body": "Leave read-only mode? {0} can then change the console's parental controls and clock again.",
+        "read_only_off_confirm": "Allow changes",
+        "report": "Show the diagnostic report",
         "report_qr": "Show as QR codes",
         "report_save": "Save",
         "report_upload": "Send online",
+        "section": "Developer",
+        "section_measure": "Measures",
+        "section_reports": "Reports",
         "size_kb": "{2} KB",
         "size_mb": "{2} MB"
     },
@@ -243,9 +261,11 @@
         "denied": "Signing in to GitHub was refused.",
         "expired": "The code expired before it was entered. Try again.",
         "failed": "Could not sign in to GitHub: {2}",
+        "not_signed_in": "Not signed in",
         "sign_out": "Sign out",
         "sign_out_body": "Sign out of GitHub? {0} forgets its token. To revoke it as well: GitHub › Settings › Applications › Authorized GitHub Apps › {0} dev builds.",
         "signed_in": "Signed in to GitHub.",
+        "signed_in_short": "Signed in",
         "signed_out": "Signed out of GitHub.",
         "starting": "Connecting to GitHub…"
     },
@@ -452,5 +472,13 @@
         "sending": "Sending…",
         "sign_in": "Sign in",
         "where_gist": "a secret gist on GitHub"
+    },
+    "help": {
+        "export": "Export a diagnostic report",
+        "export_note": "Saved in {2}. Attach it to a bug report. It never contains the PIN or the serial number.",
+        "section_diag": "Diagnostics",
+        "section_start": "Getting started",
+        "upload": "Send a report…",
+        "upload_note": "Sends a report to a secret gist in your GitHub account (sign in first if needed) and shows its link with a QR code: give it to whoever helps you, or open a bug report with it."
     }
 }

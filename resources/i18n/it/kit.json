@@ -91,13 +91,24 @@
         "row_software": "{2}: software {3} MB/s (nessun hardware)"
     },
     "dev": {
+        "build": "Installa un'altra build",
+        "clear_cache": "Svuota la cache",
         "clear_cache_body": "Eliminare la cache: {2}?\n\nI nomi e le icone dei giochi e l'elenco delle versioni di sviluppo. {0} li recupera di nuovo quando servono.",
         "clear_empty": "Niente da eliminare.",
         "clear_failed": "Eliminato: {2}.\n\nNon eliminati, rifiutati dalla scheda SD: {3}.",
+        "clear_logs": "Elimina i file di log",
         "clear_logs_body": "Eliminare i file di log: {2}?\n\nI file di crash, i log di sessione (tranne quello di questa esecuzione) e i rapporti di diagnostica salvati. Conservati: i link dei rapporti inviati online (l'unico modo per rimuoverli).",
         "cleared": "Eliminato: {2}.",
         "files": "{2} file ({3})",
         "files_one": "1 file ({2})",
+        "frame_stats": "Statistiche dei fotogrammi",
+        "frame_stats_note": "Una riga al secondo finché {0} è aperto, in logs/frame_stats.txt: la modalità (TV o portatile) e la dimensione dell'immagine, la schermata mostrata, i fotogrammi al secondo, il tempo di calcolo dell'interfaccia per fotogramma (media e massimo, in ms), l'intervallo tra due fotogrammi (media e massimo) e quanti fotogrammi sono arrivati in ritardo (oltre 20 ms). Per confrontare le schermate, o l'alone di sfondo attivo e disattivato: lascia ogni schermata visibile 30 s senza toccare nulla, in modalità TV e poi portatile. Il file ricomincia da zero a ogni attivazione.",
+        "frame_stats_on": "Una riga al secondo in {2}",
+        "frame_stats_wait": "Prima riga tra un secondo…",
+        "glow": "Alone di sfondo",
+        "mode": "Modalità sviluppatore",
+        "mode_off_body": "Disattivare la modalità sviluppatore? I suoi strumenti spariscono da Informazioni › Sviluppatore e la registrazione del tempo di gioco si ferma. Sette pressioni di Y su Informazioni › Versione li riportano.",
+        "mode_off_confirm": "Disattiva",
         "qr_failed": "The report is too big to fit in QR codes. Save it and send it online instead.",
         "qr_failed_title": "QR codes",
         "qr_next": "Next page",
@@ -105,9 +116,16 @@
         "qr_prev": "Previous page",
         "qr_title": "Report as QR codes ({2} of {3})",
         "qr_trimmed": "Report shortened: the start of the log is left out.",
+        "read_only": "Modalità sola lettura",
+        "read_only_off_body": "Uscire dalla modalità sola lettura? {0} potrà di nuovo modificare il filtro famiglia e l'orologio della console.",
+        "read_only_off_confirm": "Consenti le modifiche",
+        "report": "Mostra il rapporto di diagnostica",
         "report_qr": "Show as QR codes",
         "report_save": "Salva",
         "report_upload": "Invia online",
+        "section": "Sviluppatore",
+        "section_measure": "Misure",
+        "section_reports": "Report",
         "size_kb": "{2} KB",
         "size_mb": "{2} MB"
     },
@@ -243,9 +261,11 @@
         "denied": "L'accesso a GitHub è stato rifiutato.",
         "expired": "Il codice è scaduto prima di essere inserito. Riprova.",
         "failed": "Impossibile accedere a GitHub: {2}",
+        "not_signed_in": "Non connesso",
         "sign_out": "Esci",
         "sign_out_body": "Uscire da GitHub? {0} dimentica il suo token. Per revocarlo anche: GitHub › Settings › Applications › Authorized GitHub Apps › {0} dev builds.",
         "signed_in": "Connesso a GitHub.",
+        "signed_in_short": "Connesso",
         "signed_out": "Disconnesso da GitHub.",
         "starting": "Connessione a GitHub…"
     },
@@ -452,5 +472,13 @@
         "sending": "Invio in corso…",
         "sign_in": "Accedi",
         "where_gist": "un gist segreto su GitHub"
+    },
+    "help": {
+        "export": "Esporta un rapporto di diagnostica",
+        "export_note": "Salvato in {2}. Allegalo a una segnalazione di bug. Non contiene mai il PIN né il numero di serie.",
+        "section_diag": "Diagnostica",
+        "section_start": "Per iniziare",
+        "upload": "Invia un rapporto…",
+        "upload_note": "Invia un rapporto in un gist segreto del tuo account GitHub (accedi prima, se serve) e ne mostra il link con un codice QR: dallo a chi ti aiuta, o apri una segnalazione di bug con esso."
     }
 }

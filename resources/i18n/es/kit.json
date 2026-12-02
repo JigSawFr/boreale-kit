@@ -91,13 +91,24 @@
         "row_software": "{2}: software {3} MB/s (sin hardware)"
     },
     "dev": {
+        "build": "Instalar otra compilación",
+        "clear_cache": "Vaciar la caché",
         "clear_cache_body": "¿Borrar la caché: {2}?\n\nLos nombres e iconos de los juegos y la lista de versiones de desarrollo. {0} los vuelve a obtener cuando los necesita.",
         "clear_empty": "No hay nada que eliminar.",
         "clear_failed": "Eliminado: {2}.\n\nNo eliminados, rechazados por la tarjeta SD: {3}.",
+        "clear_logs": "Eliminar los archivos de registro",
         "clear_logs_body": "¿Borrar los archivos de registro: {2}?\n\nLos archivos de fallos, los registros de sesión (salvo el de esta ejecución) y los informes de diagnóstico guardados. Se conservan: los enlaces de los informes enviados en línea (la única forma de eliminarlos).",
         "cleared": "Eliminado: {2}.",
         "files": "{2} archivos ({3})",
         "files_one": "1 archivo ({2})",
+        "frame_stats": "Estadísticas de imagen",
+        "frame_stats_note": "Una línea por segundo mientras {0} está abierto, en logs/frame_stats.txt: el modo (televisor o portátil) y el tamaño de imagen, la pantalla mostrada, las imágenes por segundo, el tiempo de cálculo de la interfaz por imagen (media y máximo, en ms), el intervalo entre dos imágenes (media y máximo) y cuántas imágenes llegaron tarde (más de 20 ms). Para comparar pantallas, o el halo de fondo activado y desactivado: deja cada pantalla 30 s sin tocar nada, en modo televisor y luego en portátil. El archivo empieza de cero cada vez que se activa.",
+        "frame_stats_on": "Una línea por segundo en {2}",
+        "frame_stats_wait": "Primera línea en un segundo…",
+        "glow": "Halo de fondo",
+        "mode": "Modo desarrollador",
+        "mode_off_body": "¿Desactivar el modo desarrollador? Sus herramientas salen de Acerca de › Desarrollador y el registro del temporizador se detiene. Siete pulsaciones de Y en Acerca de › Versión las recuperan.",
+        "mode_off_confirm": "Desactivar",
         "qr_failed": "The report is too big to fit in QR codes. Save it and send it online instead.",
         "qr_failed_title": "QR codes",
         "qr_next": "Next page",
@@ -105,9 +116,16 @@
         "qr_prev": "Previous page",
         "qr_title": "Report as QR codes ({2} of {3})",
         "qr_trimmed": "Report shortened: the start of the log is left out.",
+        "read_only": "Modo de solo lectura",
+        "read_only_off_body": "¿Salir del modo de solo lectura? {0} podrá volver a cambiar el control parental y el reloj de la consola.",
+        "read_only_off_confirm": "Permitir cambios",
+        "report": "Ver el informe de diagnóstico",
         "report_qr": "Show as QR codes",
         "report_save": "Guardar",
         "report_upload": "Enviar en línea",
+        "section": "Desarrollador",
+        "section_measure": "Mediciones",
+        "section_reports": "Informes",
         "size_kb": "{2} KB",
         "size_mb": "{2} MB"
     },
@@ -243,9 +261,11 @@
         "denied": "Se rechazó el inicio de sesión en GitHub.",
         "expired": "El código caducó antes de introducirse. Inténtalo de nuevo.",
         "failed": "No se pudo iniciar sesión en GitHub: {2}",
+        "not_signed_in": "Sin sesión",
         "sign_out": "Cerrar sesión",
         "sign_out_body": "¿Cerrar sesión en GitHub? {0} olvida su token. Para revocarlo también: GitHub › Settings › Applications › Authorized GitHub Apps › {0} dev builds.",
         "signed_in": "Sesión iniciada en GitHub.",
+        "signed_in_short": "Sesión iniciada",
         "signed_out": "Sesión de GitHub cerrada.",
         "starting": "Conectando con GitHub…"
     },
@@ -452,5 +472,13 @@
         "sending": "Enviando…",
         "sign_in": "Iniciar sesión",
         "where_gist": "un gist secreto en GitHub"
+    },
+    "help": {
+        "export": "Exportar un informe de diagnóstico",
+        "export_note": "Se guarda en {2}. Adjúntelo a un informe de error. Nunca contiene el PIN ni el número de serie.",
+        "section_diag": "Diagnóstico",
+        "section_start": "Para empezar",
+        "upload": "Enviar un informe…",
+        "upload_note": "Envía un informe a un gist secreto de tu cuenta de GitHub (inicia sesión antes si hace falta) y muestra su enlace con un código QR: dáselo a quien te ayude o abre un informe de error con él."
     }
 }

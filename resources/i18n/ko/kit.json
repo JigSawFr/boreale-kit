@@ -91,13 +91,24 @@
         "row_software": "{2}: 소프트웨어 {3} MB/s (하드웨어 없음)"
     },
     "dev": {
+        "build": "다른 빌드 설치",
+        "clear_cache": "캐시 비우기",
         "clear_cache_body": "캐시를 삭제할까요: {2}?\n\n게임 이름과 아이콘, 개발 빌드 목록입니다. 필요할 때 {0}가 다시 가져옵니다.",
         "clear_empty": "삭제할 것이 없습니다.",
         "clear_failed": "삭제함: {2}.\n\nSD 카드가 거부해 삭제하지 못함: {3}.",
+        "clear_logs": "로그 파일 삭제",
         "clear_logs_body": "로그 파일을 삭제할까요: {2}?\n\n충돌 파일, 세션 로그(이번 실행분 제외), 저장된 진단 보고서입니다. 온라인으로 보낸 보고서의 링크는 남습니다(삭제할 수 있는 유일한 방법입니다).",
         "cleared": "삭제함: {2}.",
         "files": "파일 {2}개 ({3})",
         "files_one": "파일 1개 ({2})",
+        "frame_stats": "프레임 통계",
+        "frame_stats_note": "{0}가 열려 있는 동안 1초마다 한 줄씩 logs/frame_stats.txt에 기록합니다: 모드(TV 또는 휴대)와 화면 크기, 표시 중인 화면, 초당 프레임 수, 프레임당 UI 계산 시간(평균과 최대, ms), 두 프레임 사이 간격(평균과 최대), 늦게 온 프레임 수(20ms 초과). 화면끼리, 또는 배경 광채를 켠 상태와 끈 상태를 비교하려면: 각 화면을 아무것도 누르지 않고 30초간 TV 모드, 이어서 휴대 모드로 띄워 두세요. 켤 때마다 파일은 처음부터 다시 쓰입니다.",
+        "frame_stats_on": "1초마다 한 줄: {2}",
+        "frame_stats_wait": "1초 뒤 첫 줄…",
+        "glow": "배경 광채",
+        "mode": "개발자 모드",
+        "mode_off_body": "개발자 모드를 끌까요? 정보 › 개발자 항목이 사라지고 플레이 타이머 기록이 멈춥니다. 정보 › 버전에서 Y를 일곱 번 누르면 다시 나타납니다.",
+        "mode_off_confirm": "끄기",
         "qr_failed": "The report is too big to fit in QR codes. Save it and send it online instead.",
         "qr_failed_title": "QR codes",
         "qr_next": "Next page",
@@ -105,9 +116,16 @@
         "qr_prev": "Previous page",
         "qr_title": "Report as QR codes ({2} of {3})",
         "qr_trimmed": "Report shortened: the start of the log is left out.",
+        "read_only": "읽기 전용 모드",
+        "read_only_off_body": "읽기 전용 모드를 끝낼까요? {0}가 본체의 자녀 보호 기능과 시계를 다시 변경할 수 있게 됩니다.",
+        "read_only_off_confirm": "변경 허용",
+        "report": "진단 보고서 보기",
         "report_qr": "Show as QR codes",
         "report_save": "저장",
         "report_upload": "온라인으로 보내기",
+        "section": "개발자",
+        "section_measure": "측정",
+        "section_reports": "보고서",
         "size_kb": "{2} KB",
         "size_mb": "{2} MB"
     },
@@ -243,9 +261,11 @@
         "denied": "GitHub 로그인이 거부되었습니다.",
         "expired": "코드를 입력하기 전에 만료되었습니다. 다시 시도하세요.",
         "failed": "GitHub에 로그인할 수 없습니다: {2}",
+        "not_signed_in": "로그인 안 됨",
         "sign_out": "로그아웃",
         "sign_out_body": "GitHub에서 로그아웃할까요? {0}가 토큰을 삭제합니다. 토큰을 취소하려면: GitHub › Settings › Applications › Authorized GitHub Apps › {0} dev builds.",
         "signed_in": "GitHub에 로그인했습니다.",
+        "signed_in_short": "로그인됨",
         "signed_out": "GitHub에서 로그아웃했습니다.",
         "starting": "GitHub에 연결 중…"
     },
@@ -452,5 +472,13 @@
         "sending": "보내는 중…",
         "sign_in": "로그인",
         "where_gist": "GitHub 비밀 Gist"
+    },
+    "help": {
+        "export": "진단 보고서 내보내기",
+        "export_note": "{2}에 저장됩니다. 버그 보고에 첨부하세요. PIN이나 시리얼 번호는 절대 포함되지 않습니다.",
+        "section_diag": "진단",
+        "section_start": "시작하기",
+        "upload": "보고서 보내기…",
+        "upload_note": "보고서를 GitHub 계정의 비밀 gist로 보내고(필요하면 먼저 로그인) 링크를 QR 코드와 함께 표시합니다. 도와주는 사람에게 전달하거나 버그 신고에 사용하세요."
     }
 }

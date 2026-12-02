@@ -91,13 +91,24 @@
         "row_software": "{2}：软件 {3} MB/s（无硬件）"
     },
     "dev": {
+        "build": "安装其他构建",
+        "clear_cache": "清除缓存",
         "clear_cache_body": "删除缓存：{2}？\n\n游戏名称和图标以及开发版本列表。{0} 需要时会重新获取。",
         "clear_empty": "没有可删除的内容。",
         "clear_failed": "已删除：{2}。\n\n被 SD 卡拒绝、未删除：{3}。",
+        "clear_logs": "删除日志文件",
         "clear_logs_body": "删除日志文件：{2}？\n\n崩溃文件、会话日志（本次运行的除外）和已保存的诊断报告。保留：在线发送的报告链接（删除它们的唯一途径）。",
         "cleared": "已删除：{2}。",
         "files": "{2} 个文件（{3}）",
         "files_one": "1 个文件（{2}）",
+        "frame_stats": "帧统计",
+        "frame_stats_note": "{0} 打开期间，每秒在 logs/frame_stats.txt 写一行：模式（电视或掌机）与画面尺寸、显示的画面、每秒帧数、界面每帧的计算时间（平均与最大，毫秒）、两帧间隔（平均与最大）以及迟到的帧数（超过 20 毫秒）。要比较不同画面，或背景光晕开启与关闭：每个画面不做任何操作停留 30 秒，先电视模式再掌机模式。每次开启时文件都会重新开始。",
+        "frame_stats_on": "每秒一行，写入 {2}",
+        "frame_stats_wait": "一秒后出现第一行…",
+        "glow": "背景光晕",
+        "mode": "开发者模式",
+        "mode_off_body": "关闭开发者模式？“关于 › 开发者”会消失，游戏时间记录也会停止。在“关于”的“版本”上按 Y 七次即可恢复。",
+        "mode_off_confirm": "关闭",
         "qr_failed": "The report is too big to fit in QR codes. Save it and send it online instead.",
         "qr_failed_title": "QR codes",
         "qr_next": "Next page",
@@ -105,9 +116,16 @@
         "qr_prev": "Previous page",
         "qr_title": "Report as QR codes ({2} of {3})",
         "qr_trimmed": "Report shortened: the start of the log is left out.",
+        "read_only": "只读模式",
+        "read_only_off_body": "退出只读模式？{0} 将可以再次更改主机的家长控制和时钟。",
+        "read_only_off_confirm": "允许更改",
+        "report": "查看诊断报告",
         "report_qr": "Show as QR codes",
         "report_save": "保存",
         "report_upload": "在线发送",
+        "section": "开发者",
+        "section_measure": "测量",
+        "section_reports": "报告",
         "size_kb": "{2} KB",
         "size_mb": "{2} MB"
     },
@@ -243,9 +261,11 @@
         "denied": "GitHub 登录被拒绝。",
         "expired": "代码在输入前已过期，请重试。",
         "failed": "无法登录 GitHub：{2}",
+        "not_signed_in": "未登录",
         "sign_out": "退出登录",
         "sign_out_body": "退出 GitHub 登录？{0} 将删除其令牌。如需同时撤销：GitHub › Settings › Applications › Authorized GitHub Apps › {0} dev builds。",
         "signed_in": "已登录 GitHub。",
+        "signed_in_short": "已登录",
         "signed_out": "已退出 GitHub 登录。",
         "starting": "正在连接 GitHub…"
     },
@@ -452,5 +472,13 @@
         "sending": "正在发送…",
         "sign_in": "登录",
         "where_gist": "GitHub 私密 Gist"
+    },
+    "help": {
+        "export": "导出诊断报告",
+        "export_note": "保存在{2}。请在报告问题时附上此文件。其中绝不包含PIN或序列号。",
+        "section_diag": "诊断",
+        "section_start": "入门",
+        "upload": "发送报告…",
+        "upload_note": "将报告发送到你 GitHub 账号中的私密 gist（如需要先登录），并显示其链接和二维码：把它交给帮助你的人，或用它提交错误报告。"
     }
 }
