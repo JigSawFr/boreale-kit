@@ -84,6 +84,9 @@ crypto_SRC := source/util/crypto_backend.cpp source/util/crypto_bench.cpp source
 log_config_SRC := source/util/session_log.cpp source/util/paths.cpp source/util/log_files.cpp source/util/crash_report.cpp source/util/log_config.cpp tests/log_config/test.cpp
 log_config_CFLAGS := -std=gnu11 -Isource/util -Ilibrary/boreale-link/source
 log_config_CSRC := source/util/crash_dump.c library/boreale-link/source/bl_log.c
+log_logic_SRC := source/action/log_logic.cpp source/util/log_tail.cpp tests/log_logic/test.cpp
+log_logic_CFLAGS := -std=gnu11 -Ilibrary/boreale-link/source
+log_logic_CSRC := library/boreale-link/source/bl_log.c
 log_files_SRC := source/util/paths.cpp source/util/log_files.cpp tests/log_files/test.cpp
 log_upload_SRC := source/util/paths.cpp source/util/log_files.cpp source/util/log_upload.cpp tests/log_upload/test.cpp
 calendar_FLAGS := -std=gnu11 -Isource/core

@@ -2,6 +2,8 @@
 """Checks the kit's string catalogs (resources/i18n/<lang>/kit.json).
 
 Errors:
+- (the keys the kit's XML screens name with @i18n/kit/ count as used; so do those of
+  FOR_APPS, which the apps' own screens say);
 - a key used by the sources (kit_text::str("a/b") or a key-shaped literal under
   source/) that en-US lacks; a key en-US has that no source uses (a literal
   ending in "/" stands for every key under it);
@@ -52,6 +54,14 @@ used = set()
 for path in glob.glob(f"{ROOT}/source/**/*", recursive=True):
     if path.endswith((".c", ".cpp", ".h", ".hpp")):
         used.update(LITERAL.findall(open(path, encoding="utf-8").read()))
+# The kit's XML screens (resources/xml) name their texts "@i18n/kit/<key>"; and
+# some texts are for the apps' own screens, which say them in their XML
+# ("@i18n/kit/log/note" in Preferences).
+XML_KEY = re.compile(r"@i18n/kit/([\w/]+)")
+for path in glob.glob(f"{ROOT}/resources/xml/**/*.xml", recursive=True):
+    used.update(XML_KEY.findall(open(path, encoding="utf-8").read()))
+FOR_APPS = ("log/open", "log/note")
+used.update(FOR_APPS)
 for key in sorted(used):
     if key.endswith("/"):
         if not any(k.startswith(key) for k in en):

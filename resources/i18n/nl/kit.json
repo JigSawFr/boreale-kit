@@ -299,6 +299,45 @@
         "user_enter": "Enter a user name",
         "user_prompt": "User name"
     },
+    "log": {
+        "bottom": "Naar de laatste regel",
+        "count": "{2} van {3} regels",
+        "empty": "Nog niets gelogd.",
+        "export": "Getoonde exporteren",
+        "export_failed": "Het bestand kon niet worden geschreven.",
+        "exported": "Opgeslagen in {2}",
+        "keep_files": "Oudere bestanden bewaard",
+        "level": "Getoond niveau",
+        "level_notes": {
+            "0": "Alleen fouten",
+            "1": "Fouten en verminderde stappen",
+            "2": "Wat de app doet (standaard)",
+            "3": "Stappen met duur, codes en toestanden",
+            "4": "Elke uitwisseling, regel voor regel: grote bestanden"
+        },
+        "levels": {
+            "0": "Fout",
+            "1": "Waarschuwing",
+            "2": "Info",
+            "3": "Debug",
+            "4": "Uitgebreid"
+        },
+        "max_kb": "Grootte van een logbestand",
+        "module": "Module",
+        "module_all": "Alle",
+        "none_shown": "Geen regel van dit soort.",
+        "note": "Het logboek van de app en dat van de agent van de externe verbinding volgen deze instellingen. Debug en Uitgebreid, beschikbaar in ontwikkelaarsmodus, leggen veel meer vast en vullen de bestanden sneller. Een bestand wordt op de gekozen grootte afgekapt en de oudere blijven bewaard tot het gekozen aantal.",
+        "open": "Logboek van de app openen",
+        "recorded": "Opgenomen niveau",
+        "size_kb": "{2} KB",
+        "size_mb": "{2} MB",
+        "source": "Bron",
+        "sources": {
+            "0": "Agent",
+            "1": "App"
+        },
+        "title": "Logboek"
+    },
     "notices": {
         "installed": "{0} {2} geïnstalleerd",
         "installed_detail": "Het is goed gestart. De vorige build, {2}, blijft bewaard: de ontwikkelaarstools kunnen ernaar terug.",

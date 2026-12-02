@@ -299,6 +299,45 @@
         "user_enter": "Enter a user name",
         "user_prompt": "User name"
     },
+    "log": {
+        "bottom": "Zur letzten Zeile",
+        "count": "{2} von {3} Zeilen",
+        "empty": "Noch nichts protokolliert.",
+        "export": "Angezeigtes exportieren",
+        "export_failed": "Die Datei konnte nicht geschrieben werden.",
+        "exported": "Gespeichert unter {2}",
+        "keep_files": "Ältere Dateien behalten",
+        "level": "Angezeigte Stufe",
+        "level_notes": {
+            "0": "Nur Fehler",
+            "1": "Fehler und eingeschränkte Schritte",
+            "2": "Was die App tut (Standard)",
+            "3": "Schritte mit Dauer, Codes und Zuständen",
+            "4": "Jeder Austausch, Zeile für Zeile: große Dateien"
+        },
+        "levels": {
+            "0": "Fehler",
+            "1": "Warnung",
+            "2": "Info",
+            "3": "Debug",
+            "4": "Verbose"
+        },
+        "max_kb": "Größe einer Protokolldatei",
+        "module": "Modul",
+        "module_all": "Alle",
+        "none_shown": "Keine Zeile dieser Art.",
+        "note": "Das Protokoll der App und das des Agenten der Fernverbindung folgen diesen Einstellungen. Debug und Verbose, im Entwicklermodus wählbar, zeichnen viel mehr auf und füllen die Dateien schneller. Eine Datei wird bei der gewählten Größe getrennt, die älteren bleiben bis zur gewählten Anzahl erhalten.",
+        "open": "Protokoll der App öffnen",
+        "recorded": "Aufgezeichnete Stufe",
+        "size_kb": "{2} KB",
+        "size_mb": "{2} MB",
+        "source": "Quelle",
+        "sources": {
+            "0": "Agent",
+            "1": "App"
+        },
+        "title": "Protokoll"
+    },
     "notices": {
         "installed": "{0} {2} installiert",
         "installed_detail": "Es ist gut gestartet. Der vorherige Build, {2}, bleibt erhalten: Die Entwicklerwerkzeuge können zu ihm zurück.",

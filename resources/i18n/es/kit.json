@@ -299,6 +299,45 @@
         "user_enter": "Enter a user name",
         "user_prompt": "User name"
     },
+    "log": {
+        "bottom": "Ir a la última línea",
+        "count": "{2} de {3} líneas",
+        "empty": "Aún no hay nada registrado.",
+        "export": "Exportar lo que se muestra",
+        "export_failed": "No se pudo escribir el archivo.",
+        "exported": "Guardado en {2}",
+        "keep_files": "Archivos anteriores conservados",
+        "level": "Nivel mostrado",
+        "level_notes": {
+            "0": "Solo los fallos",
+            "1": "Los fallos y los pasos degradados",
+            "2": "Lo que hace la app (por defecto)",
+            "3": "Los pasos con duraciones, códigos y estados",
+            "4": "Cada intercambio, línea a línea: archivos grandes"
+        },
+        "levels": {
+            "0": "Error",
+            "1": "Advertencia",
+            "2": "Info",
+            "3": "Depuración",
+            "4": "Detallado"
+        },
+        "max_kb": "Tamaño de un archivo de registro",
+        "module": "Módulo",
+        "module_all": "Todos",
+        "none_shown": "Ninguna línea de este tipo.",
+        "note": "El registro de la app y el del agente del enlace remoto siguen estos ajustes. Depuración y Detallado, ofrecidos en modo desarrollador, registran mucho más y llenan los archivos más rápido. Un archivo se corta al tamaño elegido y los anteriores se conservan hasta el número elegido.",
+        "open": "Abrir el registro de la app",
+        "recorded": "Nivel registrado",
+        "size_kb": "{2} KB",
+        "size_mb": "{2} MB",
+        "source": "Fuente",
+        "sources": {
+            "0": "Agente",
+            "1": "App"
+        },
+        "title": "Registro"
+    },
     "notices": {
         "installed": "{0} {2} instalado",
         "installed_detail": "Se inició bien. La compilación anterior, {2}, se conserva: las herramientas de desarrollo pueden volver a ella.",

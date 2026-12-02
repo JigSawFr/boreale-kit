@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- The journal as a terminal: what is read (the agent's or the app's), the
+     level and the module shown, what is recorded, an export; then the lines,
+     small and one to a row, in a list built by
+     activity/log_activity.cpp. -->
+
+<aurore:AppletFrame
+    iconInterpolation="linear">
+
+    <aurore:Box
+        title="@i18n/kit/log/title"
+        icon="@res/img/app_icon.png"
+        width="auto"
+        height="auto"
+        axis="column"
+        alignItems="stretch"
+        grow="1.0">
+
+        <!-- The list must be the first of its row at the top of its parent
+             (a RecyclerFrame reads where it is from its parent's origin): the
+             controls are a panel beside it. -->
+        <aurore:Box
+            width="auto"
+            height="auto"
+            axis="row"
+            alignItems="stretch"
+            grow="1.0">
+
+            <aurore:RecyclerFrame id="lg_list" width="auto" height="auto" grow="1.0" paddingLeft="@style/aurore/sidebar/padding_left" paddingRight="12"/>
+
+            <aurore:Box
+                id="lg_head"
+                width="330"
+                height="auto"
+                axis="column"
+                alignItems="stretch"
+                paddingTop="12"
+                paddingLeft="12"
+                paddingRight="@style/aurore/sidebar/padding_right"
+                lineLeft="1"
+                lineColor="@theme/aurore/header/border">
+
+                <aurore:DetailCell id="lg_source" title="@i18n/kit/log/source" marginBottom="6"/>
+                <aurore:DetailCell id="lg_level" title="@i18n/kit/log/level" marginBottom="6"/>
+                <aurore:DetailCell id="lg_module" title="@i18n/kit/log/module" marginBottom="6"/>
+                <aurore:DetailCell id="lg_recorded" title="@i18n/kit/log/recorded" marginBottom="6"/>
+                <aurore:DetailCell id="lg_bottom" title="@i18n/kit/log/bottom" marginBottom="6"/>
+                <aurore:DetailCell id="lg_export" title="@i18n/kit/log/export" marginBottom="6"/>
+                <aurore:Label id="lg_count" text="" fontSize="18" marginTop="6" singleLine="true" textColor="@theme/cadran/text3"/>
+                <aurore:Label id="lg_empty" text="" fontSize="20" marginTop="14" textColor="@theme/cadran/text3"/>
+            </aurore:Box>
+
+        </aurore:Box>
+
+    </aurore:Box>
+
+</aurore:AppletFrame>

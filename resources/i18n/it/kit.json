@@ -299,6 +299,45 @@
         "user_enter": "Enter a user name",
         "user_prompt": "User name"
     },
+    "log": {
+        "bottom": "Vai all'ultima riga",
+        "count": "{2} di {3} righe",
+        "empty": "Ancora niente nel registro.",
+        "export": "Esporta ciò che è mostrato",
+        "export_failed": "Impossibile scrivere il file.",
+        "exported": "Salvato in {2}",
+        "keep_files": "File precedenti conservati",
+        "level": "Livello mostrato",
+        "level_notes": {
+            "0": "Solo i guasti",
+            "1": "I guasti e i passaggi degradati",
+            "2": "Ciò che fa l'app (predefinito)",
+            "3": "I passaggi con durate, codici e stati",
+            "4": "Ogni scambio, riga per riga: file grandi"
+        },
+        "levels": {
+            "0": "Errore",
+            "1": "Avviso",
+            "2": "Info",
+            "3": "Debug",
+            "4": "Dettagliato"
+        },
+        "max_kb": "Dimensione di un file di registro",
+        "module": "Modulo",
+        "module_all": "Tutti",
+        "none_shown": "Nessuna riga di questo tipo.",
+        "note": "Il registro dell'app e quello dell'agente del collegamento remoto seguono queste impostazioni. Debug e Dettagliato, offerti in modalità sviluppatore, registrano molto di più e riempiono i file più in fretta. Un file viene tagliato alla dimensione scelta e quelli più vecchi sono conservati fino al numero scelto.",
+        "open": "Apri il registro dell'app",
+        "recorded": "Livello registrato",
+        "size_kb": "{2} KB",
+        "size_mb": "{2} MB",
+        "source": "Fonte",
+        "sources": {
+            "0": "Agente",
+            "1": "App"
+        },
+        "title": "Registro"
+    },
     "notices": {
         "installed": "{0} {2} installato",
         "installed_detail": "Si è avviato bene. La build precedente, {2}, è conservata: gli strumenti per sviluppatori possono tornarci.",

@@ -299,6 +299,45 @@
         "user_enter": "Enter a user name",
         "user_prompt": "User name"
     },
+    "log": {
+        "bottom": "Ir para a última linha",
+        "count": "{2} de {3} linhas",
+        "empty": "Nada registrado ainda.",
+        "export": "Exportar o que é mostrado",
+        "export_failed": "Não foi possível gravar o arquivo.",
+        "exported": "Salvo em {2}",
+        "keep_files": "Arquivos anteriores mantidos",
+        "level": "Nível exibido",
+        "level_notes": {
+            "0": "Só as falhas",
+            "1": "As falhas e as etapas degradadas",
+            "2": "O que o app faz (padrão)",
+            "3": "As etapas com durações, códigos e estados",
+            "4": "Cada troca, linha por linha: arquivos grandes"
+        },
+        "levels": {
+            "0": "Erro",
+            "1": "Aviso",
+            "2": "Info",
+            "3": "Depuração",
+            "4": "Detalhado"
+        },
+        "max_kb": "Tamanho de um arquivo de registro",
+        "module": "Módulo",
+        "module_all": "Todos",
+        "none_shown": "Nenhuma linha deste tipo.",
+        "note": "O registro do app e o do agente da conexão remota seguem estas configurações. Depuração e Detalhado, oferecidos no modo desenvolvedor, registram muito mais e enchem os arquivos mais rápido. Um arquivo é cortado no tamanho escolhido e os anteriores são mantidos até o número escolhido.",
+        "open": "Abrir o registro do app",
+        "recorded": "Nível registrado",
+        "size_kb": "{2} KB",
+        "size_mb": "{2} MB",
+        "source": "Origem",
+        "sources": {
+            "0": "Agente",
+            "1": "App"
+        },
+        "title": "Registro"
+    },
     "notices": {
         "installed": "{0} {2} instalado",
         "installed_detail": "Ele iniciou bem. O build anterior, {2}, foi mantido: as ferramentas de desenvolvedor podem voltar para ele.",
