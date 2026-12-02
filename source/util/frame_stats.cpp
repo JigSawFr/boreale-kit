@@ -1,6 +1,9 @@
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #include "util/frame_stats.hpp"
 
+#include <algorithm>
+#include <cstdio>
+
 #include <format>
 
 #include "app_id.h"
@@ -52,6 +55,20 @@ std::string line(const std::string& stamp, const std::string& mode, const std::s
          + ms(s.wall_sum_us / n) + " ms (max " + ms(s.wall_max_us) + ")  late " + std::to_string(s.late) + "  draws "
          + count(s.draws) + "  tris " + count(s.tris) + "\n";
     return out;
+}
+
+std::string stall_line(const std::string& stamp, const std::string& mode, const std::string& size,
+                       const std::string& screen, uint64_t wall_us, uint64_t cpu_us, double scopes_ms,
+                       const std::string& scopes)
+{
+    const double wall_ms = (double)wall_us / 1000.0;
+    char         buf[64];
+    std::snprintf(buf, sizeof buf, "%.1f", scopes_ms);
+    std::string out = stamp + "  " + mode + " " + size + "  " + screen + "  stall frame " + ms(wall_us) + " ms  cpu "
+                    + ms(cpu_us) + " ms  scopes " + buf + " ms";
+    if (!scopes.empty()) out += " [" + scopes + "]";
+    std::snprintf(buf, sizeof buf, "%.1f", std::max(0.0, wall_ms - scopes_ms));
+    return out + "  other " + buf + " ms\n";
 }
 
 }   // namespace frame_stats

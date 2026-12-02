@@ -125,6 +125,19 @@ void write(const std::string& text, bool fresh)
     });
 }
 
+// The freeze watch (perf::start_watch) tells from its own thread: the line goes
+// straight to the file (a few a minute at most), the write queue being the UI's.
+void on_freeze(const std::string& text)
+{
+    aurore::Logger::warning("perf: {}", text);
+    if (!s_running) return;
+    const int fd = ::open(frame_stats::path().c_str(), O_WRONLY | O_APPEND, 0644);
+    if (fd < 0) return;
+    const std::string l = stamp() + "  FROZEN " + text + "\n";
+    if (::write(fd, l.data(), l.size()) < 0) { /* the log line above is the record */ }
+    ::close(fd);
+}
+
 void flush()
 {
     const std::string size = std::format("{}x{}", aurore::Application::windowWidth, aurore::Application::windowHeight);
@@ -147,6 +160,8 @@ void start()
 void apply()
 {
     perf::set_enabled(app::dev_mode());   // the timings of the diagnostic report: developer mode only
+    if (app::dev_mode()) perf::start_watch(on_freeze);   // from the UI thread: it is the one watched
+    else perf::stop_watch();
     if (app::dev_mode() && kit_settings::get().frame_stats) start();
     else stop();
 }
@@ -157,19 +172,31 @@ bool running() { return s_running; }
 
 void sample()
 {
+    perf::beat();
     if (!s_running) return;
     const uint64_t now = wall_us(), cpu = cpu_us();
     if (s_last_wall_us == 0 || now - s_last_wall_us > PAUSE_US) {
         // The first frame, or the one after a pause: nothing to measure yet.
         s_last_wall_us = now;
         s_last_cpu_us  = cpu;
+        perf::take_frame();   // what ran before is not this screen's
         begin_second(now);
         return;
     }
     // nanovg's own counters for the frame (Aurore's nvgDebugGetStats).
     int draws = 0, fill = 0, stroke = 0, text = 0;
     nvgDebugGetStats(aurore::Application::getNVGContext(), &draws, &fill, &stroke, &text);
-    s_second.add(now - s_last_wall_us, cpu - s_last_cpu_us, draws, fill + stroke + text);
+    const uint64_t wall = now - s_last_wall_us;
+    s_second.add(wall, cpu - s_last_cpu_us, draws, fill + stroke + text);
+    // A stall gets a line of its own with what the timers saw in the frame,
+    // so the file says what the screen froze on.
+    const perf::FrameScopes scopes = perf::take_frame();
+    if (wall >= frame_stats::STALL_US) {
+        const std::string size = std::format("{}x{}", aurore::Application::windowWidth, aurore::Application::windowHeight);
+        write(frame_stats::stall_line(stamp(), mode(), size, s_screen, wall, cpu - s_last_cpu_us, scopes.covered_ms,
+                                      scopes.text),
+              false);
+    }
     s_last_wall_us = now;
     s_last_cpu_us  = cpu;
     if (now - s_second_start_us >= 1000000) {

@@ -36,6 +36,17 @@ static void test_files()
     CHECK(files.size() == 2);
     for (const auto& f : files) CHECK(f.content.find("ghu_secret") == std::string::npos);
 
+    // The frame statistics: sent when there are, cut to the head and the tail when long.
+    CHECK(log_upload::frame_stats_file().empty());
+    write(paths::logs_dir() + "/frame_stats.txt", "# header\n\nline 1\n");
+    auto fs = log_upload::frame_stats_file();
+    CHECK(fs.size() == 1 && fs[0].name == "logs/frame_stats.txt" && fs[0].content == "# header\n\nline 1\n");
+    write(paths::logs_dir() + "/frame_stats.txt", "# header\n\n" + std::string(200 * 1024, 'x') + "\nthe last line\n");
+    fs = log_upload::frame_stats_file();
+    CHECK(fs.size() == 1 && fs[0].content.size() <= log_upload::FRAME_STATS_BYTES);
+    CHECK(fs[0].content.rfind("# header", 0) == 0 && fs[0].content.find("the last line") != std::string::npos);
+    std::remove((paths::logs_dir() + "/frame_stats.txt").c_str());
+
     write(paths::reports_dir() + "/report_20261008_090000.txt", "a");
     write(paths::reports_dir() + "/report_20261009_141203.txt", "b");
     write(paths::reports_dir() + "/report_20261009_141203_1.txt", "c");

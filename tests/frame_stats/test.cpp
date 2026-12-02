@@ -35,6 +35,17 @@ int main()
     CHECK(frame_stats::line("2026-10-11 14:03:14", "desktop", "1280x720", "tab/dashboard", frame_stats::Second())
           == "2026-10-11 14:03:14  desktop 1280x720  tab/dashboard  no frame\n");
 
+    // A stall: the frame, the thread's own time, what the timers covered, the rest.
+    CHECK(frame_stats::stall_line("2026-10-11 14:03:15", "docked", "1920x1080", "tab/history", 180000, 12000, 150.0,
+                                  "history list 150.0 (rows 120.0)")
+          == "2026-10-11 14:03:15  docked 1920x1080  tab/history  stall frame 180.0 ms  cpu 12.0 ms  scopes 150.0 ms "
+             "[history list 150.0 (rows 120.0)]  other 30.0 ms\n");
+    // Nothing timed: no brackets, the whole frame is "other".
+    CHECK(frame_stats::stall_line("2026-10-11 14:03:16", "docked", "1920x1080", "tab/history", 250000, 240000, 0.0, "")
+          == "2026-10-11 14:03:16  docked 1920x1080  tab/history  stall frame 250.0 ms  cpu 240.0 ms  scopes 0.0 ms  "
+             "other 250.0 ms\n");
+    CHECK(frame_stats::STALL_US > frame_stats::LATE_US);
+
     CHECK(frame_stats::header().rfind("# KitTest frame statistics", 0) == 0);
     CHECK(frame_stats::path().size() > std::string("/frame_stats.txt").size());
     return CHECK_DONE("frame statistics assertions passed");
