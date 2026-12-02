@@ -5,11 +5,20 @@
 
 #include "kit_app.hpp"
 #include "kit_settings.hpp"
+#include "util/klog.hpp"
 #include "util/log_config.hpp"
 #include "util/session_log.hpp"
 
 namespace log_settings_flow
 {
+
+namespace
+{
+void to_journal(char level, const char* module, const std::string& text, std::time_t t, int ms)
+{
+    session_log::add(t, ms, level, module, text);
+}
+}   // namespace
 
 void apply()
 {
@@ -22,6 +31,8 @@ void apply()
     // Aurore refuses a debug or verbose line before formatting it: under the
     // threshold those calls cost a comparison.
     const int wanted = log_config::logger_level(log);
+    // The kit's own lines (util/klog.hpp) take the same threshold.
+    klog::install(to_journal, wanted);
     aurore::Logger::setLogLevel(wanted == session_log::VERBOSE ? aurore::LogLevel::LOG_VERBOSE
                                 : wanted == session_log::DEBUG ? aurore::LogLevel::LOG_DEBUG
                                                                : aurore::LogLevel::LOG_INFO);

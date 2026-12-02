@@ -28,6 +28,7 @@
 #include "ui/ui.hpp"
 #include "util/dev_builds.hpp"
 #include "util/github_auth.hpp"
+#include "util/klog.hpp"
 #include "util/launcher.hpp"
 #include "util/migrations.hpp"
 #include "util/paths.hpp"
@@ -54,7 +55,13 @@ void read_cache()
     if (s_cache_read) return;
     s_cache_read = true;
     std::string text;
-    if (paths::read_file(cache_file(), text) && !dev_builds::decode_cache(text, &s_cache)) s_cache = {};
+    const bool read = paths::read_file(cache_file(), text);
+    if (read && !dev_builds::decode_cache(text, &s_cache)) {
+        klog::warn("dev-builds", "cache unreadable ({} B), dropped", text.size());
+        s_cache = {};
+    } else {
+        klog::debug("dev-builds", "cache {}: {} build(s)", read ? "read" : "absent", s_cache.builds.size());
+    }
 }
 
 void keep(const dev_builds::Cache& cache)
@@ -65,6 +72,8 @@ void keep(const dev_builds::Cache& cache)
     if (!paths::ensure_dir(paths::cache_dir()) ||
         !paths::atomic_write(cache_file(), dev_builds::encode_cache(cache), &err))
         aurore::Logger::warning("dev builds: cannot keep the list ({})", err);
+    else
+        klog::debug("dev-builds", "list kept: {} build(s), fetched at {}", cache.builds.size(), cache.fetched_at);
 }
 
 // The .nro to replace, from the SD card root: the running one. On desktop,
@@ -210,6 +219,7 @@ class DownloadProgress
 
 void installed_now(const dev_builds::Build& b)
 {
+    klog::info("dev-builds", "installed: {}", label(b));
     // The build replaced is kept, and the next start checked (rollback_flow).
     rollback_flow::installed(label(b));
     // Not a newer release: its layout may be an earlier one, the migrations
@@ -228,7 +238,9 @@ void installed_now(const dev_builds::Build& b)
         aurore::Logger::info("dev builds: {} is a newer release than {}: the migrations recorded are kept", version,
                            app::version());
     }
-    if (launcher::can_launch() && launcher::launch_nro(sd_path())) {
+    const bool can_launch = launcher::can_launch();
+    klog::debug("dev-builds", "relaunch: can launch {}, {}", can_launch, sd_path());
+    if (can_launch && launcher::launch_nro(sd_path())) {
         // hbloader starts the new .nro as soon as this one exits.
         aurore::Application::quit();
         return;
@@ -242,9 +254,13 @@ void install(const dev_builds::Build& b)
         ui::info(kit_text::str("dev_build/no_path"));
         return;
     }
-    if (s_busy) return;
+    if (s_busy) {
+        klog::debug("dev-builds", "install of {} refused: busy", b.version);
+        return;
+    }
     s_busy = true;
     const std::string target = file_path(sd_path());
+    klog::info("dev-builds", "install of {}: {} B, to {}", label(b), b.size, target);
     // What it replaces: the running build's name, as Go back to the previous
     // build will give it (rollback_flow).
     auto progress = std::make_shared<DownloadProgress>(label(b), b.size,
@@ -257,10 +273,13 @@ void install(const dev_builds::Build& b)
         }, progress->cancel_flag());
         const bool        ok = got.has_value();
         const std::string err = ok ? "" : got.error();
+        if (ok) klog::debug("dev-builds", "downloaded and checked: {}", fresh);
+        else klog::warn("dev-builds", "download failed: {}", err);
         aurore::sync([b, ok, err, target, fresh, progress]() mutable {
             // Cancelled: nothing replaced, even when the download had just
             // ended; said with a toast (the dialog is already gone).
             if (progress->was_cancelled()) {
+                klog::info("dev-builds", "install cancelled, nothing replaced");
                 std::remove(fresh.c_str());
                 s_busy = false;
                 ui::notify(kit_text::str("dev_build/cancelled"));
@@ -288,6 +307,8 @@ void install(const dev_builds::Build& b)
                 platform_romfs_release();
                 const auto replaced = dev_builds::replace(target, fresh, rollback::previous_file(target));
                 platform_romfs_mount();
+                if (replaced) klog::debug("dev-builds", "replaced {}, the old one kept as the previous build", target);
+                else klog::error("dev-builds", "replace failed: {}", replaced.error());
                 if (!replaced) std::remove(fresh.c_str());
                 end(replaced.has_value(), replaced ? "" : replaced.error());
             });
@@ -397,12 +418,17 @@ void install_now(const dev_builds::Build& b)
 {
     // Nothing to check it against: refused before the PIN and the download
     // (its screen hides Install then).
+    klog::debug("dev-builds", "install requested: {} (digest known: {})", label(b), !b.sha256.empty());
     if (b.sha256.empty()) {
+        klog::warn("dev-builds", "{} refused: no digest to check it against", label(b));
         ui::info(kit_text::str("dev_build/no_digest"));
         return;
     }
     const auto& may = ui::app_hooks::get().may_replace_self;
-    if (may && !may(false)) return;
+    if (may && !may(false)) {
+        klog::info("dev-builds", "install refused by the app's gate");
+        return;
+    }
     install(b);
 }
 
@@ -436,6 +462,7 @@ void find()
     ui::prompt_text(kit_text::str("dev_build/find_header"), "", 40, [](std::string text) {
         dev_builds::Query q;
         if (!dev_builds::parse_query(text, &q)) {
+            klog::debug("dev-builds", "find: '{}' is not a pull request or a commit", text.size() > 40 ? text.substr(0, 40) : text);
             ui::info(kit_text::str("dev_build/find_invalid", text));
             return;
         }
@@ -444,8 +471,11 @@ void find()
         const std::string what = q.pr ? "#" + std::to_string(q.pr) : q.commit.substr(0, 7);
         // A few requests, a few seconds: the bar fills at a steady pace meanwhile.
         DevBuildsActivity::loading(kit_text::str("dev_build/finding", what), 0.0f, true);
+        klog::info("dev-builds", "find {}", what);
         ui::in_background("dev build find", [q]() {
             auto found = dev_builds::find(q);
+            if (found) klog::debug("dev-builds", "find: found {}", found->version);
+            else klog::debug("dev-builds", "find: {}", found.error());
             aurore::sync([found]() {
                 s_busy = false;
                 DevBuildsActivity::loaded();
@@ -472,7 +502,10 @@ void open(bool force)
     // be reached).
     read_cache();
     const bool needs_login = github_auth::token().empty();
-    if (!force && dev_builds::cache_fresh(s_cache, now(), needs_login)) {
+    const bool fresh_enough = dev_builds::cache_fresh(s_cache, now(), needs_login);
+    klog::debug("dev-builds", "open: force {}, signed in {}, cache fresh {} ({} build(s))", force, !needs_login, fresh_enough,
+                s_cache.builds.size());
+    if (!force && fresh_enough) {
         DevBuildsActivity::show(s_cache);
         return;
     }
@@ -499,6 +532,8 @@ void open(bool force)
         });
         const bool        ok = listed.has_value();
         const std::string err = ok ? "" : listed.error();
+        if (ok) klog::info("dev-builds", "list fetched: {} build(s){}", listed->size(), fresh.needs_login ? ", signed out" : "");
+        else klog::warn("dev-builds", "list not fetched: {}", err);
         if (ok) fresh.builds = std::move(*listed);
         fresh.fetched_at = now();
         aurore::sync([ok, fresh, err]() {

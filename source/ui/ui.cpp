@@ -14,6 +14,7 @@
 #include "ui/app_hooks.hpp"
 #include "kit_settings.hpp"
 #include "util/paths.hpp"
+#include "util/klog.hpp"
 #include "util/worker_threads.hpp"
 
 #include <atomic>
@@ -82,7 +83,21 @@ WorkerThreads& workers()
 void in_background(const char* what, std::function<void()> task)
 {
     std::string why;
+    // Timed only while the journal wants it: the task is wrapped once per start.
+    if (klog::enabled(session_log::DEBUG)) {
+        klog::verbose("task", "{}: starts ({} running)", what, workers().running());
+        task = [what, task = std::move(task)]() {
+            const auto began = std::chrono::steady_clock::now();
+            task();
+            const long long ms =
+                std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - began).count();
+            // A task that took half a second or more is worth a Debug line.
+            if (ms >= 500) klog::debug("task", "{}: done in {} ms", what, ms);
+            else klog::verbose("task", "{}: done in {} ms", what, ms);
+        };
+    }
     if (workers().start(task, &why)) return;
+    klog::debug("task", "{}: no thread ({})", what, why);
     aurore::Logger::warning("{}: no thread ({}), queued instead", what, why);
     aurore::async(task);
 }
@@ -106,6 +121,7 @@ bool claim_start_screen(const char* what)
 bool finish_background(std::chrono::milliseconds max)
 {
     s_quitting = true;
+    klog::info("quit", "waiting up to {} ms for {} background task(s)", (long long)max.count(), workers().running());
     const auto until = std::chrono::steady_clock::now() + max;
     // The SD-card writes first: what the parent changed last is not lost.
     if (!s_writes.flush(max)) aurore::Logger::warning("quitting with SD-card writes still running");
@@ -113,6 +129,7 @@ bool finish_background(std::chrono::milliseconds max)
     const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(until - std::chrono::steady_clock::now());
     const bool done = workers().wait_all(left > std::chrono::milliseconds(0) ? left : std::chrono::milliseconds(0));
     if (!done) aurore::Logger::warning("quitting with {} background task(s) still running", workers().running());
+    klog::debug("quit", "background tasks {}", done ? "all done" : "left running");
     return done;
 }
 
@@ -123,6 +140,8 @@ static uint64_t push_write(const char* what, std::function<void()> job, const st
 {
     bool start = false;
     const uint64_t ticket = s_writes.push(key, std::move(job), &start, write, first);
+    klog::verbose("write", "{}: queued under '{}' (ticket {}, {}, runner started {})", what, key, ticket,
+                  write == Write::Append ? "append" : "whole", start);
     if (start) in_background(what, []() { s_writes.run(); });
     return ticket;
 }
@@ -139,8 +158,12 @@ void save_later(const char* what, const std::string& path, std::string text)
     push_write(what, [what, path, text = std::move(text), failed]() {
         std::string why = "cannot make its folder";
         const size_t slash = path.rfind('/');
-        if ((slash == std::string::npos || paths::ensure_dir(path.substr(0, slash))) && paths::atomic_write(path, text, &why))
+        const auto began = std::chrono::steady_clock::now();
+        if ((slash == std::string::npos || paths::ensure_dir(path.substr(0, slash))) && paths::atomic_write(path, text, &why)) {
+            klog::debug("write", "{}: {} saved, {} B in {} ms", what, path, text.size(),
+                        std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - began).count());
             return;
+        }
         aurore::Logger::error("{}: {} not saved: {}", what, path, why);
         notify(failed, Toast::Refused);
     }, path);
@@ -150,6 +173,7 @@ void keep_copy(const char* what, const std::string& path, const std::string& tex
 {
     std::string why;
     if (!paths::atomic_write(path, text, &why)) aurore::Logger::warning("{}: {} not kept: {}", what, path, why);
+    else klog::verbose("write", "{}: copy kept at {} ({} B)", what, path, text.size());
 }
 
 void append_later(const char* what, const std::string& key, std::function<void()> job)
@@ -159,11 +183,13 @@ void append_later(const char* what, const std::string& key, std::function<void()
 
 void settle_writes()
 {
+    klog::debug("write", "settling every queued write");
     s_writes.settle();
 }
 
 void settle_writes(const std::string& key)
 {
+    klog::verbose("write", "settling '{}'", key);
     s_writes.settle(key);
 }
 
@@ -215,7 +241,9 @@ static bool queue_config(const std::string& saved_text, const std::string& faile
 {
     const std::string failed = failed_text.empty() ? kit_text::str("toast/config_err") : failed_text;
     const std::function<bool()> write = kit_settings::snapshot();
+    klog::verbose("config", "save requested (snapshot {}, toast '{}')", write ? "taken" : "refused", saved_text);
     if (!write) {
+        klog::warn("config", "cannot be saved at all: no snapshot");
         notify(failed, Toast::Refused);
         return false;
     }
@@ -223,7 +251,10 @@ static bool queue_config(const std::string& saved_text, const std::string& faile
     // parent just set is what a crash must not lose, and save_config_now()
     // waits for it.
     *ticket = push_write("config", [write, saved_text, failed]() {
+        const auto began = std::chrono::steady_clock::now();
         const bool saved = write();
+        klog::debug("config", "config and state {} in {} ms", saved ? "saved" : "NOT saved",
+                    std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - began).count());
         s_config_saved = saved;
         aurore::sync([saved]() {
             if (app_hooks::get().note_write) app_hooks::get().note_write("config", saved);
@@ -244,12 +275,14 @@ bool save_config_now()
 {
     uint64_t ticket;
     if (!queue_config("", "", &ticket)) return false;
+    klog::debug("config", "saving now, waiting for ticket {}", ticket);
     s_writes.wait(ticket);
     return s_config_saved;
 }
 
 void notify_result(Result rc, const std::string& ok_text, const std::string& error_prefix)
 {
+    klog::debug("result", "{}: rc 0x{:08X}", ok_text.empty() ? error_prefix : ok_text, (unsigned)rc);
     if (R_SUCCEEDED(rc)) notify(ok_text, Toast::Done);
     else aurore::sync([rc, error_prefix]() { show_error(error_prefix + " — " + rc_text(rc)); });
 }
@@ -263,6 +296,7 @@ void refresh_title()
 
 void on_mode_changed()
 {
+    klog::info("mode", "developer mode changed");
     // The frame statistics only run in developer mode.
     if (app_hooks::get().mode_changed) app_hooks::get().mode_changed();
     refresh_title();

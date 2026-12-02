@@ -2,6 +2,7 @@
 #include "action/sysmodule_flow.hpp"
 
 #include <memory>
+#include "util/klog.hpp"
 
 namespace sysmodule_flow
 {
@@ -36,6 +37,7 @@ void finish(const std::shared_ptr<Run>& r)
 {
     s_running = false;
     r->out.end = r->step;
+    klog::info("sysmodule", "{}: {}{}", r->module.name, sysmodule::step_name(r->step), r->out.why.empty() ? "" : " - " + r->out.why);
     log(*r, std::string("update: ") + sysmodule::step_name(r->step) + (r->out.why.empty() ? "" : " — " + r->out.why));
     switch (r->step) {
         case sysmodule::Step::Done: record(*r, r->out.update ? "updated" : "installed"); break;
@@ -55,7 +57,10 @@ void go(const std::shared_ptr<Run>& r);
 void advance(const std::shared_ptr<Run>& r, bool ok)
 {
     log(*r, std::string("update: ") + sysmodule::step_name(r->step) + (ok ? " ok" : " failed"));
+    const sysmodule::Step before = r->step;
     r->step = sysmodule::next_step(r->step, ok, r->was_running);
+    klog::debug("sysmodule", "{}: {} {} -> next {}{}", r->module.name, sysmodule::step_name(before), ok ? "ok" : "failed",
+                sysmodule::step_name(r->step), r->out.why.empty() ? "" : " (" + r->out.why + ")");
     go(r);
 }
 
@@ -69,6 +74,8 @@ void check(const std::shared_ptr<Run>& r)
 {
     std::string why;
     const Answer a = r->host.answers ? r->host.answers(why) : Answer::Waiting;
+    klog::verbose("sysmodule", "{}: answer check {}/{}: {}", r->module.name, r->tries + 1, r->host.check_tries,
+                  a == Answer::Yes ? "yes" : a == Answer::Refused ? "refused: " + why : "waiting");
     if (a == Answer::Yes) {
         advance(r, true);
         return;
@@ -99,12 +106,15 @@ void go(const std::shared_ptr<Run>& r)
         case S::Stop:
         case S::StopNew: {
             const uint32_t rc = r->host.terminate ? r->host.terminate(m.tid) : 0;
+            klog::debug("sysmodule", "{}: terminate {:016x} -> rc 0x{:x}", m.name, (unsigned long long)m.tid, rc);
             if (r->step == S::Stop && rc != 0) r->out.why = rc_words(*r, rc);
             advance(r, rc == 0);
             return;
         }
         case S::Swap: {
             const auto done = sysmodule::install(r->host.sd_root, m, r->bundle, true);
+            if (done) klog::debug("sysmodule", "{}: files swapped in{}", m.name, done->warning.empty() ? "" : ", warning: " + done->warning);
+            else klog::warn("sysmodule", "{}: swap failed: {}", m.name, done.error());
             if (!done) r->out.why = done.error();
             if (done && !done->warning.empty() && r->host.warn) r->host.warn(done->warning);
             advance(r, done.has_value());
@@ -113,12 +123,15 @@ void go(const std::shared_ptr<Run>& r)
         case S::Start:
         case S::Restart: {
             const uint32_t rc = r->host.launch ? r->host.launch(m.tid) : 0;
+            klog::debug("sysmodule", "{}: launch {:016x} -> rc 0x{:x}", m.name, (unsigned long long)m.tid, rc);
             if (rc != 0 && (r->step == S::Start || r->out.why.empty())) r->out.why = rc_words(*r, rc);
             advance(r, rc == 0);
             return;
         }
         case S::Check:
             r->tries = 0;
+            klog::debug("sysmodule", "{}: waiting for it to answer (every {} ms, {} tries)", m.name, r->host.check_every_ms,
+                        r->host.check_tries);
             check(r);
             return;
         case S::Restore: {
@@ -127,6 +140,7 @@ void go(const std::shared_ptr<Run>& r)
             const auto done = r->out.update ? sysmodule::rollback(r->host.sd_root, m)
                                             : sysmodule::uninstall(r->host.sd_root, m);
             if (!done) r->out.why += (r->out.why.empty() ? "" : " — ") + done.error();
+            klog::info("sysmodule", "{}: {} {}", m.name, r->out.update ? "rollback" : "uninstall", done ? "done" : "failed: " + done.error());
             advance(r, done.has_value());
             return;
         }
@@ -155,6 +169,7 @@ void run(const Host& host, const sysmodule::Module& m, const sysmodule::Bundle& 
     r->bundle = bundle;
     r->done = std::move(done);
     if (s_running || !bundle.present) {
+        klog::debug("sysmodule", "{}: refused ({})", m.name, s_running ? "another update runs" : "not bundled");
         r->out.why = s_running ? host.busy_text : host.not_bundled_text;
         if (r->done) r->done(r->out);
         return;

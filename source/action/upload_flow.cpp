@@ -18,6 +18,7 @@
 #include "kit_settings.hpp"
 #include "util/diagnostics.hpp"
 #include "util/github_auth.hpp"
+#include "util/klog.hpp"
 #include "util/log_files.hpp"
 #include "util/log_upload.hpp"
 #include "util/paths.hpp"
@@ -50,6 +51,7 @@ struct Kind
 // the dialog is closed, and opened from a computer.
 void remember(const log_upload::Result& r)
 {
+    klog::verbose("upload", "upload remembered under {}", paths::uploads_dir());
     log_files::save(paths::uploads_dir(), log_files::UPLOAD, log_files::shortcut(r.url, "", ui::now_stamp()),
                     std::time(nullptr));
 }
@@ -101,17 +103,27 @@ void send_gist(const Parts& parts, const Kind& kind)
     for (const auto& p : *parts) list += "\n• " + p.name;
     if (cut) list += "\n" + kit_text::str("upload/partial");
     const int kb = (int)((log_upload::total_bytes(*files) + 1023) / 1024);
+    klog::debug("upload", "gist ready: {} part(s) of {} offered, {} KB, cut {}, report {}", files->size(), parts->size(), kb, cut,
+                kind.report);
+    if (klog::enabled(session_log::VERBOSE))
+        for (const auto& f : *files) klog::verbose("upload", "part '{}': {} B", f.name, f.content.size());
     std::string body = kit_text::str("upload/confirm", kit_text::str("upload/where_gist"), kb) + "\n" +
                        list + "\n\n" + kit_text::str("upload/confirm_gist");
     // Its link goes into a bug report, which anyone can read.
     if (kind.report) body += " " + kit_text::str("upload/confirm_public");
     const std::string token = github_auth::token();
     ui::confirm(body, kit_text::str("upload/send"), [parts, files, token, kind]() {
-        if (s_sending) return;
+        if (s_sending) {
+            klog::debug("upload", "send refused: one is under way");
+            return;
+        }
         s_sending = true;
+        klog::info("upload", "sending {} part(s) as a gist (report: {})", files->size(), kind.report);
         ui::notify(kit_text::str("upload/sending"));
         ui::in_background("gist upload", [parts, files, token, kind]() {
             const log_upload::Result r = log_upload::upload_gist(*files, token, app::version(), kind.what);
+            if (r.ok) klog::info("upload", "gist created: {}", text::short_url(r.url));
+            else klog::warn("upload", "gist not created: {}{}", r.error, r.relogin ? " (sign in again)" : "");
             aurore::sync([parts, r, kind]() {
                 s_sending = false;
                 if (r.relogin) {
@@ -146,6 +158,7 @@ void send_gist(const Parts& parts, const Kind& kind)
 // Signed out of GitHub: signing in comes first, then the report goes.
 void send(const Parts& parts, const Kind& kind = Kind{})
 {
+    klog::debug("upload", "send: {} part(s), signed in {}", parts->size(), !github_auth::token().empty());
     if (!github_auth::token().empty()) {
         send_gist(parts, kind);
         return;
@@ -168,8 +181,12 @@ Parts parts_of(std::vector<log_upload::Part> parts)
 // goes on, on the UI thread.
 void with_debug_files(const std::string& report)
 {
-    if (s_collecting) return;
+    if (s_collecting) {
+        klog::debug("upload", "report files: already being collected");
+        return;
+    }
     s_collecting = true;
+    klog::debug("upload", "collecting the report's files");
     const std::string name = kit_text::str("upload/part_report");
     // The app's own files (a recorder's): asked here, read on the worker.
     const auto& extra = ui::app_hooks::get().report_files;
@@ -185,6 +202,7 @@ void with_debug_files(const std::string& report)
         for (auto& f : log_upload::debug_files()) parts.push_back(std::move(f));
         if (more) for (auto& f : more()) parts.push_back(std::move(f));
         if (ui::quitting()) return;
+        klog::debug("upload", "report files collected: {} part(s)", parts.size());
         const Parts all = parts_of(std::move(parts));
         aurore::sync([all]() {
             s_collecting = false;
@@ -210,6 +228,7 @@ void send_list(const std::string& name, const std::string& text, const std::stri
 void choose()
 {
     const std::vector<std::string> saved = log_upload::saved_reports();
+    klog::debug("upload", "choose: {} saved report(s)", saved.size());
     if (saved.empty()) {
         send_report(diagnostic::current_report());
         return;
@@ -224,6 +243,7 @@ void choose()
         const std::string name = saved[(size_t)i - 1];
         std::string content;
         if (!paths::read_file(paths::reports_dir() + "/" + name, content)) {
+            klog::warn("upload", "saved report {} not readable", name);
             ui::error(kit_text::str("upload/failed", "cannot read " + name));
             return;
         }

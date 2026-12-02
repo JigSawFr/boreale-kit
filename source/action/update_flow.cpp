@@ -2,6 +2,7 @@
 #include "action/update_flow.hpp"
 
 #include <iterator>
+#include <chrono>
 #include <string_view>
 
 #include "action/dev_build_flow.hpp"
@@ -12,6 +13,7 @@
 #include "ui/ui.hpp"
 #include "kit_settings.hpp"
 #include "util/date.hpp"
+#include "util/klog.hpp"
 #include "util/launcher.hpp"
 #include "util/sphaira_entry.hpp"
 
@@ -51,6 +53,17 @@ std::string store_name(launcher::Store store)
     }
 }
 
+const char* verdict_name(update::Verdict v)
+{
+    switch (v) {
+        case update::Verdict::UpToDate:        return "up to date";
+        case update::Verdict::NoRelease:       return "no release";
+        case update::Verdict::UpdateSupports:  return "newer, supports this firmware";
+        case update::Verdict::UpdateNoSupport: return "newer, firmware not supported yet";
+        default:                               return "unknown";
+    }
+}
+
 bool newer(const update::Result& r)
 {
     return r.verdict == update::Verdict::UpdateSupports || r.verdict == update::Verdict::UpdateNoSupport;
@@ -64,6 +77,8 @@ update::Snooze snooze()
 
 void show_result(const Offer& o)
 {
+    klog::debug("update", "result shown: {}{}", verdict_name(o.result.verdict),
+                o.result.verdict == update::Verdict::Unknown ? " (" + o.result.error + ")" : "");
     switch (o.result.verdict) {
         case update::Verdict::UpdateSupports:
         case update::Verdict::UpdateNoSupport:
@@ -87,9 +102,11 @@ void note_latest(const std::string& latest)
 {
     const auto& h = ui::app_hooks::get();
     if (latest.empty() || update::compare_versions(latest, app::version()) <= 0) {
+        klog::verbose("update", "notice cleared (latest '{}', running {})", latest, app::version());
         if (h.notice_clear) h.notice_clear("update");
         return;
     }
+    klog::debug("update", "notice set for {} (running {})", latest, app::version());
     if (h.notice_set)
         h.notice_set("update", kit_text::str("update/headline", latest),
                      kit_text::str("update/running", app::version()), kit_text::str("update/update"),
@@ -99,7 +116,11 @@ void note_latest(const std::string& latest)
 // Remembers the day of a check that reached the server, and what it found.
 void record_check(const update::Result& r)
 {
-    if (r.verdict == update::Verdict::Unknown) return;
+    if (r.verdict == update::Verdict::Unknown) {
+        klog::debug("update", "check not recorded: the server was not reached");
+        return;
+    }
+    klog::debug("update", "check recorded: {}, latest '{}'", verdict_name(r.verdict), r.latest.version);
     note_latest(r.verdict == update::Verdict::NoRelease ? "" : r.latest.version);
     auto& cfg = kit_settings::get();
     cfg.update_checked = ui::today_date();
@@ -111,12 +132,21 @@ void record_check(const update::Result& r)
 void run_check(std::function<void(const Offer&)> done)
 {
     s_waiting.push_back(std::move(done));
-    if (s_check_running) return;
+    if (s_check_running) {
+        klog::debug("update", "check already under way, {} waiting", s_waiting.size());
+        return;
+    }
     s_check_running = true;
     const uint32_t fw = sysinfo_hos_version();
+    klog::info("update", "checking for a newer release (running {}, firmware {}.{}.{})", app::version(), (fw >> 16) & 0xFF,
+               (fw >> 8) & 0xFF, fw & 0xFF);
     ui::in_background("update check", [fw]() {
+        const auto began = std::chrono::steady_clock::now();
         Offer o;
         o.result = update::check(fw);
+        klog::info("update", "check answered: {} (latest '{}') in {} ms", verdict_name(o.result.verdict), o.result.latest.version,
+                   std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - began).count());
+        if (o.result.verdict == update::Verdict::Unknown) klog::warn("update", "check failed: {}", o.result.error);
         if (const auto& checked = ui::app_hooks::get().update_checked) checked(o.result);
         // The newer release's file and notes, for the update screen and an
         // update in place (shown without its notes when they cannot be read).
@@ -124,11 +154,14 @@ void run_check(std::function<void(const Offer&)> done)
             const auto release = dev_builds::fetch_release();
             if (release) o.release = *release;
             o.has_release = release && update::compare_versions(o.release.version, o.result.latest.version) == 0;
+            if (release)
+                klog::debug("update", "release details: {} (matches the check: {})", release->version, o.has_release);
             if (!release) aurore::Logger::warning("update: no release details ({})", release.error());
         }
         aurore::sync([o]() {
             s_check_running = false;
             s_offer = o;
+            klog::verbose("update", "check done, telling {} waiting caller(s)", s_waiting.size());
             s_checked = o.result.verdict != update::Verdict::Unknown;
             record_check(o.result);
             std::vector<std::function<void(const Offer&)>> waiting;
@@ -142,23 +175,30 @@ void run_check(std::function<void(const Offer&)> done)
 // front of it to close.
 void show_when_free(aurore::Activity* main, const Offer& o, int steps_left)
 {
+    klog::verbose("update", "start-up screen: on top {}, {} step(s) left", ui::on_top(main), steps_left);
     if (ui::on_top(main)) {
         // Not after another screen of its own this start (First steps): the next.
         if (ui::claim_start_screen("the update screen")) UpdateActivity::show(o);
         return;
     }
-    if (steps_left <= 0) return;   // still busy: the next start-up
+    if (steps_left <= 0) {
+        klog::debug("update", "start-up screen given up: still busy, next start");
+        return;
+    }
+    // still busy: the next start-up
     aurore::delay(WAIT_STEP_MS, [main, o, steps_left]() { show_when_free(main, o, steps_left - 1); });
 }
 
 void install_in_place(const dev_builds::Build& b)
 {
+    klog::debug("update", "in place: asking to install {}", b.version);
     ui::confirm(kit_text::str("update/inplace_body", b.version), kit_text::str("update/inplace_confirm"),
                 [b]() { dev_build_flow::install_now(b); });
 }
 
 void update_in_place()
 {
+    klog::debug("update", "in place requested (details known: {})", s_offer.has_release);
     if (s_offer.has_release && newer(s_offer.result)) {
         install_in_place(s_offer.release);
         return;
@@ -169,6 +209,8 @@ void update_in_place()
     ui::notify(kit_text::str("update/checking"));
     ui::in_background("update release", []() {
         auto release = dev_builds::fetch_release();
+        if (release) klog::debug("update", "release fetched for the in-place update: {}", release->version);
+        else klog::warn("update", "release not fetched: {}", release.error());
         aurore::sync([release]() {
             s_checking = false;
             if (!release) ui::error(kit_text::str("update/failed", release.error()));
@@ -190,12 +232,15 @@ bool via_github(const launcher::Target& target)
 void hand_over(const launcher::Target& target, const std::string& manual)
 {
     const std::string name = store_name(target.store);
+    klog::debug("update", "hand over to {} (via GitHub entry: {})", name, via_github(target));
     const char* body = via_github(target) ? "update/open_body_github" : "update/open_body";
     ui::confirm(kit_text::str(body, name), kit_text::str("update/open_confirm", name),
-                [target, manual]() {
+                [target, manual, name]() {
                     const auto& may = ui::app_hooks::get().may_replace_self;
                     if (may && !may(true)) return;
-                    if (launcher::launch(target)) aurore::Application::quit();
+                    const bool launched = launcher::launch(target);
+                    klog::info("update", "{} launched: {}", name, launched);
+                    if (launched) aurore::Application::quit();
                     else ui::info(manual);
                 });
 }
@@ -208,6 +253,8 @@ void hand_over(const launcher::Target& target, const std::string& manual)
 void open_store()
 {
     const launcher::Target target = launcher::find(kit_settings::get().update_via);
+    klog::debug("update", "store route: via '{}', store {}, can launch {}, installed by a store {}", kit_settings::get().update_via,
+                store_name(target.store), launcher::can_launch(), launcher::installed_by_store());
     const std::string manual = kit_text::str("update/manual_body", std::string(app::repo_url()) + "/releases");
     if (target.store == launcher::Store::None || !launcher::can_launch()) {
         ui::info(manual);
@@ -222,6 +269,7 @@ void open_store()
     ui::in_background("store version", [target, manual, latest]() {
         std::string err;
         const std::string listed = launcher::store_version(&err);
+        klog::debug("update", "store lists '{}' (latest '{}'){}", listed, latest, err.empty() ? "" : ", " + err);
         aurore::sync([target, manual, latest, listed, err]() {
             s_checking = false;
             // Not known (offline, not listed yet): the store, as asked.
@@ -242,6 +290,7 @@ void check_now()
     // Pressing again while it runs says so, instead of starting another
     // request and stacking a second result dialog.
     ui::notify(kit_text::str("update/checking"));
+    klog::debug("update", "check pressed (busy: {})", busy());
     if (busy()) return;
     run_check([](const Offer& o) { show_result(o); });
     if (const auto& also = ui::app_hooks::get().also_check) also();
@@ -249,6 +298,7 @@ void check_now()
 
 void check_once(std::function<void(const Offer&)> done)
 {
+    klog::verbose("update", "check_once: already checked {}, running {}", s_checked, s_check_running);
     if (s_checked && !s_check_running) {
         // Next frame, as after a request.
         aurore::sync([done]() { done(s_offer); });
@@ -260,6 +310,7 @@ void check_once(std::function<void(const Offer&)> done)
 void sync_sphaira_entry()
 {
     const bool on = kit_settings::get().sphaira_entry;
+    klog::verbose("update", "sphaira entry sync, wanted {}", on);
     ui::in_background("sphaira entry", [on]() {
         std::string err;
         const auto done = sphaira_entry::sync(on, &err);
@@ -277,6 +328,8 @@ void at_start(aurore::Activity* main)
     const std::string today = ui::today_date();
     const bool pending = update::offer_at_start(cfg.update_latest, app::version(), snooze(), today);
     const bool due = cfg.update_daily && cfg.update_checked != today;
+    klog::debug("update", "start-up: offer pending {}, daily check due {} (last {}, known latest '{}')", pending, due, cfg.update_checked,
+                cfg.update_latest);
     note_latest(cfg.update_latest);   // what the last check found, until the next one
     if (const auto& also = ui::app_hooks::get().also_at_start) also();
     if (s_checking || !(pending || due)) return;
@@ -290,6 +343,7 @@ void at_start(aurore::Activity* main)
 void update_now()
 {
     const std::string& via = kit_settings::get().update_via;
+    klog::debug("update", "update now via '{}'", via);
     if (via.empty()) choose_method([]() { update_now(); }, true);
     else if (via == "inplace") update_in_place();
     else open_store();
@@ -312,6 +366,7 @@ void choose_method(std::function<void()> then, bool first)
     ui::pick(first ? kit_text::str("update/method_title") : kit_text::str("tools/update_via"), labels, selected,
              [then](int i) {
                  kit_settings::get().update_via = METHODS[i];
+                 klog::info("update", "method chosen: {}", METHODS[i]);
                  ui::save_config();
                  if (then) then();
              });
@@ -331,6 +386,7 @@ void postpone(const std::string& version, std::function<void()> done)
                                               kit_text::str("update/later_days", update::SNOOZE_MAX_DAYS) };
     ui::pick(kit_text::str("update/later_title"), labels, 0, [version, done](int i) {
         const std::string until = date::add_days(ui::today_date(), DAYS[i]);
+        klog::info("update", "{} postponed until {}", version, until.empty() ? "(no date)" : until);
         if (until.empty()) return;   // no date on the console clock: nothing to count from
         auto& cfg = kit_settings::get();
         cfg.update_snooze_version = version;

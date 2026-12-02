@@ -21,6 +21,7 @@
 #include "util/http_logic.hpp"
 #include "util/paths.hpp"
 #include "util/zip_read.hpp"
+#include "util/klog.hpp"
 
 namespace dev_builds
 {
@@ -58,8 +59,10 @@ bool api_get(const std::string& path, const char* name, const std::string& token
     }
 #endif
     (void)name;
+    klog::verbose("dev-builds", "GitHub API {} ({}, {} KB at most, signed in {})", path, name, max / 1024, !token.empty());
     auto got = http::get(api_url() + path, max, 30, github_auth::api_headers(token));
     if (!got) {
+        klog::debug("dev-builds", "GitHub API {} failed: {} (HTTP {})", path, got.error().error, got.error().status);
         // A token GitHub no longer takes (revoked): forgotten, the next fetch
         // lists what needs none and asks to sign in again.
         github_auth::forget_if_revoked(got.error().status, token);
@@ -91,6 +94,7 @@ std::expected<std::vector<Build>, std::string> fetch(bool* needs_login, Progress
                 4 * 1024 * 1024)) {
         reached = true;
         parse_releases(body, out);
+        klog::debug("dev-builds", "releases listed: {} kept of {} B", out->size(), body.size());
     }
     if (!token.empty()) {
         // The artifacts of the last runs, newest first, 100 a page: the API
@@ -113,11 +117,13 @@ std::expected<std::vector<Build>, std::string> fetch(bool* needs_login, Progress
                 !parse_artifacts(body, &artifacts, &listed))
                 break;
             a = true;
+            klog::debug("dev-builds", "artifacts page {}: {} listed, {} kept so far", page, listed, artifacts.size());
             if (listed < 100) break;
         }
         step(0.65f, Step::Pulls);
         const bool p = api_get("/pulls?state=open&per_page=50", "pulls.json", token, &body, &err, 4 * 1024 * 1024) &&
                        parse_pulls(body, &pulls);
+        klog::debug("dev-builds", "pull requests listed: {} ({})", pulls.size(), p ? "ok" : "not read");
         reached |= a || p;
         std::vector<Build> builds = combine(artifacts, pulls);
         // How the runs that made them ended: the build workflow's last 100
@@ -127,9 +133,11 @@ std::expected<std::vector<Build>, std::string> fetch(bool* needs_login, Progress
         if (api_get("/actions/workflows/build.yml/runs?per_page=100", "runs.json", token, &body, &err, 8 * 1024 * 1024) &&
             parse_runs(body, &runs))
             apply_runs(&builds, runs);
+        klog::debug("dev-builds", "runs read: {}, builds combined: {}", runs.size(), builds.size());
         for (Build& b : builds) out->push_back(std::move(b));
     }
     step(1.0f, Step::Runs);
+    klog::debug("dev-builds", "list done: {} build(s), reached GitHub {}", out->size(), reached);
     if (!out->empty()) return builds_found;
     return std::unexpected(reached ? std::string("no build found") : err);
 }
@@ -139,6 +147,7 @@ std::expected<Build, std::string> find(const Query& q)
     const std::string token = github_auth::token();
     std::string body, err;
     auto fail = [](const std::string& why) { return std::unexpected(why); };
+    klog::debug("dev-builds", "find {} (signed in {})", q.pr ? "#" + std::to_string(q.pr) : q.commit, !token.empty());
     if (token.empty()) return fail("sign in to GitHub first");
     Pull pull;
     std::string sha;
@@ -148,7 +157,10 @@ std::expected<Build, std::string> find(const Query& q)
             return fail(err == "HTTP 404" ? "no pull request #" + std::to_string(q.pr) : err);
         if (!parse_pull(body, &pull)) return fail("unexpected answer from GitHub");
         // Never a fork's build: nobody with write access has reviewed its code.
-        if (pull.head_repo != pull.repo) return fail("pull request from a fork");
+        if (pull.head_repo != pull.repo) {
+            klog::info("dev-builds", "#{} refused: it comes from a fork", q.pr);
+            return fail("pull request from a fork");
+        }
         sha = pull.head_sha;
     } else {
         if (!api_get("/commits/" + q.commit, "commit.json", token, &body, &err, 4 * 1024 * 1024))
@@ -171,6 +183,7 @@ std::expected<Build, std::string> find(const Query& q)
             continue;
         Build b;
         if (!newest_build(artifacts, q.pr ? Kind::PullRequest : Kind::Commit, &b)) continue;
+        klog::debug("dev-builds", "find: run {} of {} gave {} artifact(s), build {}", r.id, sha.substr(0, 7), artifacts.size(), b.version);
         b.ci = r.ci;
         b.title = r.title;
         b.notes = r.message;
@@ -188,6 +201,7 @@ std::expected<Build, std::string> find(const Query& q)
 std::expected<Build, std::string> fetch_release()
 {
     std::string body, err;
+    klog::verbose("dev-builds", "fetch the latest release");
     if (!api_get("/releases/latest", "latest.json", github_auth::token(), &body, &err, 512 * 1024)) return std::unexpected(err);
     Build b;
     if (!parse_release(body, &b)) return std::unexpected("no " APP_ID ".nro in the latest release");
@@ -197,7 +211,11 @@ std::expected<Build, std::string> fetch_release()
 Done download(const Build& b, const std::string& path, std::function<void(uint64_t done, uint64_t total)> progress,
               const std::atomic<bool>* cancel)
 {
-    if (b.size > MAX_DOWNLOAD) return std::unexpected("too large for " APP_NAME);
+    klog::debug("dev-builds", "download: {} B, artifact {}, to {}", b.size, b.artifact, path);
+    if (b.size > MAX_DOWNLOAD) {
+        klog::warn("dev-builds", "download refused: {} B is over the {} B limit", b.size, (unsigned long long)MAX_DOWNLOAD);
+        return std::unexpected("too large for " APP_NAME);
+    }
     // Refused before anything is fetched (verify_file would, after).
     if (b.sha256.empty()) return std::unexpected(NO_DIGEST);
     // Why it stopped, written by the steps below.
@@ -220,6 +238,7 @@ Done download(const Build& b, const std::string& path, std::function<void(uint64
         }
         if (f) std::fclose(f);
         if (!resume_from) std::remove(part.c_str());
+        klog::debug("dev-builds", "{} ({} B kept of {})", resume_from ? "resuming a download cut short" : "starting from the beginning", resume_from, b.size);
         std::string werr;
         if (!paths::atomic_write(meta, identity, &werr)) std::remove(meta.c_str());   // only loses the resume
     }
@@ -262,6 +281,7 @@ Done download(const Build& b, const std::string& path, std::function<void(uint64
             ok = target.has_value();
             if (ok) {
                 link = *target;
+                klog::debug("dev-builds", "signed link obtained for the artifact (host {})", klog::url_label(link).substr(0, klog::url_label(link).find('/')));
             } else {
                 // A token without the Actions permission (an older sign-in) lists the
                 // builds but is refused the download (403); a revoked one is
@@ -285,6 +305,7 @@ Done download(const Build& b, const std::string& path, std::function<void(uint64
         // over is written): from the start, or every later attempt would stop
         // the same way.
         if (!ok && resume_from && error && http_logic::restart_resume(*error) && !(cancel && cancel->load())) {
+            klog::info("dev-builds", "the part cannot be resumed ({}): from the start", *error);
             resume_from = 0;
             std::remove(part.c_str());
             ok = fetch_part(0);
@@ -295,6 +316,7 @@ Done download(const Build& b, const std::string& path, std::function<void(uint64
         FILE* f = std::fopen(part.c_str(), "rb");
         const bool some = f && std::fgetc(f) != EOF;
         if (f) std::fclose(f);
+        klog::warn("dev-builds", "download stopped: {} (partial file {})", why, some ? "kept for the next attempt" : "dropped");
         if (!some) {
             std::remove(part.c_str());
             std::remove(meta.c_str());
@@ -305,6 +327,9 @@ Done download(const Build& b, const std::string& path, std::function<void(uint64
     if (const auto checked = verify_file(part, b.size, b.sha256); !checked) {
         why = checked.error();
         ok = false;
+        klog::warn("dev-builds", "the download does not match its size or digest: {}", why);
+    } else {
+        klog::debug("dev-builds", "size and SHA-256 match");
     }
     std::remove(meta.c_str());
     if (ok) std::remove(file.c_str());   // left by an attempt cut short: FAT rename does not replace it
@@ -313,18 +338,26 @@ Done download(const Build& b, const std::string& path, std::function<void(uint64
         ok = false;
     }
     std::remove(part.c_str());
-    if (ok && b.artifact) ok = zip_read::extract(file, APP_ID ".nro", path, MAX_DOWNLOAD, error);
+    if (ok && b.artifact) {
+        ok = zip_read::extract(file, APP_ID ".nro", path, MAX_DOWNLOAD, error);
+        klog::debug("dev-builds", "zip extract: {}{}", ok ? "ok" : "failed: ", ok ? "" : why);
+    }
     if (ok) {
         if (const auto nro = verify_nro(path); !nro) {
             why = nro.error();
             ok = false;
+            klog::warn("dev-builds", "the .nro is not valid: {}", why);
+        } else {
+            klog::verbose("dev-builds", "the .nro header is valid");
         }
     }
     if (b.artifact) std::remove(file.c_str());
     if (!ok) {
+        klog::warn("dev-builds", "download failed: {}", why);
         std::remove(path.c_str());
         return std::unexpected(why);
     }
+    klog::info("dev-builds", "download complete and verified: {}", path);
     return {};
 }
 
