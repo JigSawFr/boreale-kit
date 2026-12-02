@@ -1,12 +1,26 @@
 {
     "about": {
         "changelog_note": "Versioni precedenti: {2}",
+        "credit_author": "Sviluppatore",
+        "credit_family": "Parte di",
+        "credit_license": "Licenza",
+        "credit_line": "{2}: {3}",
+        "credit_source": "Codice sorgente",
+        "credit_ui": "Interfaccia",
+        "credits_open": "Crediti e licenza",
+        "flag_dev": "sviluppatore",
+        "flag_read_only": "sola lettura",
         "made_in_france": "Made in France",
+        "notes_hint": "Note di rilascio",
         "reminder_never": "Non mostrare più",
         "reminder_off": "Il promemoria mensile è disattivato. Puoi riattivarlo in Preferenze › Notifiche.",
         "reminder_title": "{0} ti è utile?",
         "section_changelog": "Novità della {2}",
-        "support_body": "{0} è gratuito, open source e senza pubblicità. Se ti è utile, puoi sostenerne lo sviluppo: inquadra un codice con il telefono."
+        "section_help": "Aiuto",
+        "section_support": "Sostieni {0}",
+        "support_body": "{0} è gratuito, open source e senza pubblicità. Se ti è utile, puoi sostenerne lo sviluppo: inquadra un codice con il telefono.",
+        "support_note": "{0} è gratuito, open source e senza pubblicità. Se aiuta la tua famiglia, puoi sostenerne lo sviluppo: inquadra un codice con il telefono (selezionalo per ingrandirlo).",
+        "version": "Versione {2}"
     },
     "agent": {
         "about": "The Boréale agent keeps the console's connection to your broker (Home Assistant) up in the background, for every Boréale homebrew at once. {0} carries a copy and can install, update, start and stop it.",
@@ -91,6 +105,7 @@
         "row_software": "{2}: software {3} MB/s (nessun hardware)"
     },
     "dev": {
+        "already_on": "La modalità sviluppatore è già attiva.",
         "build": "Installa un'altra build",
         "clear_cache": "Svuota la cache",
         "clear_cache_body": "Eliminare la cache: {2}?\n\nI nomi e le icone dei giochi e l'elenco delle versioni di sviluppo. {0} li recupera di nuovo quando servono.",
@@ -109,6 +124,8 @@
         "mode": "Modalità sviluppatore",
         "mode_off_body": "Disattivare la modalità sviluppatore? I suoi strumenti spariscono da Informazioni › Sviluppatore e la registrazione del tempo di gioco si ferma. Sette pressioni di Y su Informazioni › Versione li riportano.",
         "mode_off_confirm": "Disattiva",
+        "presses_left": "Premi ancora {2} volte per attivare la modalità sviluppatore.",
+        "presses_left_one": "Premi ancora una volta per attivare la modalità sviluppatore.",
         "qr_failed": "The report is too big to fit in QR codes. Save it and send it online instead.",
         "qr_failed_title": "QR codes",
         "qr_next": "Next page",

@@ -1,12 +1,26 @@
 {
     "about": {
         "changelog_note": "Versões anteriores: {2}",
+        "credit_author": "Programador",
+        "credit_family": "Faz parte de",
+        "credit_license": "Licença",
+        "credit_line": "{2}: {3}",
+        "credit_source": "Código-fonte",
+        "credit_ui": "Interface",
+        "credits_open": "Créditos e licença",
+        "flag_dev": "programador",
+        "flag_read_only": "só de leitura",
         "made_in_france": "Made in France",
+        "notes_hint": "Notas da versão",
         "reminder_never": "Não mostrar novamente",
         "reminder_off": "O lembrete mensal está desativado. Pode reativá-lo em Preferências › Notificações.",
         "reminder_title": "O {0} é-lhe útil?",
         "section_changelog": "Novidades da {2}",
-        "support_body": "O {0} é gratuito, de código aberto e sem anúncios. Se lhe for útil, pode apoiar o seu desenvolvimento: leia um código com o telemóvel."
+        "section_help": "Ajuda",
+        "section_support": "Apoiar o {0}",
+        "support_body": "O {0} é gratuito, de código aberto e sem anúncios. Se lhe for útil, pode apoiar o seu desenvolvimento: leia um código com o telemóvel.",
+        "support_note": "O {0} é gratuito, de código aberto e sem anúncios. Se ajuda a sua família, pode apoiar o seu desenvolvimento: leia um código com o telemóvel (selecione-o para o ampliar).",
+        "version": "Versão {2}"
     },
     "agent": {
         "about": "The Boréale agent keeps the console's connection to your broker (Home Assistant) up in the background, for every Boréale homebrew at once. {0} carries a copy and can install, update, start and stop it.",
@@ -91,6 +105,7 @@
         "row_software": "{2}: software {3} MB/s (sem hardware)"
     },
     "dev": {
+        "already_on": "O modo de programador já está ativo.",
         "build": "Instalar outra compilação",
         "clear_cache": "Limpar a cache",
         "clear_cache_body": "Apagar a cache: {2}?\n\nOs nomes e ícones dos jogos e a lista de versões de desenvolvimento. O {0} volta a obtê-los quando precisar.",
@@ -109,6 +124,8 @@
         "mode": "Modo de programador",
         "mode_off_body": "Desativar o modo de programador? As suas ferramentas saem de Sobre › Programador e o registo do temporizador para. Sete toques em Y em Sobre › Versão trazem-nas de volta.",
         "mode_off_confirm": "Desativar",
+        "presses_left": "Prima mais {2} vezes para ativar o modo de programador.",
+        "presses_left_one": "Prima mais 1 vez para ativar o modo de programador.",
         "qr_failed": "The report is too big to fit in QR codes. Save it and send it online instead.",
         "qr_failed_title": "QR codes",
         "qr_next": "Next page",

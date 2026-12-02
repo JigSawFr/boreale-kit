@@ -1,12 +1,26 @@
 {
     "about": {
         "changelog_note": "Earlier versions: {2}",
+        "credit_author": "Developer",
+        "credit_family": "Part of",
+        "credit_license": "License",
+        "credit_line": "{2}: {3}",
+        "credit_source": "Source code",
+        "credit_ui": "Interface",
+        "credits_open": "Credits and license",
+        "flag_dev": "developer",
+        "flag_read_only": "read-only",
         "made_in_france": "Made in France",
+        "notes_hint": "Release notes",
         "reminder_never": "Don't show again",
         "reminder_off": "The monthly reminder is off. Preferences › Notifications turns it back on.",
         "reminder_title": "Enjoying {0}?",
         "section_changelog": "What's new in {2}",
-        "support_body": "{0} is free, open source and has no ads. If you find it useful, you can support its development: scan a code with your phone."
+        "section_help": "Help",
+        "section_support": "Support {0}",
+        "support_body": "{0} is free, open source and has no ads. If you find it useful, you can support its development: scan a code with your phone.",
+        "support_note": "{0} is free, open source and has no ads. If it helps your family, you can support its development: scan a code with your phone (select it to enlarge it).",
+        "version": "Version {2}"
     },
     "agent": {
         "about": "The Boréale agent keeps the console's connection to your broker (Home Assistant) up in the background, for every Boréale homebrew at once. {0} carries a copy and can install, update, start and stop it.",
@@ -91,6 +105,7 @@
         "row_software": "{2}: software {3} MB/s (no hardware)"
     },
     "dev": {
+        "already_on": "Developer mode is already on.",
         "build": "Install another build",
         "clear_cache": "Clear the cache",
         "clear_cache_body": "Delete the cache: {2}?\n\nThe game names and icons and the development build list. {0} fetches them again when it needs them.",
@@ -109,6 +124,8 @@
         "mode": "Developer mode",
         "mode_off_body": "Turn developer mode off? Its tools leave About › Developer and the play-timer recording stops. Seven presses of Y on About › Version bring them back.",
         "mode_off_confirm": "Turn off",
+        "presses_left": "{2} more presses to turn on developer mode.",
+        "presses_left_one": "1 more press to turn on developer mode.",
         "qr_failed": "The report is too big to fit in QR codes. Save it and send it online instead.",
         "qr_failed_title": "QR codes",
         "qr_next": "Next page",

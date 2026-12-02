@@ -1,12 +1,26 @@
 {
     "about": {
         "changelog_note": "Versões anteriores: {2}",
+        "credit_author": "Desenvolvedor",
+        "credit_family": "Faz parte de",
+        "credit_license": "Licença",
+        "credit_line": "{2}: {3}",
+        "credit_source": "Código-fonte",
+        "credit_ui": "Interface",
+        "credits_open": "Créditos e licença",
+        "flag_dev": "desenvolvedor",
+        "flag_read_only": "somente leitura",
         "made_in_france": "Made in France",
+        "notes_hint": "Notas da versão",
         "reminder_never": "Não mostrar de novo",
         "reminder_off": "O lembrete mensal está desativado. Você pode reativá-lo em Preferências › Notificações.",
         "reminder_title": "O {0} está sendo útil?",
         "section_changelog": "Novidades da {2}",
-        "support_body": "O {0} é gratuito, de código aberto e sem anúncios. Se ele for útil para você, você pode apoiar o desenvolvimento: escaneie um código com o celular."
+        "section_help": "Ajuda",
+        "section_support": "Apoiar o {0}",
+        "support_body": "O {0} é gratuito, de código aberto e sem anúncios. Se ele for útil para você, você pode apoiar o desenvolvimento: escaneie um código com o celular.",
+        "support_note": "O {0} é gratuito, de código aberto e sem anúncios. Se ele ajuda a sua família, você pode apoiar o desenvolvimento: escaneie um código com o celular (selecione-o para ampliar).",
+        "version": "Versão {2}"
     },
     "agent": {
         "about": "The Boréale agent keeps the console's connection to your broker (Home Assistant) up in the background, for every Boréale homebrew at once. {0} carries a copy and can install, update, start and stop it.",
@@ -91,6 +105,7 @@
         "row_software": "{2}: software {3} MB/s (sem hardware)"
     },
     "dev": {
+        "already_on": "O modo de desenvolvedor já está ativado.",
         "build": "Instalar outra compilação",
         "clear_cache": "Limpar o cache",
         "clear_cache_body": "Apagar o cache: {2}?\n\nOs nomes e ícones dos jogos e a lista de versões de desenvolvimento. O {0} os obtém de novo quando precisar.",
@@ -109,6 +124,8 @@
         "mode": "Modo de desenvolvedor",
         "mode_off_body": "Desativar o modo de desenvolvedor? As ferramentas saem de Sobre › Desenvolvedor e a gravação do tempo de jogo para. Sete toques em Y em Sobre › Versão as trazem de volta.",
         "mode_off_confirm": "Desativar",
+        "presses_left": "Pressione mais {2} vezes para ativar o modo de desenvolvedor.",
+        "presses_left_one": "Pressione mais 1 vez para ativar o modo de desenvolvedor.",
         "qr_failed": "The report is too big to fit in QR codes. Save it and send it online instead.",
         "qr_failed_title": "QR codes",
         "qr_next": "Next page",

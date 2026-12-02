@@ -1,12 +1,26 @@
 {
     "about": {
         "changelog_note": "Versions précédentes : {2}",
+        "credit_author": "Développeur",
+        "credit_family": "Fait partie de",
+        "credit_license": "Licence",
+        "credit_line": "{2} : {3}",
+        "credit_source": "Code source",
+        "credit_ui": "Interface",
+        "credits_open": "Crédits et licence",
+        "flag_dev": "développeur",
+        "flag_read_only": "lecture seule",
         "made_in_france": "Made in France",
+        "notes_hint": "Notes de version",
         "reminder_never": "Ne plus afficher",
         "reminder_off": "Le rappel mensuel est désactivé. Préférences › Notifications permet de le réactiver.",
         "reminder_title": "{0} vous est utile ?",
         "section_changelog": "Nouveautés de la {2}",
-        "support_body": "{0} est gratuit, libre et sans publicité. S'il vous est utile, vous pouvez soutenir son développement : scannez un code avec votre téléphone."
+        "section_help": "Aide",
+        "section_support": "Soutenir {0}",
+        "support_body": "{0} est gratuit, libre et sans publicité. S'il vous est utile, vous pouvez soutenir son développement : scannez un code avec votre téléphone.",
+        "support_note": "{0} est gratuit, libre et sans publicité. S'il aide votre famille, vous pouvez soutenir son développement : scannez un code avec votre téléphone (sélectionnez-le pour l'agrandir).",
+        "version": "Version {2}"
     },
     "agent": {
         "about": "L'agent Boréale maintient en arrière-plan la connexion de la console à votre broker (Home Assistant), pour tous les homebrews Boréale à la fois. {0} en porte une copie et peut l'installer, le mettre à jour, le démarrer et l'arrêter.",
@@ -91,6 +105,7 @@
         "row_software": "{2} : logiciel {3} Mo/s (pas de matériel)"
     },
     "dev": {
+        "already_on": "Le mode développeur est déjà activé.",
         "build": "Installer un autre build",
         "clear_cache": "Vider le cache",
         "clear_cache_body": "Supprimer le cache : {2} ?\n\nLes noms et icônes des jeux et la liste des versions de développement. {0} les récupère de nouveau quand il en a besoin.",
@@ -109,6 +124,8 @@
         "mode": "Mode développeur",
         "mode_off_body": "Désactiver le mode développeur ? Ses outils quittent À propos › Développeur et l'enregistrement du temps de jeu s'arrête. Sept appuis sur Y dans À propos › Version les font revenir.",
         "mode_off_confirm": "Désactiver",
+        "presses_left": "Encore {2} appuis pour activer le mode développeur.",
+        "presses_left_one": "Encore 1 appui pour activer le mode développeur.",
         "qr_failed": "Le rapport est trop gros pour tenir en codes QR. Enregistrez-le et envoyez-le en ligne.",
         "qr_failed_title": "Codes QR",
         "qr_next": "Page suivante",
