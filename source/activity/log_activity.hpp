@@ -39,6 +39,9 @@ class LogActivity : public aurore::Activity
 
     void reload();
     void refilter(bool say = true);
+    void choose_search();
+    void next_error();
+    void share_shown();
     void toggle_live();
     void schedule_tick();
     void tick();
@@ -56,6 +59,8 @@ class LogActivity : public aurore::Activity
     Source source;
     int    level;
     std::string module;
+    std::string search;   // "" for every line
+    int         error_at = -1;   // the row last jumped to
     bool live;   // live reading
     std::vector<log_logic::Line> all;     // oldest first
     std::vector<log_logic::Line> shown;   // what the list holds, oldest first
@@ -65,10 +70,14 @@ class LogActivity : public aurore::Activity
     AURORE_BIND(aurore::DetailCell,  level_cell,  "lg_level");
     AURORE_BIND(aurore::DetailCell,  module_cell, "lg_module");
     AURORE_BIND(aurore::DetailCell,  recorded_cell, "lg_recorded");
+    AURORE_BIND(aurore::DetailCell,  search_cell, "lg_search");
     AURORE_BIND(aurore::DetailCell,  live_cell,   "lg_live");
+    AURORE_BIND(aurore::DetailCell,  error_cell,  "lg_error");
+    AURORE_BIND(aurore::DetailCell,  share_cell,  "lg_share");
     AURORE_BIND(aurore::DetailCell,  bottom_cell, "lg_bottom");
     AURORE_BIND(aurore::DetailCell,  export_cell, "lg_export");
     AURORE_BIND(aurore::Label,       count,       "lg_count");
+    AURORE_BIND(aurore::Label,       counts,      "lg_counts");
     AURORE_BIND(aurore::RecyclerFrame, list,      "lg_list");
     AURORE_BIND(aurore::Label,       empty,       "lg_empty");
 };

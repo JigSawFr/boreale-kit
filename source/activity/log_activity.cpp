@@ -10,6 +10,7 @@
 #include <aurore/cadran/ui/cadran_list.hpp>
 
 #include "action/log_prefs_flow.hpp"
+#include "action/upload_flow.hpp"
 #include "kit_app.hpp"
 #include "kit_text.hpp"
 #include "ui/app_hooks.hpp"
@@ -185,6 +186,7 @@ LogActivity::LogActivity(Source first)
 void LogActivity::onContentAvailable()
 {
     count->setSingleLine(true);
+    counts->setSingleLine(true);
     empty->setSingleLine(false);
     if (level < 0) level = log_prefs_flow::level_index();
     list->estimatedRowHeight = ROW_HEIGHT;
@@ -202,6 +204,9 @@ void LogActivity::onContentAvailable()
         log_prefs_flow::pick_level([this]() { this->update_cells(); });
         return true;
     });
+    search_cell->registerClickAction([this](aurore::View*) { this->choose_search(); return true; });
+    error_cell->registerClickAction([this](aurore::View*) { this->next_error(); return true; });
+    share_cell->registerClickAction([this](aurore::View*) { this->share_shown(); return true; });
     live_cell->registerClickAction([this](aurore::View*) { this->toggle_live(); return true; });
     bottom_cell->registerClickAction([this](aurore::View*) { this->to_bottom(); return true; });
     export_cell->registerClickAction([this](aurore::View*) { this->export_shown(); return true; });
@@ -257,6 +262,43 @@ void LogActivity::tick()
     all = std::move(fresh);
     modules = log_logic::modules(all);
     this->refilter(false);
+}
+
+void LogActivity::choose_search()
+{
+    ui::prompt_text(kit_text::str("log/search"), search, 60, [this](std::string text) {
+        this->search = std::move(text);
+        this->refilter(false);
+    });
+}
+
+// The next error or alert below the row last jumped to (the first after the
+// end), the list centred on it.
+void LogActivity::next_error()
+{
+    const int n = (int)shown.size();
+    for (int step = 1; step <= n; step++) {
+        const int i = (error_at + step) % n;
+        if (shown[(size_t)i].level == log_logic::ERROR || shown[(size_t)i].alert) {
+            error_at = i;
+            list->selectRowAt(aurore::IndexPath(0, i), false);
+            return;
+        }
+    }
+    ui::notify(kit_text::str("log/no_error"));
+}
+
+// What is shown, as a secret gist (the same sign-in and confirmation as a
+// report sent online), one line as the journal writes it.
+void LogActivity::share_shown()
+{
+    if (this->shown.empty()) {
+        ui::notify(kit_text::str("log/none_shown"));
+        return;
+    }
+    std::string text;
+    for (const log_logic::Line& l : this->shown) text += log_logic::render(l) + "\n";
+    upload_flow::send_list("journal.txt", text, kit_text::str("log/share_what"));
 }
 
 void LogActivity::choose_source()
@@ -325,7 +367,11 @@ void LogActivity::to_bottom()
 void LogActivity::show(size_t index)
 {
     if (index >= shown.size()) return;
-    ui::info(log_logic::render(shown[index]));
+    const log_logic::Line& l = shown[index];
+    std::string head = l.time.empty() ? std::string() : l.time + " · ";
+    head += log_logic::level_name(l.level);
+    if (!l.module.empty()) head += " · " + l.module;
+    ui::info(head + "\n\n" + l.text);
 }
 
 void LogActivity::export_shown()
@@ -372,7 +418,9 @@ void LogActivity::refilter(bool say)
     log_logic::Filter f;
     f.max_level = level;
     f.module = module;
+    f.search = search;
     shown.clear();
+    error_at = -1;
     for (const log_logic::Line& l : all)
         if (log_logic::matches(l, f)) shown.push_back(l);
     update_cells();
@@ -391,5 +439,13 @@ void LogActivity::update_cells()
     module_cell->setDetailText(module.empty() ? kit_text::str("log/module_all") : module);
     recorded_cell->setDetailText(log_prefs_flow::level_label(log_prefs_flow::level_index()));
     live_cell->setDetailText(kit_text::str(live ? "log/on" : "log/off"));
+    search_cell->setDetailText(search.empty() ? kit_text::str("log/search_none") : search);
+    int errors = 0, warnings = 0;
+    for (const log_logic::Line& l : all) {
+        if (l.level == log_logic::ERROR || l.alert) errors++;
+        else if (l.level == log_logic::WARN) warnings++;
+    }
     count->setText(kit_text::str("log/count", (int)shown.size(), (int)all.size()));
+    counts->setText(kit_text::str("log/counts", errors, warnings));
+    counts->setThemeColor("textColor", errors ? "cadran/coral" : warnings ? "cadran/amber" : "cadran/text3");
 }
