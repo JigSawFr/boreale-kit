@@ -324,9 +324,14 @@
         "save_err": "変更をSDカードに保存できませんでした。次の変更時に保存されます"
     },
     "tools": {
+        "section_update": "アップデート",
+        "sphaira_entry": "sphairaのGitHubメニューに登録",
         "storage_emummc": "SDカード上のコピー（emuMMC）",
         "storage_sysmmc": "本体保存メモリー（sysMMC）",
         "storage_unknown": "不明（Atmosphèreが見つかりません）",
+        "update": "アップデートを確認",
+        "update_daily": "毎日アップデートを確認",
+        "update_last": "最終確認：{2}",
         "update_via": "アップデート方法",
         "update_via_values": {
             "appstore": "Homebrew App Store",

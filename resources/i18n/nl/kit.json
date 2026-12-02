@@ -324,9 +324,14 @@
         "save_err": "Een wijziging kon niet op de SD-kaart worden opgeslagen; bij de volgende wordt ze opgeslagen"
     },
     "tools": {
+        "section_update": "Updates",
+        "sphaira_entry": "Vermelding in het GitHub-menu van sphaira",
         "storage_emummc": "Kopie op de SD-kaart (emuMMC)",
         "storage_sysmmc": "Intern geheugen (sysMMC)",
         "storage_unknown": "Onbekend (Atmosphère niet gedetecteerd)",
+        "update": "Op updates controleren",
+        "update_daily": "Elke dag op updates controleren",
+        "update_last": "Laatst gecontroleerd op {2}",
         "update_via": "Bijwerken met",
         "update_via_values": {
             "appstore": "Homebrew App Store",
