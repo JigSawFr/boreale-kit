@@ -404,7 +404,18 @@
         "whats_new": "新機能"
     },
     "prefs": {
-        "help": "ヘルプと診断"
+        "effects": "視覚効果",
+        "effects_values": {
+            "full": "常にすべて",
+            "auto": "自動：テレビではすべて",
+            "reduced": "動きを減らす"
+        },
+        "help": "ヘルプと診断",
+        "intro": "イントロを2秒間表示する",
+        "look_shared": "ほかの Boréale のHomebrewと同じ見た目",
+        "section_app": "アプリ",
+        "support_reminder": "月に一度、{0}の応援についてお知らせする",
+        "text_size": "文字の大きさ"
     },
     "tabs": {
         "about": "情報"

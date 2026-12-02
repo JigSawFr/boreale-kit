@@ -404,7 +404,18 @@
         "whats_new": "Novità"
     },
     "prefs": {
-        "help": "Aiuto e diagnostica"
+        "effects": "Effetti visivi",
+        "effects_values": {
+            "full": "Sempre completi",
+            "auto": "Automatico: completi sulla TV",
+            "reduced": "Meno movimento"
+        },
+        "help": "Aiuto e diagnostica",
+        "intro": "Mostra l'intro per 2 secondi",
+        "look_shared": "Stesso aspetto degli altri homebrew Boréale",
+        "section_app": "Applicazione",
+        "support_reminder": "Ricordami una volta al mese di sostenere {0}",
+        "text_size": "Testo"
     },
     "tabs": {
         "about": "Informazioni"
