@@ -35,6 +35,19 @@ struct Second
     void add(uint64_t wall_us, uint64_t cpu_us, int draws, int tris);
 };
 
+// A frame that came this long after the one before is a stall: the screen
+// froze for the user, and the file gets a line of its own for it.
+constexpr uint64_t STALL_US = 100000;
+
+// One line (ending in "\n") for a stall: "<stamp>  <mode> <size>  <screen>  stall
+// frame <ms> ms  cpu <ms> ms  scopes <ms> ms [<what ran>]  other <ms> ms":
+// `scopes` is what the timers (perf::Timed) of the frame covered, `other` the
+// rest of the frame, drawing, the system and waits; a cpu well under the frame
+// says the thread waited (the SD card, the network) rather than worked.
+std::string stall_line(const std::string& stamp, const std::string& mode, const std::string& size,
+                       const std::string& screen, uint64_t wall_us, uint64_t cpu_us, double scopes_ms,
+                       const std::string& scopes);
+
 // The first line of the file: what the columns are.
 std::string header();
 

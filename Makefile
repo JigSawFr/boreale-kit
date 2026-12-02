@@ -78,6 +78,7 @@ launcher_CSRC := library/boreale-link/source/bl_kv.c library/boreale-link/source
 http_logic_SRC := source/util/http_logic.cpp tests/http_logic/test.cpp
 changelog_SRC := source/util/date.cpp source/util/changelog.cpp source/util/update.cpp tests/changelog/test.cpp
 perf_SRC := source/util/perf.cpp tests/perf/test.cpp
+perf_LIBS := -pthread
 crypto_SRC := source/util/crypto_backend.cpp source/util/crypto_bench.cpp source/util/crypto_hw.cpp source/util/aes.cpp source/util/sha256.cpp tests/crypto/test.cpp
 log_files_SRC := source/util/paths.cpp source/util/log_files.cpp tests/log_files/test.cpp
 log_upload_SRC := source/util/paths.cpp source/util/log_files.cpp source/util/log_upload.cpp tests/log_upload/test.cpp

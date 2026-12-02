@@ -1,14 +1,18 @@
-// perf — how long the slow work of the screens takes on this console: the
-// lists built, the tabs that refresh themselves, the installed games check.
-// Each one keeps its count, average, longest and last time, shown in the
-// diagnostic report's "timings" section, so a report from a console says
-// where the time goes (the desktop simulation's figures are a PC's).
+// perf — a profiler for developer mode: how long the slow work of the screens
+// takes on this console, and where a slow frame went. Scopes nest (a tab
+// refresh holding a list build holding a games check): each keeps its count,
+// average, longest and last time, and its own time (without its children), in
+// the diagnostic report's "timings" section. A scope past slow_ms() is also
+// kept in a short journal with the stack it ran in and its biggest children,
+// and the frame statistics ask for the scopes of each late frame
+// (take_frame), so a report from a console says where the time goes and why
+// a screen froze (the desktop simulation's figures are a PC's).
+// Off (the default) a timer reads one flag: no clock, no lock, no memory.
 // Plain C++ so the host tests can run it.
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #pragma once
 
 #include <atomic>
-#include <chrono>
 #include <string>
 
 namespace perf
@@ -20,33 +24,67 @@ inline std::atomic<bool> g_enabled{ false };
 inline void set_enabled(bool on) { g_enabled.store(on, std::memory_order_relaxed); }
 inline bool enabled() { return g_enabled.load(std::memory_order_relaxed); }
 
-// Adds one run of `what` (a string literal: kept by its address) that took `ms`.
+// Adds one run of `what` (a string literal: kept by its address) that took
+// `ms`, all of it its own time.
 void record(const char* what, double ms);
 
-// Times the scope it lives in as one run of `what`.
+// A scope this long (or longer) goes to the journal of slow runs.
+void   set_slow_ms(double ms);
+double slow_ms();
+
+namespace detail
+{
+void enter(const char* what);
+void leave();
+}   // namespace detail
+
+// Times the scope it lives in as one run of `what` (a string literal), under
+// the scope of this thread it is in, if any.
 class Timed
 {
 public:
-    explicit Timed(const char* what) : what_(enabled() ? what : nullptr)
+    explicit Timed(const char* what) : on_(enabled())
     {
-        if (what_) start_ = std::chrono::steady_clock::now();
+        if (on_) detail::enter(what);
     }
     ~Timed()
     {
-        if (what_) record(what_, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start_).count());
+        if (on_) detail::leave();
     }
     Timed(const Timed&) = delete;
     Timed& operator=(const Timed&) = delete;
 
 private:
-    const char* what_;
-    std::chrono::steady_clock::time_point start_{};
+    bool on_;
 };
 
-// The report's section: one line per kind of work, in the order first seen.
+// What this thread ran since the last call, outermost scopes only: the total
+// time of those scopes, and a line, "<name> <ms> (<biggest child> <ms>), …".
+// Both empty when nothing ran. Called once a frame by the main loop.
+struct FrameScopes
+{
+    double      covered_ms = 0;
+    std::string text;
+};
+FrameScopes take_frame();
+
+// The freeze watch (developer mode only, a thread of its own started here and
+// stopped by stop_watch): the thread that calls start_watch is the UI's; its
+// timers publish their stack, the main loop beats once a frame, and a beat
+// missing for freeze_ms makes the watch name what the UI was in (the stack of
+// timers, or none) in the journal and to the hook (the app writes it to the
+// SD card), once per freeze, while it lasts: a hang no timer ever ends.
+// The loop sleeps `poll_ms` between looks and reads only atomics.
+using FreezeHook = void (*)(const std::string& line);
+void start_watch(FreezeHook hook, int freeze_ms = 500, int poll_ms = 100);
+void stop_watch();
+void beat();   // once a frame, from the UI thread
+
+// The report's section: one line per kind of work, in the order first seen,
+// then the journal of slow runs.
 std::string report();
 
-// Forgets every run (the tests).
+// Forgets every run, the journal and this thread's pending scopes (the tests).
 void reset();
 
 }   // namespace perf
