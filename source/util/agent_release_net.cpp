@@ -9,6 +9,7 @@
 #endif
 #include "util/agent_release.hpp"
 #include "util/http.hpp"
+#include "util/http_cache.hpp"
 #include "util/paths.hpp"
 #include "util/sha256.hpp"
 
@@ -57,7 +58,7 @@ Check check(int protocol, const std::string& installed_sha, const std::string& i
     } else
 #endif
     {
-        auto got = http::get(manifest_url(), MAX_MANIFEST, 10);
+        auto got = http_cache::get(manifest_url(), MAX_MANIFEST, 10);
         if (!got) {
             r.error = got.error().error;
             // GitHub answers 404 for releases/latest while none is published.

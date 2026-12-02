@@ -127,6 +127,28 @@ bool parse_content_range(const std::string& line, ContentRange* out)
     return true;
 }
 
+bool parse_etag(const std::string& line, std::string* etag)
+{
+    const size_t colon = line.find(':');
+    if (colon == std::string::npos) return false;
+    std::string name = line.substr(0, colon);
+    for (char& c : name)
+        c = (char)std::tolower((unsigned char)c);
+    if (name != "etag") return false;
+    std::string v = line.substr(colon + 1);
+    auto space = [](char c) { return c == ' ' || c == '\t' || c == '\r' || c == '\n'; };
+    while (!v.empty() && space(v.front()))
+        v.erase(v.begin());
+    while (!v.empty() && space(v.back()))
+        v.pop_back();
+    const size_t open = v.starts_with("W/\"") ? 2 : 0;
+    if (v.size() < open + 2 || v[open] != '"' || v.back() != '"' || v.size() > MAX_ETAG) return false;
+    for (char c : v)
+        if ((unsigned char)c < 32 || c == 127) return false;
+    if (etag) *etag = v;
+    return true;
+}
+
 bool range_ok(long status, const ContentRange* got, uint64_t first, uint64_t length, std::string* error)
 {
     auto fail = [&](const std::string& why) {

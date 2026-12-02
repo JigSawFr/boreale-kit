@@ -8,6 +8,7 @@
 #endif
 #include "kit_app.hpp"
 #include "util/http.hpp"
+#include "util/http_cache.hpp"
 #include "util/update.hpp"
 #include "util/klog.hpp"
 
@@ -49,7 +50,7 @@ Result check(uint32_t console_fw)
         // The document in this version's schema; compat.json (schema 1, kept
         // for every version) when the release has none or it cannot be read.
         const std::string versioned = "compat-" + std::to_string(COMPAT_SCHEMA) + ".json";
-        auto got = http::get(compat_url(versioned), 64 * 1024, 10);
+        auto got = http_cache::get(compat_url(versioned), 64 * 1024, 10);
         klog::debug("update", "{}: {}", versioned, got ? "read" : "HTTP " + std::to_string(got.error().status) + " " + got.error().error);
         if (!got && got.error().status != 404) {
             r.error = got.error().error;
@@ -58,7 +59,7 @@ Result check(uint32_t console_fw)
         if (got) body = std::move(got->body);
         if (!got || !parse_compat(body, &r.latest)) {
             klog::debug("update", "falling back to compat.json ({})", got ? "the versioned file is unreadable" : "none published");
-            auto fallback = http::get(compat_url("compat.json"), 64 * 1024, 10);
+            auto fallback = http_cache::get(compat_url("compat.json"), 64 * 1024, 10);
             if (!fallback) {
                 r.error = fallback.error().error;
                 // GitHub answers 404 for releases/latest while none is published.
@@ -93,9 +94,9 @@ std::string latest_of(const std::string& repo)
 #endif
     const std::string base = "https://github.com/" + repo + "/releases/latest/download/";
     Latest latest;
-    auto got = http::get(base + "compat-" + std::to_string(COMPAT_SCHEMA) + ".json", 64 * 1024, 10);
+    auto got = http_cache::get(base + "compat-" + std::to_string(COMPAT_SCHEMA) + ".json", 64 * 1024, 10);
     if (got && parse_compat(got->body, &latest)) return latest.version;
-    got = http::get(base + "compat.json", 64 * 1024, 10);
+    got = http_cache::get(base + "compat.json", 64 * 1024, 10);
     const bool known = got && parse_compat(got->body, &latest);
     klog::verbose("update", "latest of {}: '{}'", repo, known ? latest.version : "");
     return known ? latest.version : "";

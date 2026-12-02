@@ -33,6 +33,7 @@ struct Reply
 {
     std::string body;
     long        status = 0;
+    std::string etag;   // the answer's ETag header as sent (quotes and "W/" kept), "" when it has none
 };
 
 template <class T> using Result = std::expected<T, Failure>;
