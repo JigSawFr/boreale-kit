@@ -1,5 +1,5 @@
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
-#include "view/dev_rows.hpp"
+#include "activity/dev_rows.hpp"
 
 #include "action/cleanup_flow.hpp"
 #include "action/crypto_flow.hpp"
