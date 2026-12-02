@@ -1,0 +1,131 @@
+// Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
+#include "action/log_prefs_flow.hpp"
+
+#include <aurore.hpp>
+
+#include "action/log_logic.hpp"
+#include "bl_trace.h"
+#include "action/log_settings_flow.hpp"
+#include "kit_settings.hpp"
+#include "kit_text.hpp"
+#include "ui/app_hooks.hpp"
+#include "ui/ui.hpp"
+#include "util/klog.hpp"
+
+using namespace aurore::literals;
+
+namespace log_prefs_flow
+{
+
+const int MAX_KB[5]     = { 256, 512, 1024, 1536, 2048 };
+const int KEEP_FILES[5] = { 1, 2, 3, 5, 10 };
+
+namespace
+{
+const char* const NAMES[] = { "error", "warn", "info", "debug", "verbose" };
+
+// The transport library's lines (boreale-link: net, TLS, MQTT, HTTP, NTP, the
+// console's readings) go to the session journal, at the level in effect.
+void trace_sink(BlLogLevel level, const char* module, const char* text)
+{
+    klog::emit(bl_log_level_char(level), module, text);
+}
+
+std::string note_for(int index)
+{
+    return kit_text::str("log/level_notes/" + std::to_string(index));
+}
+}   // namespace
+
+void apply()
+{
+    log_settings_flow::apply();
+    bl_trace_set(trace_sink);
+    bl_trace_level_set((BlLogLevel)level_index());
+    auto& cfg = kit_settings::get();
+    bool changed = false;
+    std::string error;
+    // The agent has no developer mode: it gets the level in effect.
+    const auto& save_agent = ui::app_hooks::get().save_agent_log;
+    if (!save_agent) return;
+    if (!save_agent(level(), cfg.log_max_kb, cfg.log_keep_files, &changed, &error))
+        klog::warn("logs", "agent.conf not updated: {}", error);
+    else if (changed)
+        klog::debug("logs", "agent journal set to {}, {} KB x {} files", level(), cfg.log_max_kb, cfg.log_keep_files);
+}
+
+std::string level()
+{
+    return log_settings_flow::level();
+}
+
+int level_index()
+{
+    const std::string name = level();
+    for (int i = 0; i < 5; i++)
+        if (name == NAMES[i]) return i;
+    return log_logic::INFO;
+}
+
+std::string level_label(int index)
+{
+    return kit_text::str("log/levels/" + std::to_string(index));
+}
+
+std::string size_text(int kb)
+{
+    return kb >= 1024 && kb % 1024 == 0 ? kit_text::str("log/size_mb", kb / 1024)
+                                        : kit_text::str("log/size_kb", kb);
+}
+
+void pick_level(std::function<void()> done)
+{
+    // Error, Warning and Info; Debug and Verbose with developer mode.
+    const size_t offered = log_settings_flow::levels().size();
+    std::vector<std::string> labels, notes;
+    for (size_t i = 0; i < offered; i++) {
+        labels.push_back(level_label((int)i));
+        notes.push_back(note_for((int)i));
+    }
+    ui::pick(kit_text::str("log/recorded"), labels, level_index(), [done](int i) {
+        kit_settings::get().log_level = NAMES[i];
+        ui::save_config();
+        apply();
+        klog::info("logs", "level set to {}", NAMES[i]);
+        if (done) done();
+    }, true, notes);
+}
+
+void pick_max_kb(std::function<void()> done)
+{
+    std::vector<std::string> labels;
+    int selected = 1;
+    for (size_t i = 0; i < 5; i++) {
+        labels.push_back(size_text(MAX_KB[i]));
+        if (MAX_KB[i] == kit_settings::get().log_max_kb) selected = (int)i;
+    }
+    ui::pick(kit_text::str("log/max_kb"), labels, selected, [done](int i) {
+        kit_settings::get().log_max_kb = MAX_KB[i];
+        ui::save_config();
+        apply();
+        if (done) done();
+    });
+}
+
+void pick_keep_files(std::function<void()> done)
+{
+    std::vector<std::string> labels;
+    int selected = 2;
+    for (size_t i = 0; i < 5; i++) {
+        labels.push_back(std::to_string(KEEP_FILES[i]));
+        if (KEEP_FILES[i] == kit_settings::get().log_keep_files) selected = (int)i;
+    }
+    ui::pick(kit_text::str("log/keep_files"), labels, selected, [done](int i) {
+        kit_settings::get().log_keep_files = KEEP_FILES[i];
+        ui::save_config();
+        apply();
+        if (done) done();
+    });
+}
+
+}   // namespace log_prefs_flow
