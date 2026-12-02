@@ -1,12 +1,26 @@
 {
     "about": {
         "changelog_note": "Frühere Versionen: {2}",
+        "credit_author": "Entwickler",
+        "credit_family": "Teil von",
+        "credit_license": "Lizenz",
+        "credit_line": "{2}: {3}",
+        "credit_source": "Quellcode",
+        "credit_ui": "Oberfläche",
+        "credits_open": "Mitwirkende und Lizenz",
+        "flag_dev": "Entwickler",
+        "flag_read_only": "schreibgeschützt",
         "made_in_france": "Made in France",
+        "notes_hint": "Versionshinweise",
         "reminder_never": "Nicht mehr anzeigen",
         "reminder_off": "Die monatliche Erinnerung ist aus. Unter Optionen › Benachrichtigungen lässt sie sich wieder einschalten.",
         "reminder_title": "Gefällt Ihnen {0}?",
         "section_changelog": "Neu in {2}",
-        "support_body": "{0} ist kostenlos, quelloffen und werbefrei. Wenn es Ihnen nützt, können Sie die Entwicklung unterstützen: Scannen Sie einen Code mit Ihrem Smartphone."
+        "section_help": "Hilfe",
+        "section_support": "{0} unterstützen",
+        "support_body": "{0} ist kostenlos, quelloffen und werbefrei. Wenn es Ihnen nützt, können Sie die Entwicklung unterstützen: Scannen Sie einen Code mit Ihrem Smartphone.",
+        "support_note": "{0} ist kostenlos, quelloffen und werbefrei. Wenn es Ihrer Familie hilft, können Sie die Entwicklung unterstützen: Scannen Sie einen Code mit Ihrem Smartphone (auswählen zum Vergrößern).",
+        "version": "Version {2}"
     },
     "agent": {
         "about": "The Boréale agent keeps the console's connection to your broker (Home Assistant) up in the background, for every Boréale homebrew at once. {0} carries a copy and can install, update, start and stop it.",
@@ -91,6 +105,7 @@
         "row_software": "{2}: Software {3} MB/s (keine Hardware)"
     },
     "dev": {
+        "already_on": "Der Entwicklermodus ist bereits aktiv.",
         "build": "Anderen Build installieren",
         "clear_cache": "Cache leeren",
         "clear_cache_body": "Cache löschen: {2}?\n\nDie Spielnamen und -symbole und die Liste der Entwicklungsversionen. {0} lädt sie erneut, wenn es sie braucht.",
@@ -109,6 +124,8 @@
         "mode": "Entwicklermodus",
         "mode_off_body": "Entwicklermodus ausschalten? Seine Werkzeuge verschwinden aus Info › Entwickler und die Spielzeit-Aufzeichnung endet. Sieben Drücke auf Y bei Info › Version holen sie zurück.",
         "mode_off_confirm": "Ausschalten",
+        "presses_left": "Noch {2} Mal drücken, um den Entwicklermodus zu aktivieren.",
+        "presses_left_one": "Noch 1 Mal drücken, um den Entwicklermodus zu aktivieren.",
         "qr_failed": "The report is too big to fit in QR codes. Save it and send it online instead.",
         "qr_failed_title": "QR codes",
         "qr_next": "Next page",

@@ -1,12 +1,26 @@
 {
     "about": {
         "changelog_note": "Предыдущие версии: {2}",
+        "credit_author": "Разработчик",
+        "credit_family": "Часть",
+        "credit_license": "Лицензия",
+        "credit_line": "{2}: {3}",
+        "credit_source": "Исходный код",
+        "credit_ui": "Интерфейс",
+        "credits_open": "Благодарности и лицензия",
+        "flag_dev": "разработчик",
+        "flag_read_only": "только чтение",
         "made_in_france": "Made in France",
+        "notes_hint": "Примечания к выпуску",
         "reminder_never": "Больше не показывать",
         "reminder_off": "Ежемесячное напоминание выключено. Включить его снова можно в «Настройки» › «Уведомления».",
         "reminder_title": "{0} вам полезен?",
         "section_changelog": "Что нового в {2}",
-        "support_body": "{0} бесплатен, с открытым кодом и без рекламы. Если он вам полезен, вы можете поддержать разработку: отсканируйте код телефоном."
+        "section_help": "Справка",
+        "section_support": "Поддержать {0}",
+        "support_body": "{0} бесплатен, с открытым кодом и без рекламы. Если он вам полезен, вы можете поддержать разработку: отсканируйте код телефоном.",
+        "support_note": "{0} бесплатен, с открытым кодом и без рекламы. Если он помогает вашей семье, вы можете поддержать разработку: отсканируйте код телефоном (выберите его, чтобы увеличить).",
+        "version": "Версия {2}"
     },
     "agent": {
         "about": "The Boréale agent keeps the console's connection to your broker (Home Assistant) up in the background, for every Boréale homebrew at once. {0} carries a copy and can install, update, start and stop it.",
@@ -91,6 +105,7 @@
         "row_software": "{2}: программно {3} МБ/с (нет аппаратного)"
     },
     "dev": {
+        "already_on": "Режим разработчика уже включён.",
         "build": "Установить другую сборку",
         "clear_cache": "Очистить кэш",
         "clear_cache_body": "Удалить кэш: {2}?\n\nНазвания и значки игр и список сборок для разработчиков. {0} загрузит их снова, когда они понадобятся.",
@@ -109,6 +124,8 @@
         "mode": "Режим разработчика",
         "mode_off_body": "Выключить режим разработчика? Его инструменты исчезнут из «О программе» › «Разработчик», а запись таймера игры остановится. Семь нажатий Y на «О программе › Версия» вернут их.",
         "mode_off_confirm": "Выключить",
+        "presses_left": "Осталось нажатий до режима разработчика: {2}.",
+        "presses_left_one": "Ещё 1 нажатие до режима разработчика.",
         "qr_failed": "The report is too big to fit in QR codes. Save it and send it online instead.",
         "qr_failed_title": "QR codes",
         "qr_next": "Next page",

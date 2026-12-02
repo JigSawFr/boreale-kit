@@ -95,6 +95,7 @@ calendar_SRC := source/core/calendar.c tests/calendar/test.c
 support_SRC := source/util/date.cpp source/util/support.cpp tests/support/test.cpp
 patches_SRC := source/util/paths.cpp source/util/patches.cpp tests/patches/test.cpp
 number_SRC := tests/number/test.cpp
+dev_presses_SRC := tests/dev_presses/test.cpp
 listeners_SRC := tests/listeners/test.cpp
 error_hint_logic_SRC := source/action/error_hint_logic.cpp tests/error_hint_logic/test.cpp
 write_queue_logic_SRC := source/action/write_queue_logic.cpp tests/write_queue_logic/test.cpp

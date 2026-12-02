@@ -1,12 +1,26 @@
 {
     "about": {
         "changelog_note": "早期版本：{2}",
+        "credit_author": "開發者",
+        "credit_family": "所屬",
+        "credit_license": "授權",
+        "credit_line": "{2}：{3}",
+        "credit_source": "原始碼",
+        "credit_ui": "介面",
+        "credits_open": "致謝與授權",
+        "flag_dev": "開發者",
+        "flag_read_only": "唯讀",
         "made_in_france": "Made in France",
+        "notes_hint": "版本說明",
         "reminder_never": "不再顯示",
         "reminder_off": "每月提醒已關閉。可在「偏好設定 › 通知」重新開啟。",
         "reminder_title": "{0} 對您有幫助嗎？",
         "section_changelog": "{2} 更新內容",
-        "support_body": "{0} 免費、開源且無廣告。如果它對您有幫助，可以支持它的開發：用手機掃描 QR 碼。"
+        "section_help": "說明",
+        "section_support": "支持 {0}",
+        "support_body": "{0} 免費、開源且無廣告。如果它對您有幫助，可以支持它的開發：用手機掃描 QR 碼。",
+        "support_note": "{0} 免費、開源且無廣告。如果它對您的家庭有幫助，可以支持它的開發：用手機掃描 QR 碼（選取可放大）。",
+        "version": "版本 {2}"
     },
     "agent": {
         "about": "The Boréale agent keeps the console's connection to your broker (Home Assistant) up in the background, for every Boréale homebrew at once. {0} carries a copy and can install, update, start and stop it.",
@@ -91,6 +105,7 @@
         "row_software": "{2}：軟體 {3} MB/s（無硬體）"
     },
     "dev": {
+        "already_on": "開發者模式已開啟。",
         "build": "安裝其他建置",
         "clear_cache": "清除快取",
         "clear_cache_body": "刪除快取：{2}？\n\n遊戲名稱和圖示以及開發版本清單。{0} 需要時會重新取得。",
@@ -109,6 +124,8 @@
         "mode": "開發者模式",
         "mode_off_body": "關閉開發者模式？「關於 › 開發者」會消失，遊玩時間限制記錄也會停止。在「關於」的「版本」上按 Y 七次即可恢復。",
         "mode_off_confirm": "關閉",
+        "presses_left": "再按{2}次即可開啟開發者模式。",
+        "presses_left_one": "再按1次即可開啟開發者模式。",
         "qr_failed": "The report is too big to fit in QR codes. Save it and send it online instead.",
         "qr_failed_title": "QR codes",
         "qr_next": "Next page",

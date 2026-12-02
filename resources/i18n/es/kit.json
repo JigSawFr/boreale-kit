@@ -1,12 +1,26 @@
 {
     "about": {
         "changelog_note": "Versiones anteriores: {2}",
+        "credit_author": "Desarrollador",
+        "credit_family": "Forma parte de",
+        "credit_license": "Licencia",
+        "credit_line": "{2}: {3}",
+        "credit_source": "Código fuente",
+        "credit_ui": "Interfaz",
+        "credits_open": "Créditos y licencia",
+        "flag_dev": "desarrollador",
+        "flag_read_only": "solo lectura",
         "made_in_france": "Made in France",
+        "notes_hint": "Notas de la versión",
         "reminder_never": "No volver a mostrar",
         "reminder_off": "El recordatorio mensual está desactivado. Puede reactivarlo en Preferencias › Notificaciones.",
         "reminder_title": "¿Le resulta útil {0}?",
         "section_changelog": "Novedades de la {2}",
-        "support_body": "{0} es gratuito, de código abierto y sin anuncios. Si le resulta útil, puede apoyar su desarrollo: escanee un código con su teléfono."
+        "section_help": "Ayuda",
+        "section_support": "Apoyar {0}",
+        "support_body": "{0} es gratuito, de código abierto y sin anuncios. Si le resulta útil, puede apoyar su desarrollo: escanee un código con su teléfono.",
+        "support_note": "{0} es gratuito, de código abierto y sin anuncios. Si ayuda a su familia, puede apoyar su desarrollo: escanee un código con su teléfono (selecciónelo para ampliarlo).",
+        "version": "Versión {2}"
     },
     "agent": {
         "about": "The Boréale agent keeps the console's connection to your broker (Home Assistant) up in the background, for every Boréale homebrew at once. {0} carries a copy and can install, update, start and stop it.",
@@ -91,6 +105,7 @@
         "row_software": "{2}: software {3} MB/s (sin hardware)"
     },
     "dev": {
+        "already_on": "El modo desarrollador ya está activado.",
         "build": "Instalar otra compilación",
         "clear_cache": "Vaciar la caché",
         "clear_cache_body": "¿Borrar la caché: {2}?\n\nLos nombres e iconos de los juegos y la lista de versiones de desarrollo. {0} los vuelve a obtener cuando los necesita.",
@@ -109,6 +124,8 @@
         "mode": "Modo desarrollador",
         "mode_off_body": "¿Desactivar el modo desarrollador? Sus herramientas salen de Acerca de › Desarrollador y el registro del temporizador se detiene. Siete pulsaciones de Y en Acerca de › Versión las recuperan.",
         "mode_off_confirm": "Desactivar",
+        "presses_left": "Faltan {2} pulsaciones para activar el modo desarrollador.",
+        "presses_left_one": "Falta 1 pulsación para activar el modo desarrollador.",
         "qr_failed": "The report is too big to fit in QR codes. Save it and send it online instead.",
         "qr_failed_title": "QR codes",
         "qr_next": "Next page",

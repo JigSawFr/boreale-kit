@@ -1,12 +1,26 @@
 {
     "about": {
         "changelog_note": "이전 버전: {2}",
+        "credit_author": "개발자",
+        "credit_family": "소속",
+        "credit_license": "라이선스",
+        "credit_line": "{2}: {3}",
+        "credit_source": "소스 코드",
+        "credit_ui": "인터페이스",
+        "credits_open": "크레딧 및 라이선스",
+        "flag_dev": "개발자",
+        "flag_read_only": "읽기 전용",
         "made_in_france": "Made in France",
+        "notes_hint": "릴리스 노트",
         "reminder_never": "다시 표시하지 않음",
         "reminder_off": "월간 알림을 껐습니다. 환경 설정 › 알림에서 다시 켤 수 있습니다.",
         "reminder_title": "{0}가 도움이 되나요?",
         "section_changelog": "{2}의 새로운 기능",
-        "support_body": "{0}는 무료 오픈 소스이며 광고가 없습니다. 도움이 되었다면 개발을 후원할 수 있습니다: 휴대폰으로 코드를 스캔하세요."
+        "section_help": "도움말",
+        "section_support": "{0} 후원하기",
+        "support_body": "{0}는 무료 오픈 소스이며 광고가 없습니다. 도움이 되었다면 개발을 후원할 수 있습니다: 휴대폰으로 코드를 스캔하세요.",
+        "support_note": "{0}는 무료 오픈 소스이며 광고가 없습니다. 가족에게 도움이 되었다면 개발을 후원할 수 있습니다: 휴대폰으로 코드를 스캔하세요(선택하면 크게 표시됩니다).",
+        "version": "버전 {2}"
     },
     "agent": {
         "about": "The Boréale agent keeps the console's connection to your broker (Home Assistant) up in the background, for every Boréale homebrew at once. {0} carries a copy and can install, update, start and stop it.",
@@ -91,6 +105,7 @@
         "row_software": "{2}: 소프트웨어 {3} MB/s (하드웨어 없음)"
     },
     "dev": {
+        "already_on": "개발자 모드가 이미 켜져 있습니다.",
         "build": "다른 빌드 설치",
         "clear_cache": "캐시 비우기",
         "clear_cache_body": "캐시를 삭제할까요: {2}?\n\n게임 이름과 아이콘, 개발 빌드 목록입니다. 필요할 때 {0}가 다시 가져옵니다.",
@@ -109,6 +124,8 @@
         "mode": "개발자 모드",
         "mode_off_body": "개발자 모드를 끌까요? 정보 › 개발자 항목이 사라지고 플레이 타이머 기록이 멈춥니다. 정보 › 버전에서 Y를 일곱 번 누르면 다시 나타납니다.",
         "mode_off_confirm": "끄기",
+        "presses_left": "{2}번 더 누르면 개발자 모드가 켜집니다.",
+        "presses_left_one": "1번 더 누르면 개발자 모드가 켜집니다.",
         "qr_failed": "The report is too big to fit in QR codes. Save it and send it online instead.",
         "qr_failed_title": "QR codes",
         "qr_next": "Next page",
