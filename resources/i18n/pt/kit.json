@@ -91,13 +91,24 @@
         "row_software": "{2}: software {3} MB/s (sem hardware)"
     },
     "dev": {
+        "build": "Instalar outra compilação",
+        "clear_cache": "Limpar a cache",
         "clear_cache_body": "Apagar a cache: {2}?\n\nOs nomes e ícones dos jogos e a lista de versões de desenvolvimento. O {0} volta a obtê-los quando precisar.",
         "clear_empty": "Nada a eliminar.",
         "clear_failed": "Eliminado: {2}.\n\nNão eliminados, recusados pelo cartão SD: {3}.",
+        "clear_logs": "Eliminar os ficheiros de registo",
         "clear_logs_body": "Apagar os ficheiros de registo: {2}?\n\nOs ficheiros de falhas, os registos de sessão (exceto o desta execução) e os relatórios de diagnóstico guardados. Mantidos: as ligações dos relatórios enviados online (a única forma de os remover).",
         "cleared": "Eliminado: {2}.",
         "files": "{2} ficheiros ({3})",
         "files_one": "1 ficheiro ({2})",
+        "frame_stats": "Estatísticas de imagem",
+        "frame_stats_note": "Uma linha por segundo enquanto o {0} está aberto, em logs/frame_stats.txt: o modo (TV ou portátil) e o tamanho da imagem, o ecrã mostrado, as imagens por segundo, o tempo de cálculo da interface por imagem (média e máximo, em ms), o intervalo entre duas imagens (média e máximo) e quantas imagens chegaram atrasadas (mais de 20 ms). Para comparar ecrãs, ou o halo de fundo ligado e desligado: deixe cada ecrã 30 s sem tocar em nada, em modo TV e depois portátil. O ficheiro recomeça sempre que isto é ativado.",
+        "frame_stats_on": "Uma linha por segundo em {2}",
+        "frame_stats_wait": "Primeira linha dentro de um segundo…",
+        "glow": "Halo de fundo",
+        "mode": "Modo de programador",
+        "mode_off_body": "Desativar o modo de programador? As suas ferramentas saem de Sobre › Programador e o registo do temporizador para. Sete toques em Y em Sobre › Versão trazem-nas de volta.",
+        "mode_off_confirm": "Desativar",
         "qr_failed": "The report is too big to fit in QR codes. Save it and send it online instead.",
         "qr_failed_title": "QR codes",
         "qr_next": "Next page",
@@ -105,9 +116,16 @@
         "qr_prev": "Previous page",
         "qr_title": "Report as QR codes ({2} of {3})",
         "qr_trimmed": "Report shortened: the start of the log is left out.",
+        "read_only": "Modo só de leitura",
+        "read_only_off_body": "Sair do modo só de leitura? O {0} poderá voltar a alterar o controlo parental e o relógio da consola.",
+        "read_only_off_confirm": "Permitir alterações",
+        "report": "Mostrar o relatório de diagnóstico",
         "report_qr": "Show as QR codes",
         "report_save": "Guardar",
         "report_upload": "Enviar online",
+        "section": "Programador",
+        "section_measure": "Medições",
+        "section_reports": "Relatórios",
         "size_kb": "{2} KB",
         "size_mb": "{2} MB"
     },
@@ -243,9 +261,11 @@
         "denied": "O início de sessão no GitHub foi recusado.",
         "expired": "O código expirou antes de ser introduzido. Tente novamente.",
         "failed": "Não foi possível iniciar sessão no GitHub: {2}",
+        "not_signed_in": "Sem sessão",
         "sign_out": "Terminar sessão",
         "sign_out_body": "Terminar sessão no GitHub? O {0} esquece o seu token. Para o revogar também: GitHub › Settings › Applications › Authorized GitHub Apps › {0} dev builds.",
         "signed_in": "Sessão iniciada no GitHub.",
+        "signed_in_short": "Sessão iniciada",
         "signed_out": "Sessão do GitHub terminada.",
         "starting": "A ligar ao GitHub…"
     },
@@ -452,5 +472,13 @@
         "sending": "A enviar…",
         "sign_in": "Iniciar sessão",
         "where_gist": "um gist secreto no GitHub"
+    },
+    "help": {
+        "export": "Exportar relatório de diagnóstico",
+        "export_note": "Guardado em {2}. Anexe-o a um relatório de erro. Nunca contém o PIN nem o número de série.",
+        "section_diag": "Diagnóstico",
+        "section_start": "Para começar",
+        "upload": "Enviar um relatório…",
+        "upload_note": "Envia um relatório para um gist secreto da sua conta GitHub (inicie sessão primeiro, se necessário) e mostra a ligação com um código QR: dê-a a quem o ajuda, ou abra um relatório de erro com ela."
     }
 }

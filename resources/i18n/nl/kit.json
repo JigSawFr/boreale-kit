@@ -91,13 +91,24 @@
         "row_software": "{2}: software {3} MB/s (geen hardware)"
     },
     "dev": {
+        "build": "Andere build installeren",
+        "clear_cache": "Cache wissen",
         "clear_cache_body": "Cache verwijderen: {2}?\n\nDe namen en pictogrammen van de games en de lijst met ontwikkelversies. {0} haalt ze opnieuw op wanneer nodig.",
         "clear_empty": "Niets te verwijderen.",
         "clear_failed": "Verwijderd: {2}.\n\nNiet verwijderd, geweigerd door de SD-kaart: {3}.",
+        "clear_logs": "Logbestanden verwijderen",
         "clear_logs_body": "Logbestanden verwijderen: {2}?\n\nDe crashbestanden, de sessielogs (behalve die van deze sessie) en de opgeslagen diagnoserapporten. Bewaard: de links van de online verzonden rapporten (de enige manier om ze te verwijderen).",
         "cleared": "Verwijderd: {2}.",
         "files": "{2} bestanden ({3})",
         "files_one": "1 bestand ({2})",
+        "frame_stats": "Beeldstatistieken",
+        "frame_stats_note": "Eén regel per seconde zolang {0} open is, in logs/frame_stats.txt: de modus (tv of handheld) en de beeldgrootte, het getoonde scherm, de beelden per seconde, de rekentijd van de interface per beeld (gemiddeld en maximaal, in ms), de tijd tussen twee beelden (gemiddeld en maximaal) en hoeveel beelden te laat kwamen (meer dan 20 ms). Om schermen te vergelijken, of de achtergrondgloed aan en uit: laat elk scherm 30 s staan zonder iets aan te raken, in tv-modus en dan handheld. Het bestand begint opnieuw bij elke keer aanzetten.",
+        "frame_stats_on": "Eén regel per seconde in {2}",
+        "frame_stats_wait": "Eerste regel over een seconde…",
+        "glow": "Achtergrondgloed",
+        "mode": "Ontwikkelaarsmodus",
+        "mode_off_body": "Ontwikkelaarsmodus uitschakelen? De tools verdwijnen uit Info › Ontwikkelaar en het vastleggen van de speeltijdtimer stopt. Zeven keer op Y drukken bij Info › Versie brengt ze terug.",
+        "mode_off_confirm": "Uitschakelen",
         "qr_failed": "The report is too big to fit in QR codes. Save it and send it online instead.",
         "qr_failed_title": "QR codes",
         "qr_next": "Next page",
@@ -105,9 +116,16 @@
         "qr_prev": "Previous page",
         "qr_title": "Report as QR codes ({2} of {3})",
         "qr_trimmed": "Report shortened: the start of the log is left out.",
+        "read_only": "Alleen-lezenmodus",
+        "read_only_off_body": "Alleen-lezenmodus verlaten? {0} kan dan het ouderlijk toezicht en de klok van de console weer wijzigen.",
+        "read_only_off_confirm": "Wijzigingen toestaan",
+        "report": "Diagnoserapport tonen",
         "report_qr": "Show as QR codes",
         "report_save": "Opslaan",
         "report_upload": "Online versturen",
+        "section": "Ontwikkelaar",
+        "section_measure": "Metingen",
+        "section_reports": "Rapporten",
         "size_kb": "{2} KB",
         "size_mb": "{2} MB"
     },
@@ -243,9 +261,11 @@
         "denied": "Aanmelden bij GitHub is geweigerd.",
         "expired": "De code is verlopen voordat hij werd ingevoerd. Probeer het opnieuw.",
         "failed": "Kon niet aanmelden bij GitHub: {2}",
+        "not_signed_in": "Niet aangemeld",
         "sign_out": "Afmelden",
         "sign_out_body": "Afmelden bij GitHub? {0} vergeet zijn token. Om het ook in te trekken: GitHub › Settings › Applications › Authorized GitHub Apps › {0} dev builds.",
         "signed_in": "Aangemeld bij GitHub.",
+        "signed_in_short": "Aangemeld",
         "signed_out": "Afgemeld bij GitHub.",
         "starting": "Verbinden met GitHub…"
     },
@@ -452,5 +472,13 @@
         "sending": "Versturen…",
         "sign_in": "Inloggen",
         "where_gist": "een geheime gist op GitHub"
+    },
+    "help": {
+        "export": "Een diagnoserapport exporteren",
+        "export_note": "Opgeslagen in {2}. Voeg het toe aan een bugmelding. Het bevat nooit de pincode of het serienummer.",
+        "section_diag": "Diagnose",
+        "section_start": "Aan de slag",
+        "upload": "Rapport versturen…",
+        "upload_note": "Stuurt een rapport naar een geheime gist in je GitHub-account (eerst inloggen indien nodig) en toont de link met een QR-code: geef die aan wie je helpt, of open er een bugmelding mee."
     }
 }

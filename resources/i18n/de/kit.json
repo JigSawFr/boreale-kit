@@ -91,13 +91,24 @@
         "row_software": "{2}: Software {3} MB/s (keine Hardware)"
     },
     "dev": {
+        "build": "Anderen Build installieren",
+        "clear_cache": "Cache leeren",
         "clear_cache_body": "Cache löschen: {2}?\n\nDie Spielnamen und -symbole und die Liste der Entwicklungsversionen. {0} lädt sie erneut, wenn es sie braucht.",
         "clear_empty": "Nichts zu löschen.",
         "clear_failed": "Gelöscht: {2}.\n\nNicht gelöscht, von der SD-Karte verweigert: {3}.",
+        "clear_logs": "Protokolldateien löschen",
         "clear_logs_body": "Protokolldateien löschen: {2}?\n\nDie Absturzdateien, die Sitzungsprotokolle (außer dem dieser Sitzung) und die gespeicherten Diagnoseberichte. Behalten: die Links der online gesendeten Berichte (die einzige Möglichkeit, sie zu entfernen).",
         "cleared": "Gelöscht: {2}.",
         "files": "{2} Dateien ({3})",
         "files_one": "1 Datei ({2})",
+        "frame_stats": "Bildstatistik",
+        "frame_stats_note": "Eine Zeile pro Sekunde, solange {0} offen ist, in logs/frame_stats.txt: der Modus (TV oder Handheld) und die Bildgröße, der angezeigte Bildschirm, die Bilder pro Sekunde, die Rechenzeit der Oberfläche pro Bild (Mittel und Maximum, in ms), der Abstand zwischen zwei Bildern (Mittel und Maximum) und wie viele Bilder zu spät kamen (über 20 ms). Um Bildschirme oder den Hintergrundschein an und aus zu vergleichen: jeden Bildschirm 30 s ohne Eingabe stehen lassen, im TV-Modus, dann im Handheld-Modus. Die Datei beginnt bei jedem Einschalten neu.",
+        "frame_stats_on": "Eine Zeile pro Sekunde in {2}",
+        "frame_stats_wait": "Erste Zeile in einer Sekunde…",
+        "glow": "Hintergrundschein",
+        "mode": "Entwicklermodus",
+        "mode_off_body": "Entwicklermodus ausschalten? Seine Werkzeuge verschwinden aus Info › Entwickler und die Spielzeit-Aufzeichnung endet. Sieben Drücke auf Y bei Info › Version holen sie zurück.",
+        "mode_off_confirm": "Ausschalten",
         "qr_failed": "The report is too big to fit in QR codes. Save it and send it online instead.",
         "qr_failed_title": "QR codes",
         "qr_next": "Next page",
@@ -105,9 +116,16 @@
         "qr_prev": "Previous page",
         "qr_title": "Report as QR codes ({2} of {3})",
         "qr_trimmed": "Report shortened: the start of the log is left out.",
+        "read_only": "Schreibschutzmodus",
+        "read_only_off_body": "Schreibschutzmodus verlassen? {0} kann dann die Altersbeschränkungen und die Uhr der Konsole wieder ändern.",
+        "read_only_off_confirm": "Änderungen erlauben",
+        "report": "Diagnosebericht anzeigen",
         "report_qr": "Show as QR codes",
         "report_save": "Speichern",
         "report_upload": "Online senden",
+        "section": "Entwickler",
+        "section_measure": "Messungen",
+        "section_reports": "Berichte",
         "size_kb": "{2} KB",
         "size_mb": "{2} MB"
     },
@@ -243,9 +261,11 @@
         "denied": "Die Anmeldung bei GitHub wurde abgelehnt.",
         "expired": "Der Code ist abgelaufen, bevor er eingegeben wurde. Versuchen Sie es erneut.",
         "failed": "Anmeldung bei GitHub fehlgeschlagen: {2}",
+        "not_signed_in": "Nicht angemeldet",
         "sign_out": "Abmelden",
         "sign_out_body": "Von GitHub abmelden? {0} vergisst sein Token. Um es auch zu widerrufen: GitHub › Settings › Applications › Authorized GitHub Apps › {0} dev builds.",
         "signed_in": "Bei GitHub angemeldet.",
+        "signed_in_short": "Angemeldet",
         "signed_out": "Von GitHub abgemeldet.",
         "starting": "Verbindung zu GitHub…"
     },
@@ -452,5 +472,13 @@
         "sending": "Wird gesendet…",
         "sign_in": "Anmelden",
         "where_gist": "einen geheimen Gist auf GitHub"
+    },
+    "help": {
+        "export": "Diagnosebericht exportieren",
+        "export_note": "Gespeichert in {2}. Hängen Sie ihn an einen Fehlerbericht an. Er enthält nie die Geheimzahl oder die Seriennummer.",
+        "section_diag": "Diagnose",
+        "section_start": "Erste Schritte",
+        "upload": "Bericht senden…",
+        "upload_note": "Sendet einen Bericht in einen geheimen Gist Ihres GitHub-Kontos (bei Bedarf zuerst anmelden) und zeigt seinen Link mit einem QR-Code: Geben Sie ihn an die Person weiter, die Ihnen hilft, oder eröffnen Sie damit einen Fehlerbericht."
     }
 }

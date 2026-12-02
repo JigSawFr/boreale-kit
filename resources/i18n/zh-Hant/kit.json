@@ -91,13 +91,24 @@
         "row_software": "{2}：軟體 {3} MB/s（無硬體）"
     },
     "dev": {
+        "build": "安裝其他建置",
+        "clear_cache": "清除快取",
         "clear_cache_body": "刪除快取：{2}？\n\n遊戲名稱和圖示以及開發版本清單。{0} 需要時會重新取得。",
         "clear_empty": "沒有可刪除的內容。",
         "clear_failed": "已刪除：{2}。\n\n被 SD 卡拒絕、未刪除：{3}。",
+        "clear_logs": "刪除記錄檔",
         "clear_logs_body": "刪除記錄檔：{2}？\n\n當機檔案、工作階段記錄（本次執行的除外）和已儲存的診斷報告。保留：線上傳送的報告連結（刪除它們的唯一途徑）。",
         "cleared": "已刪除：{2}。",
         "files": "{2} 個檔案（{3}）",
         "files_one": "1 個檔案（{2}）",
+        "frame_stats": "影格統計",
+        "frame_stats_note": "{0} 開啟期間，每秒在 logs/frame_stats.txt 寫一行：模式（電視或手提）與畫面尺寸、顯示的畫面、每秒影格數、介面每影格的計算時間（平均與最大，毫秒）、兩影格間隔（平均與最大）以及延遲的影格數（超過 20 毫秒）。要比較不同畫面，或背景光暈開啟與關閉：每個畫面不做任何操作停留 30 秒，先電視模式再手提模式。每次開啟時檔案都會重新開始。",
+        "frame_stats_on": "每秒一行，寫入 {2}",
+        "frame_stats_wait": "一秒後出現第一行…",
+        "glow": "背景光暈",
+        "mode": "開發者模式",
+        "mode_off_body": "關閉開發者模式？「關於 › 開發者」會消失，遊玩時間限制記錄也會停止。在「關於」的「版本」上按 Y 七次即可恢復。",
+        "mode_off_confirm": "關閉",
         "qr_failed": "The report is too big to fit in QR codes. Save it and send it online instead.",
         "qr_failed_title": "QR codes",
         "qr_next": "Next page",
@@ -105,9 +116,16 @@
         "qr_prev": "Previous page",
         "qr_title": "Report as QR codes ({2} of {3})",
         "qr_trimmed": "Report shortened: the start of the log is left out.",
+        "read_only": "唯讀模式",
+        "read_only_off_body": "退出唯讀模式？{0} 將可以再次變更主機的家長監護和時鐘。",
+        "read_only_off_confirm": "允許變更",
+        "report": "顯示診斷報告",
         "report_qr": "Show as QR codes",
         "report_save": "儲存",
         "report_upload": "線上傳送",
+        "section": "開發者",
+        "section_measure": "量測",
+        "section_reports": "報告",
         "size_kb": "{2} KB",
         "size_mb": "{2} MB"
     },
@@ -243,9 +261,11 @@
         "denied": "GitHub 登入遭拒。",
         "expired": "代碼在輸入前已過期，請再試一次。",
         "failed": "無法登入 GitHub：{2}",
+        "not_signed_in": "未登入",
         "sign_out": "登出",
         "sign_out_body": "要登出 GitHub 嗎？{0} 將刪除其權杖。如要一併撤銷：GitHub › Settings › Applications › Authorized GitHub Apps › {0} dev builds。",
         "signed_in": "已登入 GitHub。",
+        "signed_in_short": "已登入",
         "signed_out": "已登出 GitHub。",
         "starting": "正在連線 GitHub…"
     },
@@ -452,5 +472,13 @@
         "sending": "正在傳送…",
         "sign_in": "登入",
         "where_gist": "GitHub 秘密 Gist"
+    },
+    "help": {
+        "export": "匯出診斷報告",
+        "export_note": "儲存於{2}。請附加在錯誤回報中。報告絕不包含PIN碼或序號。",
+        "section_diag": "診斷",
+        "section_start": "開始使用",
+        "upload": "傳送報告…",
+        "upload_note": "將報告傳送到你 GitHub 帳號中的私密 gist（如有需要請先登入），並顯示其連結與 QR 碼：交給協助你的人，或用它提交錯誤回報。"
     }
 }
