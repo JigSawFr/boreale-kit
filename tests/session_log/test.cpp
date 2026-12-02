@@ -52,7 +52,7 @@ static void test_format()
     // The common line: time, level, module, text. A "<word>: " prefix is the module.
     CHECK(sl::format(NOW + 5, 42, 'I', "start-up: first screen") == "12:00:05.042 I start-up first screen\n");
     CHECK(sl::format(NOW + 5, 42, 'D', "net", "took 12 ms") == "12:00:05.042 D net took 12 ms\n");
-    CHECK(sl::format(NOW, 1, 'V', "net", "v") == "12:00:00.001 D net v\n");   // verbose is debug
+    CHECK(sl::format(NOW, 1, 'V', "net", "v") == "12:00:00.001 V net v\n");
     CHECK(sl::format(NOW, 1, 'X', "", "x") == "12:00:00.001 I app x\n");
     // Several lines: the next ones indented; a final line break or CR dropped.
     CHECK(sl::format(NOW, 7, 'E', "first\r\nsecond\n") == "12:00:00.007 E app first\n    second\n");
@@ -220,7 +220,7 @@ static void test_rotation()
     CHECK(sl::end_reason(read(path)) == "clean exit");
     // A setting out of range is clamped.
     sl::configure({ 9, 1, 99 });
-    CHECK(sl::config().level == sl::DEBUG && sl::config().max_kb == 256 && sl::config().keep_files == 10);
+    CHECK(sl::config().level == sl::VERBOSE && sl::config().max_kb == 256 && sl::config().keep_files == 10);
     sl::configure({});
     sl::reset();
 }
@@ -246,6 +246,24 @@ static void test_level()
     sl::add(NOW, 3, 'D', "net", "debug at debug");
     sl::flush();
     CHECK(read(dir + "/" + name).find("12:00:00.003 D net debug at debug\n") != std::string::npos);
+
+    // Verbose lets every level through; Warn keeps Error and Warn only.
+    sl::configure({ sl::VERBOSE, 512, 3 });
+    CHECK(sl::enabled(sl::DEBUG) && sl::enabled(sl::VERBOSE));
+    sl::add(NOW, 6, 'V', "ipc", "verbose at verbose");
+    sl::flush();
+    CHECK(read(dir + "/" + name).find("12:00:00.006 V ipc verbose at verbose\n") != std::string::npos);
+    sl::configure({ sl::DEBUG, 512, 3 });
+    CHECK(!sl::enabled(sl::VERBOSE));
+    sl::add(NOW, 7, 'V', "ipc", "verbose at debug");
+    sl::configure({ sl::WARN, 512, 3 });
+    CHECK(sl::enabled(sl::ERROR) && sl::enabled(sl::WARN) && !sl::enabled(sl::INFO));
+    sl::add(NOW, 8, 'I', "net", "info at warn");
+    sl::add(NOW, 9, 'W', "net", "warn at warn");
+    sl::flush();
+    const std::string warn_text = read(dir + "/" + name);
+    CHECK(warn_text.find("verbose at debug") == std::string::npos && warn_text.find("info at warn") == std::string::npos &&
+          warn_text.find("warn at warn") != std::string::npos);
 
     sl::configure({ sl::ERROR, 512, 3 });
     CHECK(sl::enabled(sl::ERROR) && !sl::enabled(sl::WARN) && !sl::enabled(sl::INFO));

@@ -12,6 +12,7 @@
 
 #include "app_id.h"
 #include "util/paths.hpp"
+#include "util/klog.hpp"
 
 namespace log_files
 {
@@ -157,8 +158,10 @@ size_t prune(const std::string& dir, const char* prefix, const Limits& limits, s
     }
     const std::string cutoff = stamp(now - (std::time_t)limits.days * 86400);
     size_t removed = 0;
+    klog::verbose("logs", "prune {}{}: {} file(s) listed", dir, prefix, files.size());
     for (const std::string& n : to_prune(files, limits, cutoff))
         if (std::remove((dir + "/" + n).c_str()) == 0) {
+            klog::verbose("logs", "pruned {}/{}", dir, n);
             removed++;
             for (const std::string& part : parts(dir, n, prefix)) std::remove(part.c_str());
         }

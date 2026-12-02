@@ -2,6 +2,7 @@
 #include "util/http.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <atomic>
 #include <cstdio>
 #include <cstring>
@@ -13,6 +14,7 @@
 #include "kit_app.hpp"
 #include "app_id.h"
 #include "util/http_logic.hpp"
+#include "util/klog.hpp"
 
 namespace http
 {
@@ -231,19 +233,27 @@ bool perform(const std::string& url, const Extra& x, std::string* body, std::str
     const Running running;
     body->clear();
     if (status_out) *status_out = 0;
+    const std::string label = klog::enabled(session_log::DEBUG) ? klog::url_label(url) : std::string();
+    const std::string verb = x.call && !x.call->method.empty() ? x.call->method : post ? "POST" : "GET";
     if (s_abort) {
+        klog::debug("net", "{} {}: refused, the app is quitting", verb, label);
         if (error) *error = APP_NAME " is quitting";
         return false;
     }
     if (!ready()) {
+        klog::error("net", "{} {}: libcurl initialisation failed", verb, label);
         if (error) *error = "libcurl initialisation failed";
         return false;
     }
     CURL* curl = curl_easy_init();
     if (!curl) {
+        klog::error("net", "{} {}: curl_easy_init failed", verb, label);
         if (error) *error = "libcurl initialisation failed";
         return false;
     }
+    klog::verbose("net", "{} {}: start, {} headers, timeout {} s, at most {} bytes{}{}{}", verb, label,
+                  x.headers ? x.headers->size() : 0, timeout_s, max_bytes, post ? ", body " + std::to_string(post->size()) + " B" : "",
+                  !x.range.empty() ? ", range " + x.range : "", x.pinned_key ? ", pinned key" : "");
 
     Sink  own{ body, max_bytes };
     Sink& sink = to_file ? *to_file : own;
@@ -341,9 +351,37 @@ bool perform(const std::string& url, const Extra& x, std::string* body, std::str
         headers = curl_slist_append(headers, h.c_str());
     if (headers) curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
 
+    const auto began = std::chrono::steady_clock::now();
     const CURLcode rc = curl_easy_perform(curl);
     long status = 0;
     curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &status);
+    if (klog::enabled(session_log::DEBUG)) {
+        const long long ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - began).count();
+        curl_off_t got = 0;
+        curl_easy_getinfo(curl, CURLINFO_SIZE_DOWNLOAD_T, &got);
+        const std::string why = rc == CURLE_OK ? std::string() : std::string(", ") + (message[0] ? message : curl_easy_strerror(rc));
+        if (rc == CURLE_OK && status < 400)
+            klog::debug("net", "{} {}: {} in {} ms, {} B", verb, label, status, ms, (long long)got);
+        else
+            klog::debug("net", "{} {}: {} (curl {}) in {} ms, {} B{}", verb, label, status, (int)rc, ms, (long long)got, why);
+        if (klog::enabled(session_log::VERBOSE)) {
+            curl_off_t dns = 0, connect = 0, tls = 0, first = 0, redirects_time = 0;
+            long redirects = 0, connects = 0, http_version = 0;
+            curl_easy_getinfo(curl, CURLINFO_NAMELOOKUP_TIME_T, &dns);
+            curl_easy_getinfo(curl, CURLINFO_CONNECT_TIME_T, &connect);
+            curl_easy_getinfo(curl, CURLINFO_APPCONNECT_TIME_T, &tls);
+            curl_easy_getinfo(curl, CURLINFO_STARTTRANSFER_TIME_T, &first);
+            curl_easy_getinfo(curl, CURLINFO_REDIRECT_TIME_T, &redirects_time);
+            curl_easy_getinfo(curl, CURLINFO_REDIRECT_COUNT, &redirects);
+            curl_easy_getinfo(curl, CURLINFO_NUM_CONNECTS, &connects);
+            curl_easy_getinfo(curl, CURLINFO_HTTP_VERSION, &http_version);
+            klog::verbose("net", "{} {}: dns {} ms, connect {} ms, tls {} ms, first byte {} ms, {} redirect(s), {} new connection(s), http {}",
+                          verb, label, (long long)dns / 1000, (long long)connect / 1000, (long long)tls / 1000,
+                          (long long)first / 1000, redirects, connects,
+                          http_version == CURL_HTTP_VERSION_2_0 ? "2" : http_version == CURL_HTTP_VERSION_1_1 ? "1.1" : "?");
+            (void)redirects_time;
+        }
+    }
     if (x.tls_failed)
         *x.tls_failed = rc == CURLE_PEER_FAILED_VERIFICATION || rc == CURLE_SSL_PINNEDPUBKEYNOTMATCH ||
                         rc == CURLE_SSL_CACERT_BADFILE || rc == CURLE_SSL_CERTPROBLEM;

@@ -11,6 +11,7 @@
 #include "core/platform.h"
 #include "ui/app_hooks.hpp"
 #include "ui/ui.hpp"
+#include "util/klog.hpp"
 #include "util/launcher.hpp"
 #include "util/migrations.hpp"
 #include "util/paths.hpp"
@@ -60,7 +61,9 @@ bool data_layout_newer()
     const int known = previous_level();
     // A cache that is read again, or steps that undo, are no loss.
     const auto& undoable = hooks().undoable;
-    return rollback::layout_newer(state.level, known) && !(undoable && undoable(state.level, known));
+    const bool newer = rollback::layout_newer(state.level, known) && !(undoable && undoable(state.level, known));
+    klog::debug("rollback", "data layout: level {}, the previous build knows {}, newer without loss: {}", state.level, known, newer);
+    return newer;
 }
 
 // util/migrations.hpp's lines, in the log.
@@ -80,10 +83,15 @@ bool swap(const std::string& nro, std::string* error, bool crashed)
     // migrations run again when this one is back (util/migrations.hpp).
     if (hooks().going_back) hooks().going_back(previous_level(), log_migration);
     else migrations::earlier_build_next(paths::migrations_file(), log_migration);
+    klog::debug("rollback", "swap: {} (crashed: {}), previous level {}", nro, crashed, previous_level());
     platform_romfs_release();
     const bool ok = rollback::swap(nro, error);
     platform_romfs_mount();
-    if (!ok) return false;
+    if (!ok) {
+        klog::error("rollback", "swap failed: {}", error ? *error : std::string("?"));
+        return false;
+    }
+    klog::verbose("rollback", "swap done, labels and checks rewritten ({} kept as the previous build)", running_label());
     rollback::write_label(label_file(), running_label(), migrations::latest());
     std::remove(check_file().c_str());
     rollback::Check back;
@@ -100,6 +108,7 @@ bool at_start()
     if (nro.empty()) return false;
     // An install or a swap cut short by a power loss: finished (the build
     // replaced kept as the previous one) before it is looked for.
+    klog::verbose("rollback", "start: {}", nro);
     rollback::recover(nro);
     // This start counts: it is over once the first screen is up (started()).
     rollback::Check check;
@@ -109,7 +118,9 @@ bool at_start()
         check.starts++;
         rollback::write_check(check_file(), check);
     }
-    if (!rollback::offer_at_start(checked, before, paths::file_exists(rollback::previous_file(nro)))) return false;
+    const bool has_previous = paths::file_exists(rollback::previous_file(nro));
+    klog::debug("rollback", "start check: recorded {}, starts before this one {}, previous build kept {}", checked, before, has_previous);
+    if (!rollback::offer_at_start(checked, before, has_previous)) return false;
 
     std::string previous;
     if (!rollback::read_label(label_file(), &previous)) previous = "the previous build";
@@ -129,7 +140,10 @@ bool at_start()
         rollback::write_check(recheck_file(), crashed);
     }
     aurore::Logger::info("rollback: offered (crashed){}", newer_layout ? ", the data is in a newer layout" : "");
-    if (!platform_boot_choice(text.c_str())) return false;
+    if (!platform_boot_choice(text.c_str())) {
+        klog::info("rollback", "offer declined, starting {}", running_label());
+        return false;
+    }
 
     // Going back replaces the app, as Install another build does: the app's
     // gate (the PIN, when one is set; the system's screen, not the app's,
@@ -145,11 +159,15 @@ bool at_start()
 
     std::string err;
     if (!swap(nro, &err, true)) {
+        klog::warn("rollback", "could not go back: {}", err);
         platform_boot_choice(("\n  Could not go back: " + err + "\n\n  (A) / (B)  Start " APP_NAME "\n").c_str());
         return false;
     }
     aurore::Logger::info("rollback: back to {}", previous);
-    if (launcher::can_launch() && launcher::launch_nro(dev_build_flow::nro_sd_path())) return true;
+    const bool can_launch = launcher::can_launch();
+    klog::debug("rollback", "relaunch: can launch {}, {}", can_launch, dev_build_flow::nro_sd_path());
+    if (can_launch && launcher::launch_nro(dev_build_flow::nro_sd_path())) return true;
+    klog::warn("rollback", "the previous build is in place but could not be launched");
     platform_boot_choice(("\n  " + previous + " is back in place.\n  Close " APP_NAME " and start it again.\n\n  (A) / (B)  Close\n").c_str());
     return true;
 }
@@ -160,6 +178,7 @@ void started()
     if (rollback::read_check(check_file(), &check) && !check.label.empty()) {
         std::string previous;
         if (!rollback::read_label(label_file(), &previous)) previous = "?";
+        klog::debug("rollback", "first screen reached after installing {} (previous {})", check.label, previous);
         if (ui::app_hooks::get().notice_set)
             ui::app_hooks::get().notice_set("installed", kit_text::str("notices/installed", check.label),
                                         kit_text::str("notices/installed_detail", previous), "", nullptr, false);
@@ -174,6 +193,7 @@ void started()
                            crashed.label);
         hooks().verify_all();
     }
+    klog::verbose("rollback", "start counted as finished, boot check removed");
     std::remove(check_file().c_str());
 }
 
@@ -182,6 +202,7 @@ void note_went_back()
     rollback::Check back;
     if (!rollback::read_check(back_file(), &back)) return;
     std::remove(back_file().c_str());
+    klog::info("rollback", "gone back from {} ({})", back.label.empty() ? "?" : back.label, back.starts ? "its start crashed" : "asked for");
     const std::string from = back.label.empty() ? "?" : back.label;
     const auto& h = ui::app_hooks::get();
     if (!h.notice_set) return;

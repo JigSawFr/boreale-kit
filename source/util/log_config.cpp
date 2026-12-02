@@ -10,8 +10,11 @@ namespace log_config
 
 std::vector<std::string> levels(bool dev_mode)
 {
-    std::vector<std::string> out = { "error", "info" };
-    if (dev_mode) out.push_back("debug");
+    std::vector<std::string> out = { "error", "warn", "info" };
+    if (dev_mode) {
+        out.push_back("debug");
+        out.push_back("verbose");
+    }
     return out;
 }
 
@@ -36,7 +39,9 @@ session_log::Config resolve(const std::string& level, bool dev_mode, int max_kb,
 
 int logger_level(const session_log::Config& cfg)
 {
-    return cfg.level >= session_log::DEBUG ? session_log::DEBUG : session_log::INFO;
+    return cfg.level >= session_log::VERBOSE ? session_log::VERBOSE
+           : cfg.level >= session_log::DEBUG ? session_log::DEBUG
+                                             : session_log::INFO;
 }
 
 }   // namespace log_config

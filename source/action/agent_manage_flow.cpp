@@ -10,6 +10,7 @@
 #include "core/sysmodule_nx.h"
 #include "kit_text.hpp"
 #include "ui/ui.hpp"
+#include "util/klog.hpp"
 #include "util/paths.hpp"
 
 namespace agent_manage_flow
@@ -54,6 +55,7 @@ void leave_poll(int left, std::function<void()> then)
 {
     BlRelayInfo info;
     if (left > 0 && bl_relay_info(&info) == 0 && info.online) {
+        klog::verbose("agent", "leave: still online, {} poll(s) left", left);
         aurore::delay(POLL_MS, [left, then]() { leave_poll(left - 1, then); });
         return;
     }
@@ -62,7 +64,10 @@ void leave_poll(int left, std::function<void()> then)
 
 void leave(std::function<void()> then)
 {
-    if (bl_relay_available() && bl_relay_shutdown() == 0) {
+    const bool available = bl_relay_available();
+    klog::debug("agent", "leave: relay available {}", available);
+    if (available && bl_relay_shutdown() == 0) {
+        klog::debug("agent", "leave: shutdown asked, waiting for it to go offline");
         leave_poll(POLL_TRIES, std::move(then));
         return;
     }
@@ -80,8 +85,12 @@ void leave_agent(std::function<void()> then)
 sysmodule_flow::Answer answers(std::string& why)
 {
     BlRelayInfo info;
-    if (bl_relay_info(&info) != 0) return sysmodule_flow::Answer::Waiting;
+    if (bl_relay_info(&info) != 0) {
+        klog::verbose("agent", "answers: bl:link does not answer yet");
+        return sysmodule_flow::Answer::Waiting;
+    }
     if (info.protocol != BL_RELAY_PROTOCOL) {
+        klog::warn("agent", "protocol {} is not the one this app speaks ({})", (int)info.protocol, (int)BL_RELAY_PROTOCOL);
         why = kit_text::str("agent/other_protocol", (int)info.protocol);
         return sysmodule_flow::Answer::Refused;
     }
@@ -135,6 +144,7 @@ void tell(const sysmodule_flow::Outcome& o)
 bool begin()
 {
     if (s_busy || sysmodule_flow::running()) {
+        klog::debug("agent", "refused: an operation is under way");
         ui::notify(kit_text::str("agent/busy"));
         return false;
     }

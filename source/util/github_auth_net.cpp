@@ -11,6 +11,7 @@
 
 #include "util/github_auth.hpp"
 #include "util/http.hpp"
+#include "util/klog.hpp"
 
 namespace github_auth
 {
@@ -47,9 +48,11 @@ bool start(DeviceCode* out, std::string* error)
         body = std::move(got->body);
     }
     if (!parse_device_code(body, out)) {
+        klog::warn("github", "device code answer not understood ({} B)", body.size());
         if (error) *error = "unexpected answer from GitHub";
         return false;
     }
+    klog::debug("github", "device code obtained: interval {} s, expires in {} s", out->interval, out->expires_in);
     return true;
 }
 

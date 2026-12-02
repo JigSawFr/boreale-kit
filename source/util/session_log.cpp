@@ -151,7 +151,7 @@ namespace
 {
 char level_letter(char level)
 {
-    return level == 'E' || level == 'W' || level == 'I' || level == 'D' ? level : level == 'V' ? 'D' : 'I';
+    return level == 'E' || level == 'W' || level == 'I' || level == 'D' || level == 'V' ? level : 'I';
 }
 
 int level_of(char level)
@@ -160,6 +160,7 @@ int level_of(char level)
     case 'E': return ERROR;
     case 'W': return WARN;
     case 'D': return DEBUG;
+    case 'V': return VERBOSE;
     default: return INFO;
     }
 }
@@ -210,7 +211,7 @@ std::string format(std::time_t t, int ms, char level, const std::string& text)
 
 void configure(const Config& cfg)
 {
-    g_level.store(std::clamp(cfg.level, (int)ERROR, (int)DEBUG), std::memory_order_relaxed);
+    g_level.store(std::clamp(cfg.level, (int)ERROR, (int)VERBOSE), std::memory_order_relaxed);
     g_max_kb.store(bl_log_clamp_kb(cfg.max_kb), std::memory_order_relaxed);
     g_keep.store(bl_log_clamp_keep(cfg.keep_files), std::memory_order_relaxed);
 }

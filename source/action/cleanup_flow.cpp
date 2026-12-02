@@ -9,6 +9,7 @@
 
 #include "ui/ui.hpp"
 #include "util/data_cleanup.hpp"
+#include "util/klog.hpp"
 #include "util/paths.hpp"
 #include "util/session_log.hpp"
 
@@ -36,14 +37,19 @@ void run(const char* what, std::function<data_cleanup::Plan()> make_plan, const 
 {
     ui::write_later(what, [what, make_plan, body_key]() {
         auto plan = std::make_shared<data_cleanup::Plan>(make_plan());
+        klog::debug("cleanup", "{}: plan of {} file(s), {} B", what, plan->files.size(), plan->bytes);
+        if (klog::enabled(session_log::VERBOSE))
+            for (const auto& f : plan->files) klog::verbose("cleanup", "{}: would remove {}", what, f);
         aurore::sync([what, plan, body_key]() {
             if (plan->files.empty()) {
+                klog::debug("cleanup", "{}: nothing to remove", what);
                 ui::info(kit_text::str("dev/clear_empty"));
                 return;
             }
             ui::confirm_danger(kit_text::str(body_key, files_text(plan->files.size(), plan->bytes)),
                                kit_text::str("common/delete"), [what, plan]() {
                 ui::write_later(what, [what, plan]() {
+                    klog::info("cleanup", "{}: confirmed, removing {} file(s)", what, plan->files.size());
                     const data_cleanup::Outcome out = data_cleanup::remove(*plan);
                     aurore::Logger::info("cleanup ({}): {} file(s) removed, {} bytes, {} not removed", what, out.removed,
                                        out.bytes, out.failed);

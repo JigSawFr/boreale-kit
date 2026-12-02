@@ -27,7 +27,7 @@
 //
 // The line is the one of every Boréale journal, the agent's too
 // (boreale-link/source/bl_log.h, bl_log_parse reads both): the time, a level
-// letter (E, W, I, D), a short module word, the text. The level is a
+// letter (E, W, I, D, V), a short module word, the text. The level is a
 // threshold (configure()): a line past it is not written to the file, and
 // enabled() is the one integer comparison to write before formatting a
 // debug message, so a refused line costs nothing. The lines kept in memory
@@ -49,14 +49,15 @@
 namespace session_log
 {
 
-// The levels, as boreale-link's BlLogLevel: Error < Warn < Info < Debug.
-// Warn comes with Info, never alone.
+// The five levels, as boreale-link's BlLogLevel: Error < Warn < Info < Debug <
+// Verbose, each one a threshold of its own (Warn is no longer tied to Info).
 enum Level
 {
     ERROR = 0,
     WARN  = 1,
     INFO  = 2,
     DEBUG = 3,
+    VERBOSE = 4,
 };
 
 // What the file keeps and how it rotates (clamped to boreale-link's limits:
