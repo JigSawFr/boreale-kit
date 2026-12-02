@@ -138,7 +138,7 @@ std::vector<log_logic::Line> read_agent()
 class LogActivity::Lines : public aurore::RecyclerDataSource
 {
   public:
-    explicit Lines(LogActivity* owner) : owner(owner) {}
+    explicit Lines(LogActivity* screen) : owner(screen) {}
 
     int numberOfRows(aurore::RecyclerFrame*, int) override { return (int)owner->shown.size(); }
     float heightForRow(aurore::RecyclerFrame*, aurore::IndexPath) override
