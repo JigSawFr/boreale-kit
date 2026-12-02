@@ -173,6 +173,20 @@ void test_set_cookie()
     CHECK(!http_logic::parse_set_cookie("Set-Cookie: a=b\x01c", &c));
 }
 
+static void test_etag()
+{
+    std::string e;
+    CHECK(http_logic::parse_etag("ETag: \"abc\"\r\n", &e) && e == "\"abc\"");
+    CHECK(http_logic::parse_etag("etag:W/\"v1-2\"", &e) && e == "W/\"v1-2\"");
+    CHECK(!http_logic::parse_etag("Content-Type: text/html", &e));
+    CHECK(!http_logic::parse_etag("ETag: abc", &e));          // not quoted
+    CHECK(!http_logic::parse_etag("ETag: \"", &e));
+    CHECK(!http_logic::parse_etag("ETag: W/abc", &e));
+    CHECK(!http_logic::parse_etag("ETag: \"a\x01\"", &e));    // a control character
+    CHECK(!http_logic::parse_etag("ETag: \"" + std::string(http_logic::MAX_ETAG, 'a') + "\"", &e));
+    CHECK(http_logic::parse_etag("ETag: \"a\"", nullptr));
+}
+
 int main()
 {
     test_fits();
@@ -182,5 +196,6 @@ int main()
     test_redirect();
     test_content_range();
     test_set_cookie();
-    return CHECK_DONE("http_logic size limit, headers, outcome, download start, redirect, content range and cookie tests passed");
+    test_etag();
+    return CHECK_DONE("http_logic size limit, headers, outcome, download start, redirect, content range, cookie and ETag tests passed");
 }

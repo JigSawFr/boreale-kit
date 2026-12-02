@@ -99,6 +99,7 @@ struct Sink
     bool                     has_range = false;
     http_logic::ContentRange content_range{};   // from the answer's headers
     std::vector<std::string>* cookies = nullptr;   // call(): the Set-Cookie headers' "name=value"
+    std::string              etag{};               // the last ETag header of the answer (a redirect's included: the final one wins)
     std::function<void(uint64_t, uint64_t)> sent{};   // call(): a file's bytes sent so far
 };
 
@@ -125,6 +126,8 @@ size_t on_header(char* data, size_t size, size_t count, void* user)
         sink->content_range = r;
         sink->has_range = true;
     }
+    if (n >= 5 && std::memcmp(data, "HTTP/", 5) == 0) sink->etag.clear();   // a new answer (a redirect's, then the final one)
+    http_logic::parse_etag(std::string(data, n), &sink->etag);
     if (sink->cookies) {
         std::string cookie;
         if (http_logic::parse_set_cookie(std::string(data, n), &cookie)) sink->cookies->push_back(cookie);
@@ -226,7 +229,7 @@ struct Extra
 };
 
 bool perform(const std::string& url, const Extra& x, std::string* body, std::string* error, size_t max_bytes,
-             long timeout_s, long* status_out)
+             long timeout_s, long* status_out, std::string* etag_out = nullptr)
 {
     const std::string* post = x.post;
     Sink* to_file = x.to_file;
@@ -401,6 +404,7 @@ bool perform(const std::string& url, const Extra& x, std::string* body, std::str
     curl_mime_free(mime);
     curl_slist_free_all(headers);
     if (status_out) *status_out = status;
+    if (etag_out) *etag_out = sink.etag;
 
     http_logic::Outcome outcome;
     outcome.status      = status;
@@ -454,7 +458,7 @@ Result<Reply> reply_of(const std::string& url, const Extra& x, size_t max_bytes,
 {
     Reply       r;
     std::string error;
-    if (!perform(url, x, &r.body, &error, max_bytes, timeout_s, &r.status))
+    if (!perform(url, x, &r.body, &error, max_bytes, timeout_s, &r.status, &r.etag))
         return std::unexpected(Failure{ std::move(error), r.status });
     return r;
 }

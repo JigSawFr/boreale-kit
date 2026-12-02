@@ -18,6 +18,7 @@
 #include "util/dev_builds.hpp"
 #include "util/github_auth.hpp"
 #include "util/http.hpp"
+#include "util/http_cache.hpp"
 #include "util/http_logic.hpp"
 #include "util/paths.hpp"
 #include "util/zip_read.hpp"
@@ -60,7 +61,9 @@ bool api_get(const std::string& path, const char* name, const std::string& token
 #endif
     (void)name;
     klog::verbose("dev-builds", "GitHub API {} ({}, {} KB at most, signed in {})", path, name, max / 1024, !token.empty());
-    auto got = http::get(api_url() + path, max, 30, github_auth::api_headers(token));
+    // Conditional: a 304 costs no request of the hourly limit and no bytes.
+    bool cached = false;
+    auto got = http_cache::get(api_url() + path, max, 30, github_auth::api_headers(token), &cached);
     if (!got) {
         klog::debug("dev-builds", "GitHub API {} failed: {} (HTTP {})", path, got.error().error, got.error().status);
         // A token GitHub no longer takes (revoked): forgotten, the next fetch
@@ -69,6 +72,7 @@ bool api_get(const std::string& path, const char* name, const std::string& token
         if (error) *error = got.error().error;
         return false;
     }
+    klog::debug("dev-builds", "GitHub API {}: {} B{}", path, got->body.size(), cached ? " (unchanged, kept answer)" : "");
     *body = std::move(got->body);
     return true;
 }

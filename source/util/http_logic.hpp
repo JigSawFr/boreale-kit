@@ -81,6 +81,13 @@ bool parse_content_range(const std::string& line, ContentRange* out);
 // or a cookie without a name or with a control character.
 bool parse_set_cookie(const std::string& line, std::string* cookie);
 
+// A response header line "ETag: \"abc\"" or "ETag: W/\"abc\"" (the name in
+// any case): its value as sent, to hand back in If-None-Match. False for any
+// other line, a value that is not a quoted entity tag, longer than
+// MAX_ETAG or holding a control character.
+constexpr size_t MAX_ETAG = 200;
+bool parse_etag(const std::string& line, std::string* etag);
+
 // What a range() answer may be: a 206 for exactly the range asked.
 [[nodiscard]] bool range_ok(long status, const ContentRange* got, uint64_t first, uint64_t length, std::string* error);
 
