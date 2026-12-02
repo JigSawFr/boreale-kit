@@ -404,7 +404,18 @@
         "whats_new": "Wat is er nieuw"
     },
     "prefs": {
-        "help": "Hulp en diagnose"
+        "effects": "Visuele effecten",
+        "effects_values": {
+            "full": "Altijd volledig",
+            "auto": "Automatisch: volledig op de tv",
+            "reduced": "Minder beweging"
+        },
+        "help": "Hulp en diagnose",
+        "intro": "De intro 2 seconden tonen",
+        "look_shared": "Hetzelfde uiterlijk als de andere Boréale-homebrews",
+        "section_app": "App",
+        "support_reminder": "Herinner me één keer per maand om {0} te steunen",
+        "text_size": "Tekstgrootte"
     },
     "tabs": {
         "about": "Info"

@@ -404,7 +404,18 @@
         "whats_new": "새로운 기능"
     },
     "prefs": {
-        "help": "도움말 및 진단"
+        "effects": "시각 효과",
+        "effects_values": {
+            "full": "항상 전체",
+            "auto": "자동: TV에서는 전체",
+            "reduced": "움직임 줄이기"
+        },
+        "help": "도움말 및 진단",
+        "intro": "인트로를 2초 동안 표시",
+        "look_shared": "다른 Boréale 홈브류와 같은 모양",
+        "section_app": "앱",
+        "support_reminder": "한 달에 한 번 {0} 후원 알림 표시",
+        "text_size": "글자 크기"
     },
     "tabs": {
         "about": "정보"

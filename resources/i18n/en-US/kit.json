@@ -404,7 +404,18 @@
         "whats_new": "What's new"
     },
     "prefs": {
-        "help": "Help & diagnostics"
+        "effects": "Visual effects",
+        "effects_values": {
+            "full": "Always full",
+            "auto": "Automatic: full on the TV",
+            "reduced": "Reduced motion"
+        },
+        "help": "Help & diagnostics",
+        "intro": "Show the intro for 2 seconds",
+        "look_shared": "Same look as the other Boréale homebrews",
+        "section_app": "App",
+        "support_reminder": "Remind me once a month to support {0}",
+        "text_size": "Text size"
     },
     "tabs": {
         "about": "About"

@@ -1,0 +1,122 @@
+// Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
+#include "view/prefs_rows.hpp"
+
+#include <aurore/cadran/ui/prefs.hpp>
+
+#include "kit_settings.hpp"
+#include "kit_text.hpp"
+#include "ui/festive_overlay.hpp"
+#include "ui/ui.hpp"
+#include "util/klog.hpp"
+
+namespace prefs_rows
+{
+
+namespace
+{
+int effects_index(const std::string& value)
+{
+    for (size_t i = 0; i < sizeof(ui::EFFECTS) / sizeof(ui::EFFECTS[0]); i++)
+        if (value == ui::EFFECTS[i]) return static_cast<int>(i);
+    return 0;
+}
+
+aurore::DetailCell* picker(aurore::Box* column, const char* id, const std::string& title, std::function<void()> act)
+{
+    auto* cell = new aurore::DetailCell();
+    cell->setId(id);
+    cell->setText(title);
+    cell->registerClickAction([act, id](aurore::View*) {
+        klog::debug("prefs", "A: {}", id);
+        act();
+        return true;
+    });
+    column->addView(cell);
+    return cell;
+}
+
+aurore::BooleanCell* toggle(aurore::Box* column, const char* id, const std::string& title, bool on, std::function<void(bool)> set)
+{
+    auto* cell = new aurore::BooleanCell();
+    cell->setId(id);
+    cell->init(title, on, [id, set](bool now) {
+        klog::info("prefs", "{}: {}", id, now);
+        set(now);
+    });
+    column->addView(cell);
+    return cell;
+}
+}   // namespace
+
+Rows::Rows(Hooks h)
+    : hooks(std::move(h))
+{
+}
+
+void Rows::add_look(aurore::Box* column)
+{
+    auto* header = new aurore::Header();
+    header->setTitle(kit_text::str("prefs/section_app"));
+    header->setMarginBottom(8);
+    column->addView(header);
+
+    const auto again = [this]() { this->refresh(); if (this->on_change) this->on_change(); };
+    this->language  = picker(column, ID_LANGUAGE, aurore::getStr("cadran/tools/language"), [again]() { ui::pick_language(again); });
+    this->theme     = picker(column, ID_THEME, aurore::getStr("cadran/tools/theme"), [again]() { ui::pick_theme(again); });
+    // The colours: the app's, Aurore's presets or the user's theme files.
+    this->palette   = picker(column, ID_PALETTE, aurore::getStr("cadran/tools/palette"), [again]() { ui::pick_palette(again); });
+    this->text_size = picker(column, ID_TEXT_SIZE, kit_text::str("prefs/text_size"), [again]() { ui::pick_text_size(again); });
+    this->effects   = picker(column, ID_EFFECTS, kit_text::str("prefs/effects"), [again]() {
+        std::vector<std::string> labels;
+        for (const char* e : ui::EFFECTS) labels.push_back(kit_text::str(std::string("prefs/effects_values/") + e));
+        // Automatic as Text size's (full on the TV), full, and still.
+        const std::vector<std::string> icons = { "tv", "sparkle", "pause" };
+        static_assert(sizeof(ui::EFFECTS) / sizeof(ui::EFFECTS[0]) == 3, "an icon for each choice");
+        ui::pick(kit_text::str("prefs/effects"), labels, effects_index(kit_settings::get().look.effects), [again](int i) {
+            klog::info("prefs", "effects: {} -> {}", kit_settings::get().look.effects, ui::EFFECTS[i]);
+            kit_settings::get().look.effects = ui::EFFECTS[i];   // the next frame draws by it
+            ui::save_config();
+            again();
+        }, true, {}, icons);
+    });
+    // The language, theme, text size and effects shared with the other Boréale
+    // homebrews: turned on, the app's become theirs at its next start.
+    this->look_shared = toggle(column, ID_LOOK, kit_text::str("prefs/look_shared"),
+                               this->hooks.look_shared ? this->hooks.look_shared() : false, [this](bool on) {
+        if (this->hooks.set_look_shared) this->hooks.set_look_shared(on);
+    });
+}
+
+void Rows::add_reminders(aurore::Box* column)
+{
+    this->intro = toggle(column, ID_INTRO, kit_text::str("prefs/intro"), this->hooks.intro ? this->hooks.intro() : false, [this](bool on) {
+        if (this->hooks.set_intro) this->hooks.set_intro(on);
+    });
+    // Seasonal decor: the garland, firs, snow and sleigh of the holidays.
+    this->festive = toggle(column, ID_FESTIVE, ui::festive_setting_label(), kit_settings::get().festive, [](bool on) {
+        kit_settings::get().festive = on;
+        ui::save_config();
+    });
+    // The app once a month at start-up (action/support_flow).
+    this->support = toggle(column, ID_SUPPORT, kit_text::str("prefs/support_reminder"), kit_settings::get().support_reminder, [](bool on) {
+        kit_settings::get().support_reminder = on;
+        ui::save_config();
+    });
+}
+
+void Rows::refresh()
+{
+    const auto& cfg = kit_settings::get();
+    klog::verbose("prefs", "refresh: effects {}, festive {}, support reminder {}", cfg.look.effects, cfg.festive, cfg.support_reminder);
+    if (this->language) this->language->setDetailText(ui::language_name(true));
+    if (this->theme) this->theme->setDetailText(ui::theme_name(true));
+    if (this->palette) this->palette->setDetailText(ui::palette_name());
+    if (this->text_size) this->text_size->setDetailText(ui::text_size_name(true));
+    if (this->effects) this->effects->setDetailText(kit_text::str(std::string("prefs/effects_values/") + ui::EFFECTS[effects_index(cfg.look.effects)]));
+    if (this->look_shared && this->hooks.look_shared) this->look_shared->setOn(this->hooks.look_shared(), false);
+    if (this->intro && this->hooks.intro) this->intro->setOn(this->hooks.intro(), false);
+    if (this->festive) this->festive->setOn(cfg.festive, false);
+    if (this->support) this->support->setOn(cfg.support_reminder, false);
+}
+
+}   // namespace prefs_rows
