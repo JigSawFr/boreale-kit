@@ -1,7 +1,7 @@
 // Host tests for source/util/session_log.cpp and source/util/crash_report.cpp:
 // a run's log file (its header, the lines logged before it, one line per
 // message written in batches, at once for a warning, before the end line and
-// a crash's, the end line, its size limit), the lines kept in memory for the
+// a crash's, the end line, its rotation by size, the level threshold), the lines kept in memory for the
 // crash files (cut, oldest first, as many as fit), a run that never ended
 // found at the next start, and the crash files (their first line, the
 // system and session lines, the details, the last lines logged, a free name
@@ -16,6 +16,8 @@
 #include <string>
 #include <sys/stat.h>
 #include <unistd.h>
+
+#include <bl_log.h>
 
 #include "util/crash_report.hpp"
 #include "util/log_files.hpp"
@@ -47,10 +49,26 @@ size_t count(const std::string& text, const std::string& what)
 
 static void test_format()
 {
-    CHECK(sl::format(NOW + 5, 42, 'I', "start-up: first screen") == "12:00:05.042 I start-up: first screen\n");
+    // The common line: time, level, module, text. A "<word>: " prefix is the module.
+    CHECK(sl::format(NOW + 5, 42, 'I', "start-up: first screen") == "12:00:05.042 I start-up first screen\n");
+    CHECK(sl::format(NOW + 5, 42, 'D', "net", "took 12 ms") == "12:00:05.042 D net took 12 ms\n");
+    CHECK(sl::format(NOW, 1, 'V', "net", "v") == "12:00:00.001 D net v\n");   // verbose is debug
+    CHECK(sl::format(NOW, 1, 'X', "", "x") == "12:00:00.001 I app x\n");
     // Several lines: the next ones indented; a final line break or CR dropped.
-    CHECK(sl::format(NOW, 7, 'E', "first\r\nsecond\n") == "12:00:00.007 E first\n    second\n");
-    CHECK(sl::format(NOW, 1234, 'W', "") == "12:00:00.000 W \n");
+    CHECK(sl::format(NOW, 7, 'E', "first\r\nsecond\n") == "12:00:00.007 E app first\n    second\n");
+    CHECK(sl::format(NOW, 1234, 'W', "") == "12:00:00.000 W app \n");
+    // The module: a short word, then ": "; anything else is the text.
+    std::string rest;
+    CHECK(sl::module_of("logs: 3 removed", &rest) == "logs" && rest == "3 removed");
+    CHECK(sl::module_of("a b: c", &rest) == "app" && rest == "a b: c");
+    CHECK(sl::module_of("averyveryverylongword: x", &rest) == "app" && rest == "averyveryverylongword: x");
+    CHECK(sl::module_of("done: ", &rest) == "done" && rest.empty());
+    CHECK(sl::module_of("-x: y", &rest) == "app");
+    CHECK(sl::module_of("x:y", &rest) == "app");
+    // boreale-link reads what the kit writes (the agent's journal and the app's are one format).
+    BlLogLine parsed;
+    CHECK(bl_log_parse("12:00:05.042 D net took 12 ms", &parsed) && parsed.level == BL_LOG_DEBUG &&
+          std::string(parsed.module) == "net" && std::string(parsed.text) == "took 12 ms" && parsed.ms == 42);
 }
 
 static void test_session()
@@ -60,7 +78,7 @@ static void test_session()
     // Before the file: in memory only.
     sl::add(NOW, 1, 'I', "before the file");
     CHECK(sl::current_name().empty());
-    CHECK(sl::recent() == "12:00:00.001 I before the file\n");
+    CHECK(sl::recent() == "12:00:00.001 I app before the file\n");
 
     const std::string name = sl::start(dir, NOW, "=== KitTest session ===\nbuild   : test\n\n");
     CHECK(name == "session_20261015_120000.txt");
@@ -69,8 +87,8 @@ static void test_session()
     CHECK(sl::start(dir, NOW + 1, "other\n") == name);
     sl::add(NOW + 2, 500, 'W', "a warning");
     std::string text = read(dir + "/" + name);
-    CHECK(text == "=== KitTest session ===\nbuild   : test\n\n12:00:00.001 I before the file\n"
-                  "12:00:02.500 W a warning\n");
+    CHECK(text == "=== KitTest session ===\nbuild   : test\n\n12:00:00.001 I app before the file\n"
+                  "12:00:02.500 W app a warning\n");
     CHECK(!sl::finished(text));
     CHECK(sl::end_reason(text).empty());
 
@@ -92,6 +110,7 @@ static void test_session()
 static void test_batches()
 {
     sl::reset();
+    sl::configure({ sl::DEBUG, 512, 3 });
     const std::string dir = paths::logs_dir() + "/batches";
     const std::string name = sl::start(dir, NOW, "h\n\n");
     REQUIRE(!name.empty());
@@ -106,17 +125,17 @@ static void test_batches()
     usleep((useconds_t)(sl::FLUSH_MS + 50) * 1000);
     CHECK(sl::due());
     sl::add(NOW, 3, 'I', "three");
-    CHECK(read(path) == "h\n\n12:00:00.001 I one\n12:00:00.002 D two\n12:00:00.003 I three\n");
+    CHECK(read(path) == "h\n\n12:00:00.001 I app one\n12:00:00.002 D app two\n12:00:00.003 I app three\n");
     CHECK(!sl::due());
     // flush() writes what waits; a warning or an error goes at once.
     sl::add(NOW, 4, 'I', "four");
     sl::flush();
-    CHECK(read(path).find("I four\n") != std::string::npos);
+    CHECK(read(path).find("I app four\n") != std::string::npos);
     sl::flush();   // nothing waits: nothing written twice
-    CHECK(count(read(path), "I four\n") == 1);
+    CHECK(count(read(path), "I app four\n") == 1);
     sl::add(NOW, 5, 'I', "five");
     sl::add(NOW, 6, 'E', "six");
-    CHECK(read(path).find("I five\n12:00:00.006 E six\n") != std::string::npos);
+    CHECK(read(path).find("I app five\n12:00:00.006 E app six\n") != std::string::npos);
     // More than the buffer holds: written as it fills, nothing lost.
     const std::string line(1000, 'y');
     for (int i = 0; i < 40; i++) sl::add(NOW, 0, 'I', line);
@@ -127,7 +146,7 @@ static void test_batches()
     sl::end("clean exit");
     std::string text = read(path);
     CHECK(count(text, line) == 40 && count(text, std::string(sl::PENDING_BYTES + 10, 'z')) == 1);
-    CHECK(text.find("I last words\n=== end: clean exit ===\n") != std::string::npos);
+    CHECK(text.find("I app last words\n=== end: clean exit ===\n") != std::string::npos);
     sl::reset();
 
     // A crash: the lines still waiting, then its end line.
@@ -136,7 +155,7 @@ static void test_batches()
     sl::add(NOW, 9, 'I', "just before");
     sl::end_crash("crash_20261015_120100.txt");
     text = read(dir + "/" + crashed);
-    CHECK(text == "h\n\n12:00:00.009 I just before\n=== end: crash, see logs/crashes/crash_20261015_120100.txt ===\n");
+    CHECK(text == "h\n\n12:00:00.009 I app just before\n=== end: crash, see logs/crashes/crash_20261015_120100.txt ===\n");
     sl::reset();
 }
 
@@ -147,8 +166,8 @@ static void test_memory()
     for (size_t i = 0; i < sl::RING_LINES + 5; i++) sl::add(NOW, 0, 'I', "line " + std::to_string(i));
     std::string r = sl::recent();
     CHECK(count(r, "\n") == sl::RING_LINES);
-    CHECK(r.find("I line 4\n") == std::string::npos && r.compare(0, 22, "12:00:00.000 I line 5\n") == 0);
-    CHECK(r.compare(r.size() - std::strlen("I line 84\n"), std::string::npos, "I line 84\n") == 0);
+    CHECK(r.find("I app line 4\n") == std::string::npos && r.compare(0, 26, "12:00:00.000 I app line 5\n") == 0);
+    CHECK(r.compare(r.size() - std::strlen("I app line 84\n"), std::string::npos, "I app line 84\n") == 0);
 
     sl::reset();
     std::string longer(500, 'a');
@@ -166,26 +185,78 @@ static void test_memory()
     sl::add(NOW, 0, 'I', "three");
     char out[40];
     CHECK(sl::recent(out, sizeof(out)) == std::strlen(out));
-    CHECK(std::string(out) == "12:00:00.000 I three\n");
+    CHECK(std::string(out) == "12:00:00.000 I app three\n");
     char none[8];
     CHECK(sl::recent(none, sizeof(none)) == 0 && none[0] == '\0');
     sl::reset();
 }
 
-static void test_size_limit()
+// The file rotates at max_kb: <name>.1 … .keep, the oldest dropped, the new
+// file says where the lines before it are, and the end line goes in it.
+static void test_rotation()
 {
     sl::reset();
+    sl::configure({ sl::INFO, 256, 2 });
+    CHECK(sl::config().max_kb == 256 && sl::config().keep_files == 2);
     const std::string dir = paths::logs_dir() + "/big";
     const std::string name = sl::start(dir, NOW, "h\n\n");
     REQUIRE(!name.empty());
+    const std::string path = dir + "/" + name;
     const std::string line(1000, 'x');
-    for (int i = 0; i < 1100; i++) sl::add(NOW, 0, 'I', line);
-    std::string text = read(dir + "/" + name);
-    CHECK(text.size() <= sl::MAX_BYTES + 200);
-    CHECK(count(text, "this file stops here") == 1);
-    // The end line still goes in.
+    for (int i = 0; i < 300; i++) sl::add(NOW, 0, 'I', line);   // ~300 KB: one rotation
+    sl::flush();
+    CHECK(fs::exists(path + ".1") && !fs::exists(path + ".2"));
+    std::string text = read(path);
+    CHECK(text.size() <= 256 * 1024 && text.compare(0, 13, "(continued: t") == 0);
+    CHECK(text.find("in " + name + ".1, file 2 of this run") != std::string::npos);
+    CHECK(read(path + ".1").compare(0, 3, "h\n\n") == 0);
+    for (int i = 0; i < 700; i++) sl::add(NOW, 0, 'I', line);   // more rotations: only 2 parts stay
+    sl::flush();
+    CHECK(fs::exists(path + ".1") && fs::exists(path + ".2") && !fs::exists(path + ".3"));
+    CHECK(read(path + ".1").size() <= 256 * 1024 && read(path + ".2").size() <= 256 * 1024);
+    CHECK(text.find("file 2 of") != std::string::npos && read(path).find("file 4 of") != std::string::npos);
+    // The end line still goes in the current file, and is what the run ended with.
     sl::end("clean exit");
-    CHECK(sl::end_reason(read(dir + "/" + name)) == "clean exit");
+    CHECK(sl::end_reason(read(path)) == "clean exit");
+    // A setting out of range is clamped.
+    sl::configure({ 9, 1, 99 });
+    CHECK(sl::config().level == sl::DEBUG && sl::config().max_kb == 256 && sl::config().keep_files == 10);
+    sl::configure({});
+    sl::reset();
+}
+
+// The threshold: the file keeps what it lets through, the memory (the crash
+// files) up to Info whatever it says.
+static void test_level()
+{
+    sl::reset();
+    sl::configure({});
+    CHECK(sl::enabled(sl::ERROR) && sl::enabled(sl::WARN) && sl::enabled(sl::INFO) && !sl::enabled(sl::DEBUG));
+    const std::string dir = paths::logs_dir() + "/levels";
+    const std::string name = sl::start(dir, NOW, "h\n\n");
+    REQUIRE(!name.empty());
+    sl::add(NOW, 1, 'D', "net", "debug at info");
+    sl::add(NOW, 2, 'I', "net", "info at info");
+    sl::flush();
+    CHECK(read(dir + "/" + name) == "h\n\n12:00:00.002 I net info at info\n");
+    CHECK(sl::recent().find("debug at info") == std::string::npos);
+
+    sl::configure({ sl::DEBUG, 512, 3 });
+    CHECK(sl::enabled(sl::DEBUG));
+    sl::add(NOW, 3, 'D', "net", "debug at debug");
+    sl::flush();
+    CHECK(read(dir + "/" + name).find("12:00:00.003 D net debug at debug\n") != std::string::npos);
+
+    sl::configure({ sl::ERROR, 512, 3 });
+    CHECK(sl::enabled(sl::ERROR) && !sl::enabled(sl::WARN) && !sl::enabled(sl::INFO));
+    sl::add(NOW, 4, 'I', "net", "info at error");
+    sl::add(NOW, 5, 'E', "net", "error at error");
+    sl::flush();
+    const std::string text = read(dir + "/" + name);
+    CHECK(text.find("info at error") == std::string::npos && text.find("error at error") != std::string::npos);
+    // ... but a crash report's lines still have the Info context.
+    CHECK(sl::recent().find("info at error") != std::string::npos);
+    sl::configure({});
     sl::reset();
 }
 
@@ -195,10 +266,10 @@ static void test_unfinished()
     const std::string dir = paths::logs_dir() + "/runs";
     sl::Unfinished u;
     CHECK(!sl::unfinished(dir, "", &u));
-    write(dir + "/session_20261013_100000.txt", "h\n\n10:00:00.000 I old\n");   // never ended, reported before
-    write(dir + "/session_20261014_100000.txt", "h\n\n10:00:00.000 I a\n=== end: clean exit ===\n");
+    write(dir + "/session_20261013_100000.txt", "h\n\n10:00:00.000 I app old\n");   // never ended, reported before
+    write(dir + "/session_20261014_100000.txt", "h\n\n10:00:00.000 I app a\n=== end: clean exit ===\n");
     CHECK(!sl::unfinished(dir, "", &u));
-    write(dir + "/session_20261015_090000.txt", "h\n\n09:00:00.000 I start\n09:00:01.000 E last words\n");
+    write(dir + "/session_20261015_090000.txt", "h\n\n09:00:00.000 I app start\n09:00:01.000 E app last words\n");
     CHECK(sl::unfinished(dir, "", &u));
     CHECK(u.name == "session_20261015_090000.txt" && u.text.find("last words") != std::string::npos);
     // This run's own file does not count.
@@ -206,14 +277,14 @@ static void test_unfinished()
     CHECK(sl::unfinished(dir, name, &u) && u.name == "session_20261015_090000.txt");
     // A long one: only its end is read, from a whole line.
     std::string longer = "h\n\n";
-    for (int i = 0; i < 2000; i++) longer += "09:00:00.000 I line " + std::to_string(i) + "\n";
-    write(dir + "/session_20261015_090000.txt", longer + "09:00:01.000 E last words\n");
+    for (int i = 0; i < 2000; i++) longer += "09:00:00.000 I app line " + std::to_string(i) + "\n";
+    write(dir + "/session_20261015_090000.txt", longer + "09:00:01.000 E app last words\n");
     CHECK(sl::unfinished(dir, name, &u));
     CHECK(u.text.size() <= sl::TAIL_BYTES && u.text.compare(0, 13, "09:00:00.000 ") == 0);
-    CHECK(sl::last_lines(u.text, 2) == "09:00:00.000 I line 1999\n09:00:01.000 E last words\n");
+    CHECK(sl::last_lines(u.text, 2) == "09:00:00.000 I app line 1999\n09:00:01.000 E app last words\n");
     write(dir + "/session_20261015_090000.txt", longer + "=== end: clean exit ===\n");
     CHECK(!sl::unfinished(dir, name, &u));
-    write(dir + "/session_20261015_090000.txt", "h\n\n09:00:00.000 I start\n09:00:01.000 E last words\n");
+    write(dir + "/session_20261015_090000.txt", "h\n\n09:00:00.000 I app start\n09:00:01.000 E app last words\n");
     // Ended by a crash: not unfinished.
     write(dir + "/session_20261015_090000.txt", "h\n\n=== end: crash, see logs/crashes/crash_20261015_090001.txt ===\n");
     CHECK(!sl::unfinished(dir, name, &u));
@@ -248,8 +319,8 @@ static void test_crash_files()
     CHECK(text.find("system  : firmware 22.5.0, Atmosphère 1.11.1, sysMMC, over a game\n") != std::string::npos);
     CHECK(text.find("session : logs/sessions/" + session + ", 0 s after the start\n") != std::string::npos);
     CHECK(text.find("\nbacktrace:\n  #0 kittest+0x10\n") != std::string::npos);
-    CHECK(text.find("last lines logged (oldest first):\n12:00:00.010 I opening the activity tab\n"
-                    "12:00:00.020 E something went wrong\n") != std::string::npos);
+    CHECK(text.find("last lines logged (oldest first):\n12:00:00.010 I app opening the activity tab\n"
+                    "12:00:00.020 E app something went wrong\n") != std::string::npos);
     // The first line keeps the date log_files reads.
     std::string st;
     CHECK(log_files::parse(name, log_files::CRASH, &st) && st == "20261015_120000");
@@ -294,10 +365,11 @@ int main()
     test_session();
     test_batches();
     test_memory();
-    test_size_limit();
+    test_rotation();
+    test_level();
     test_unfinished();
     test_crash_files();
 
     tmp.remove();
-    return CHECK_DONE("session log file, memory, size limit, unfinished run and crash file assertions passed");
+    return CHECK_DONE("session log file, memory, rotation, level, unfinished run and crash file assertions passed");
 }

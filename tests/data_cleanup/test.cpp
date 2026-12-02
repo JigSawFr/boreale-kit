@@ -149,11 +149,14 @@ static void test_logs_keep_session()
     dir("logs/sessions");
     write("logs/sessions/session_20261009_141000.txt", 50);
     write("logs/sessions/session_20261010_090000.txt", 60);
+    write("logs/sessions/session_20261010_090000.txt.1", 40);   // its rotated part (util/session_log)
+    write("logs/sessions/session_20261009_141000.txt.1", 30);
     const dc::Plan all = dc::logs(g_root);
     const dc::Plan p = dc::logs(g_root, "session_20261010_090000.txt");
-    CHECK(p.files.size() + 1 == all.files.size() && p.bytes + 60 == all.bytes);
+    CHECK(p.files.size() + 2 == all.files.size() && p.bytes + 100 == all.bytes);
     CHECK(dc::remove(p).failed == 0);
-    CHECK(there("logs/sessions/session_20261010_090000.txt") && !there("logs/sessions/session_20261009_141000.txt"));
+    CHECK(there("logs/sessions/session_20261010_090000.txt") && there("logs/sessions/session_20261010_090000.txt.1"));
+    CHECK(!there("logs/sessions/session_20261009_141000.txt") && !there("logs/sessions/session_20261009_141000.txt.1"));
 }
 
 static void test_missing_folders()

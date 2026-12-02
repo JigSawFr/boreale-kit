@@ -11,6 +11,8 @@
 #include <mutex>
 #include <unistd.h>
 
+#include <bl_log.h>
+
 #include <aurore/cadran/util/utf8.hpp>
 
 #include "util/date.hpp"
@@ -33,8 +35,11 @@ std::mutex  g_mutex;
 // card refuses to read or delete a file open for writing (a report sent
 // online with it, Developer › Delete the log files).
 char        g_path[640];
-size_t      g_bytes = 0;          // written to it, or waiting in g_pending
-bool        g_full = false;       // past MAX_BYTES: nothing more is written
+size_t      g_bytes = 0;          // written to the current file, or waiting in g_pending
+unsigned    g_rotations = 0;      // how many times this run's file was rotated
+std::atomic<int>      g_level{ INFO };
+std::atomic<unsigned> g_max_kb{ BL_LOG_KB_DEFAULT };
+std::atomic<unsigned> g_keep{ BL_LOG_KEEP_DEFAULT };
 std::atomic<bool> g_ended{ false };
 std::string g_name;
 std::chrono::steady_clock::time_point g_started;
@@ -73,18 +78,28 @@ void write_pending()
     g_pending_len.store(0, std::memory_order_release);
 }
 
+// The file is full: it becomes <name>.1, the older ones shift up, and the
+// run goes on in a new one that says where the lines before it are. What
+// waits is written first, under g_mutex.
+void rotate()
+{
+    write_pending();
+    bl_log_rotate(g_path, g_keep.load(std::memory_order_relaxed));
+    g_rotations++;
+    char note[96];
+    const int n = std::snprintf(note, sizeof(note), "(continued: the lines before are in %s.1, file %u of this run)\n",
+                                g_name.c_str(), g_rotations + 1);
+    g_bytes = 0;
+    if (n > 0 && append(g_path, note, std::min((size_t)n, sizeof(note) - 1))) g_bytes = (size_t)n;
+}
+
 // Into the file, under g_mutex: with the lines that wait, written together
-// (write_pending()).
+// (write_pending()). The file rotates before it passes max_kb.
 void to_file(const std::string& text)
 {
-    if (!g_path[0] || g_full || g_ended) return;
-    if (g_bytes + text.size() > MAX_BYTES) {
-        write_pending();
-        const char note[] = "(this file stops here: over 1 MiB; the next lines were not written)\n";
-        append(g_path, note, sizeof(note) - 1);
-        g_full = true;
-        return;
-    }
+    if (!g_path[0] || g_ended) return;
+    const size_t max_bytes = (size_t)bl_log_clamp_kb(g_max_kb.load(std::memory_order_relaxed)) * 1024;
+    if (g_bytes > 0 && g_bytes + text.size() > max_bytes) rotate();
     g_bytes += text.size();
     size_t n = g_pending_len.load(std::memory_order_relaxed);
     if (n + text.size() > PENDING_BYTES) {
@@ -132,12 +147,51 @@ bool write_all(int fd, const char* data, size_t size)
     return true;
 }
 
-std::string format(std::time_t t, int ms, char level, const std::string& text)
+namespace
 {
+char level_letter(char level)
+{
+    return level == 'E' || level == 'W' || level == 'I' || level == 'D' ? level : level == 'V' ? 'D' : 'I';
+}
+
+int level_of(char level)
+{
+    switch (level_letter(level)) {
+    case 'E': return ERROR;
+    case 'W': return WARN;
+    case 'D': return DEBUG;
+    default: return INFO;
+    }
+}
+
+bool module_char(char c)
+{
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.';
+}
+}   // namespace
+
+std::string module_of(const std::string& text, std::string* rest)
+{
+    size_t n = 0;
+    while (n < text.size() && module_char(text[n])) n++;
+    if (n > 0 && n < (size_t)BL_LOG_MODULE_MAX && text.compare(n, 2, ": ") == 0 && text[0] != '-' && text[0] != '.') {
+        if (rest) *rest = text.substr(n + 2);
+        return text.substr(0, n);
+    }
+    if (rest) *rest = text;
+    return "app";
+}
+
+std::string format(std::time_t t, int ms, char level, const std::string& module, const std::string& text)
+{
+    std::string word;
+    for (const char c : module)
+        if (c != ' ' && c != '\n' && c != '\r' && word.size() < (size_t)BL_LOG_MODULE_MAX - 1) word += c;
+    if (word.empty()) word = "app";
     char head[24];
     std::snprintf(head, sizeof(head), "%s.%03d %c ", date::local_time(t, "%H:%M:%S").c_str(), ms < 0 || ms > 999 ? 0 : ms,
-                  level);
-    std::string out = head;
+                  level_letter(level));
+    std::string out = head + word + " ";
     for (size_t i = 0; i < text.size(); i++) {
         if (text[i] == '\r') continue;
         out += text[i];
@@ -145,6 +199,31 @@ std::string format(std::time_t t, int ms, char level, const std::string& text)
     }
     while (!out.empty() && out.back() == '\n') out.pop_back();
     return out + "\n";
+}
+
+std::string format(std::time_t t, int ms, char level, const std::string& text)
+{
+    std::string rest;
+    const std::string module = module_of(text, &rest);
+    return format(t, ms, level, module, rest);
+}
+
+void configure(const Config& cfg)
+{
+    g_level.store(std::clamp(cfg.level, (int)ERROR, (int)DEBUG), std::memory_order_relaxed);
+    g_max_kb.store(bl_log_clamp_kb(cfg.max_kb), std::memory_order_relaxed);
+    g_keep.store(bl_log_clamp_keep(cfg.keep_files), std::memory_order_relaxed);
+}
+
+Config config()
+{
+    return { g_level.load(std::memory_order_relaxed), g_max_kb.load(std::memory_order_relaxed),
+             g_keep.load(std::memory_order_relaxed) };
+}
+
+bool enabled(int level) noexcept
+{
+    return BL_LOG_ON(g_level.load(std::memory_order_relaxed), level);
 }
 
 std::string start(const std::string& dir, std::time_t now, const std::string& header)
@@ -181,14 +260,26 @@ std::string start(const std::string& dir, std::time_t now, const std::string& he
     return g_name;
 }
 
-void add(std::time_t t, int ms, char level, const std::string& text)
+void add(std::time_t t, int ms, char level, const std::string& module, const std::string& text)
 {
-    const std::string line = format(t, ms, level, text);
+    const int lv = level_of(level);
+    // The file keeps what the threshold says; the memory, up to Info.
+    const bool to_disk = enabled(lv);
+    if (!to_disk && lv > INFO) return;
+    const std::string line = format(t, ms, level, module, text);
     std::lock_guard<std::mutex> lock(g_mutex);
     to_ring(line);
+    if (!to_disk) return;
     to_file(line);
     // A warning or an error may come just before a crash: on the card now.
-    if (g_path[0] && !g_ended && (level == 'E' || level == 'W' || due_now())) write_pending();
+    if (g_path[0] && !g_ended && (lv <= WARN || due_now())) write_pending();
+}
+
+void add(std::time_t t, int ms, char level, const std::string& text)
+{
+    std::string rest;
+    const std::string module = module_of(text, &rest);
+    add(t, ms, level, module, rest);
 }
 
 bool due()
@@ -338,7 +429,7 @@ void reset()
     std::lock_guard<std::mutex> lock(g_mutex);
     g_path[0] = '\0';
     g_bytes = 0;
-    g_full = false;
+    g_rotations = 0;
     g_ended = false;
     g_name.clear();
     g_has_start = false;

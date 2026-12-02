@@ -131,6 +131,16 @@ std::string save(const std::string& dir, const char* prefix, const std::string& 
     return "";
 }
 
+// The older parts of a session file the journal rotated ("<name>.1", ".2"…,
+// util/session_log): they go with it and count in its size.
+static std::vector<std::string> parts(const std::string& dir, const std::string& name, const char* prefix)
+{
+    std::vector<std::string> out;
+    if (std::strcmp(prefix, SESSION) != 0) return out;
+    for (unsigned i = 1; i <= MAX_PARTS; i++) out.push_back(dir + "/" + name + "." + std::to_string(i));
+    return out;
+}
+
 size_t prune(const std::string& dir, const char* prefix, const Limits& limits, std::time_t now)
 {
     if (limits.count <= 0 && limits.days <= 0 && limits.mb <= 0) return 0;
@@ -141,12 +151,17 @@ size_t prune(const std::string& dir, const char* prefix, const Limits& limits, s
         parse(n, prefix, &f.stamp);
         struct stat st;
         if (stat((dir + "/" + n).c_str(), &st) == 0) f.bytes = (uint64_t)st.st_size;
+        for (const std::string& part : parts(dir, n, prefix))
+            if (stat(part.c_str(), &st) == 0) f.bytes += (uint64_t)st.st_size;
         files.push_back(f);
     }
     const std::string cutoff = stamp(now - (std::time_t)limits.days * 86400);
     size_t removed = 0;
     for (const std::string& n : to_prune(files, limits, cutoff))
-        if (std::remove((dir + "/" + n).c_str()) == 0) removed++;
+        if (std::remove((dir + "/" + n).c_str()) == 0) {
+            removed++;
+            for (const std::string& part : parts(dir, n, prefix)) std::remove(part.c_str());
+        }
     return removed;
 }
 

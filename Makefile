@@ -40,8 +40,8 @@ dev_builds_LIBS := -lz
 dev_builds_net_SRC := source/util/paths.cpp source/util/sha256.cpp source/util/date.cpp source/util/update.cpp library/aurore/library/lib/cadran/util/safe_text.cpp source/util/dev_builds.cpp source/util/zip_read.cpp source/util/github_auth.cpp source/util/secret_box.cpp source/util/aes.cpp source/sim/sim_device_key.cpp source/util/http_logic.cpp source/util/zip_write.cpp source/sim/sim_net.cpp source/sim/sim_env.cpp source/util/dev_builds_net.cpp tests/dev_builds_net/test.cpp
 dev_builds_net_LIBS := -lz
 session_log_SRC := source/util/paths.cpp source/util/log_files.cpp source/util/session_log.cpp source/util/crash_report.cpp tests/session_log/test.cpp
-session_log_CFLAGS := -std=c11 -Isource/util
-session_log_CSRC := source/util/crash_dump.c
+session_log_CFLAGS := -std=gnu11 -Isource/util -Ilibrary/boreale-link/source
+session_log_CSRC := source/util/crash_dump.c library/boreale-link/source/bl_log.c
 diagnostics_logic_SRC := source/util/paths.cpp source/util/patches.cpp source/util/diagnostics_logic.cpp tests/diagnostics_logic/test.cpp
 update_SRC := source/util/date.cpp source/util/update.cpp tests/update/test.cpp
 frame_stats_SRC := source/util/paths.cpp source/util/frame_stats.cpp tests/frame_stats/test.cpp
@@ -80,6 +80,9 @@ changelog_SRC := source/util/date.cpp source/util/changelog.cpp source/util/upda
 perf_SRC := source/util/perf.cpp tests/perf/test.cpp
 perf_LIBS := -pthread
 crypto_SRC := source/util/crypto_backend.cpp source/util/crypto_bench.cpp source/util/crypto_hw.cpp source/util/aes.cpp source/util/sha256.cpp tests/crypto/test.cpp
+log_config_SRC := source/util/session_log.cpp source/util/paths.cpp source/util/log_files.cpp source/util/crash_report.cpp source/util/log_config.cpp tests/log_config/test.cpp
+log_config_CFLAGS := -std=gnu11 -Isource/util -Ilibrary/boreale-link/source
+log_config_CSRC := source/util/crash_dump.c library/boreale-link/source/bl_log.c
 log_files_SRC := source/util/paths.cpp source/util/log_files.cpp tests/log_files/test.cpp
 log_upload_SRC := source/util/paths.cpp source/util/log_files.cpp source/util/log_upload.cpp tests/log_upload/test.cpp
 calendar_FLAGS := -std=gnu11 -Isource/core

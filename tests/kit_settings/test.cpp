@@ -12,6 +12,10 @@ int main()
     CHECK(fresh.look.text_size == "auto" && fresh.look.density == "auto" && fresh.look.rail == "auto");
     CHECK(fresh.look.language == "system" && fresh.look.theme == "dark" && fresh.look.glow);
 
+    // Preferences › Logs: a fresh install logs at Info, 512 KB a file, 3 older parts.
+    CHECK(fresh.log_level == "info" && fresh.log_max_kb == 512 && fresh.log_keep_files == 3);
+    CHECK(fresh.logs_keep == 20 && fresh.logs_keep_days == 0 && fresh.logs_keep_mb == 0);
+
     kit_settings::Settings saved;
     saved.look.effects = "auto";   // what an existing config.json holds
     CHECK(saved.look.effects == "auto");

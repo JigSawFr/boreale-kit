@@ -48,12 +48,19 @@ struct Settings
     std::string update_latest;
     std::string update_snooze_version;
     std::string update_snooze_until;
-    // The saved reports and the crash files kept, each folder on its own
-    // (util/log_files.hpp; 0: no limit): the newest logs_keep, those of the
-    // last logs_keep_days days, the newest that fit in logs_keep_mb MB.
+    // Preferences › Logs. What is kept, each folder of logs/ on its own
+    // (util/log_files.hpp; 0: no limit): the newest logs_keep files, those of
+    // the last logs_keep_days days, the newest that fit in logs_keep_mb MB.
     int         logs_keep       = 20;
     int         logs_keep_days  = 0;
     int         logs_keep_mb    = 0;
+    // The journal's level ("error", "info" or "debug": debug only while
+    // developer mode is on, else "info"; util/log_config) and its rotation: a
+    // session file is cut at log_max_kb (256-2048) and log_keep_files older
+    // parts (1-10) stay (util/session_log, action/log_settings_flow).
+    std::string log_level       = "info";
+    int         log_max_kb      = 512;
+    int         log_keep_files  = 3;
     std::string dev_builds_order = "newest";   // Install another build's pull requests: "newest" or "number"
     // The monthly "Support the app" reminder (off stays off, updates
     // included) and "What's new" once after each update (util/support.hpp).

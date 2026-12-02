@@ -78,7 +78,7 @@ Plan logs(const std::string& data_dir, const std::string& session)
     const std::string current = session.empty() ? std::string() : "sessions/" + session;
     collect(data_dir + "/logs", plan, [&current](const std::string& rel) {
         return rel.starts_with("uploads/") || std::ranges::contains(kept_logs(), rel) ||
-               (!current.empty() && rel == current);
+               (!current.empty() && (rel == current || rel.starts_with(current + ".")));
     });
     return sorted(plan);
 }
