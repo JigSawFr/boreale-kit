@@ -6,6 +6,7 @@
 #pragma once
 
 #include <aurore.hpp>
+#include <cstdint>
 #include <functional>
 #include <string>
 #include <vector>
@@ -55,6 +56,12 @@ struct Hooks
     // Unset: none.
     using ReportFiles = std::vector<log_upload::Part>;
     std::function<std::function<ReportFiles()>()> report_files;
+
+    // The app's icon folder (the cache it keeps, BlCache), for the "caches"
+    // section of the diagnostic report in developer mode: the number of files
+    // and their bytes, false when it cannot say. Called on the UI thread, once
+    // per report. Unset: the section says the app gives none.
+    std::function<bool(uint64_t* files, uint64_t* bytes)> icon_cache_stats;
 
     // News for the app's notifications, when it has some: `id` names the
     // entry (set again: replaced), `action` is its button (`button` its
