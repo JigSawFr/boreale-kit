@@ -65,4 +65,17 @@ std::string patch_line(const patches::Report& pr)
         files.empty() ? std::string("none") : files);
 }
 
+std::string caches_section(const Caches& c)
+{
+    if (c.textures < 0 && c.atlas_resets < 0 && c.icon_files < 0) return "";
+    std::string out = "=== caches ===\n";
+    out += c.textures < 0 ? std::string("textures    : not counted\n")
+                          : std::format("textures    : {} kept, {}\n", c.textures, bytes(c.texture_bytes));
+    out += c.atlas_resets < 0 ? std::string("glyph atlas : unknown\n")
+                              : std::format("glyph atlas : {} reset(s)\n", c.atlas_resets);
+    out += c.icon_files < 0 ? std::string("icon folder : not given by the app\n")
+                            : std::format("icon folder : {} file(s), {}\n", c.icon_files, bytes(c.icon_bytes));
+    return out + "\n";
+}
+
 }   // namespace diagnostic

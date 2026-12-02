@@ -75,8 +75,22 @@ static void test_patch_line()
     CHECK(patch_line(r).find("(issue: not at boot; sys-patch installed=1 boot2=0") != std::string::npos);
 }
 
+static void test_caches_section()
+{
+    CHECK(caches_section(Caches{}).empty());   // nothing counted: no section
+    Caches c;
+    c.textures = 42; c.texture_bytes = 5ULL << 20; c.atlas_resets = 3; c.icon_files = 120; c.icon_bytes = 2048;
+    CHECK(caches_section(c) == "=== caches ===\ntextures    : 42 kept, 5.0 MiB\nglyph atlas : 3 reset(s)\n"
+                               "icon folder : 120 file(s), 2 KiB\n\n");
+    Caches partial;   // the app gives no icon folder, the build no atlas counter
+    partial.textures = 0;
+    CHECK(caches_section(partial) == "=== caches ===\ntextures    : 0 kept, 0 KiB\nglyph atlas : unknown\n"
+                                      "icon folder : not given by the app\n\n");
+}
+
 int main()
 {
+    test_caches_section();
     test_bytes();
     test_names();
     test_crash_section();

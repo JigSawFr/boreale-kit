@@ -1,6 +1,8 @@
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #include "action/frame_stats_flow.hpp"
 
+#include "action/caches_flow.hpp"
+
 #include <atomic>
 #include <format>
 #include <aurore.hpp>
@@ -159,6 +161,7 @@ void start()
 
 void apply()
 {
+    caches_flow::apply();   // the caches counted for the report, in developer mode
     perf::set_enabled(app::dev_mode());   // the timings of the diagnostic report: developer mode only
     if (app::dev_mode()) perf::start_watch(on_freeze);   // from the UI thread: it is the one watched
     else perf::stop_watch();

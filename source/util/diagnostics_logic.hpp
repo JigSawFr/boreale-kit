@@ -30,6 +30,23 @@ std::string first_line(const std::string& text);
 // An empty `text` says the file could not be read. Ends with a blank line.
 std::string crash_section(const std::string& name, const std::string& text, size_t max_bytes = 16384);
 
+// What the developer mode counts of the caches: the textures kept (count and
+// bytes, `textures` -1 when not counted), how many times the glyph atlas was
+// filled and started over (-1 when the build cannot say) and the app's icon
+// folder (`icon_files` -1 when the app gives none).
+struct Caches
+{
+    int64_t  textures      = -1;
+    uint64_t texture_bytes = 0;
+    int64_t  atlas_resets  = -1;
+    int64_t  icon_files    = -1;
+    uint64_t icon_bytes    = 0;
+};
+
+// The "caches" section of the report, ending with a blank line; "" when
+// nothing is counted (outside developer mode).
+std::string caches_section(const Caches& c);
+
 // The game patches' line of the report: sys-patch's state and why, its log,
 // each module, what it left unpatched and the sigpatch files found (no
 // personal data).
