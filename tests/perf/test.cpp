@@ -8,6 +8,7 @@
 
 static void test_report()
 {
+    perf::set_enabled(true);
     perf::reset();
     CHECK(perf::report() == "=== timings (ms) ===\n(none yet)\n");
     perf::record("history list", 180.0);
@@ -52,10 +53,24 @@ static void test_bounded()
     CHECK(r.find("  w31 ") != std::string::npos && r.find("  w32 ") == std::string::npos);
 }
 
+static void test_off()
+{
+    perf::reset();
+    perf::set_enabled(false);
+    CHECK(!perf::enabled());
+    perf::record("off", 5.0);
+    {
+        perf::Timed t("off scope");
+    }
+    CHECK(perf::report() == "=== timings (ms) ===\n(off: developer mode only)\n");
+    perf::set_enabled(true);
+}
+
 int main()
 {
     test_report();
     test_timed();
     test_bounded();
+    test_off();
     return CHECK_DONE("timings: averages, longest, last, scopes and the bound passed");
 }
