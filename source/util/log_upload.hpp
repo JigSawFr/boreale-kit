@@ -65,6 +65,12 @@ std::vector<Part> crash_files(size_t limit = 3);
 constexpr size_t SESSION_BYTES = 64 * 1024;
 std::vector<Part> session_files(size_t limit = 2);
 
+// logs/frame_stats.txt (util/frame_stats.hpp: the frames of the developer
+// tools, with the stall and FROZEN lines), when there is one: its header and
+// its last FRAME_STATS_BYTES. Empty without the file.
+constexpr size_t FRAME_STATS_BYTES = 64 * 1024;
+std::vector<Part> frame_stats_file();
+
 // `text` when it fits in `max_bytes`, else its header (up to the first blank
 // line, when short), a line saying lines were left out, and as many of its
 // last whole lines as fit.

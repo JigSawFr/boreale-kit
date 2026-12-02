@@ -84,6 +84,14 @@ std::string head_and_tail(const std::string& text, size_t max_bytes)
     return text.substr(0, head) + gap_note + text.substr(from);
 }
 
+std::vector<Part> frame_stats_file()
+{
+    std::string content;
+    const std::string path = paths::logs_dir() + "/frame_stats.txt";
+    if (!paths::read_ends(path, FRAME_STATS_BYTES / 4, FRAME_STATS_BYTES + 1, content) || content.empty()) return {};
+    return { { "logs/frame_stats.txt", head_and_tail(content, FRAME_STATS_BYTES) } };
+}
+
 std::vector<Part> session_files(size_t limit)
 {
     std::vector<Part> out;

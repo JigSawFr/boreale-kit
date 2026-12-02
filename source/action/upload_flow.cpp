@@ -181,6 +181,7 @@ void with_debug_files(const std::string& report)
         for (auto& f : log_upload::crash_files()) parts.push_back(std::move(f));
         for (auto& f : log_upload::atmosphere_crashes(std::time(nullptr))) parts.push_back(std::move(f));
         for (auto& f : log_upload::session_files()) parts.push_back(std::move(f));
+        for (auto& f : log_upload::frame_stats_file()) parts.push_back(std::move(f));
         for (auto& f : log_upload::debug_files()) parts.push_back(std::move(f));
         if (more) for (auto& f : more()) parts.push_back(std::move(f));
         if (ui::quitting()) return;
