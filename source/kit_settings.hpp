@@ -54,8 +54,9 @@ struct Settings
     int         logs_keep       = 20;
     int         logs_keep_days  = 0;
     int         logs_keep_mb    = 0;
-    // The journal's level ("error", "info" or "debug": debug only while
-    // developer mode is on, else "info"; util/log_config) and its rotation: a
+    // The journal's level ("error", "warn", "info", "debug" or "verbose":
+    // debug and verbose only while developer mode is on, else "info";
+    // util/log_config) and its rotation: a
     // session file is cut at log_max_kb (256-2048) and log_keep_files older
     // parts (1-10) stay (util/session_log, action/log_settings_flow).
     std::string log_level       = "info";

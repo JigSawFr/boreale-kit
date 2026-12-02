@@ -19,10 +19,12 @@ void apply()
     cfg.log_max_kb = (int)log.max_kb;
     cfg.log_keep_files = (int)log.keep_files;
     session_log::configure(log);
-    // Aurore refuses a debug line before formatting it: at Info and below the
-    // debug calls cost a comparison.
-    aurore::Logger::setLogLevel(log_config::logger_level(log) == session_log::DEBUG ? aurore::LogLevel::LOG_DEBUG
-                                                                                    : aurore::LogLevel::LOG_INFO);
+    // Aurore refuses a debug or verbose line before formatting it: under the
+    // threshold those calls cost a comparison.
+    const int wanted = log_config::logger_level(log);
+    aurore::Logger::setLogLevel(wanted == session_log::VERBOSE ? aurore::LogLevel::LOG_VERBOSE
+                                : wanted == session_log::DEBUG ? aurore::LogLevel::LOG_DEBUG
+                                                               : aurore::LogLevel::LOG_INFO);
 }
 
 std::vector<std::string> levels()
