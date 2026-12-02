@@ -329,6 +329,7 @@
         "note": "O registo da app e o do agente da ligação remota seguem estas definições. Depuração e Detalhado, oferecidos no modo programador, registam muito mais e enchem os ficheiros mais depressa. Um ficheiro é cortado no tamanho escolhido e os anteriores são guardados até ao número escolhido.",
         "open": "Abrir o registo da app",
         "recorded": "Nível registado",
+        "refresh": "Ler de novo",
         "size_kb": "{2} KB",
         "size_mb": "{2} MB",
         "source": "Origem",

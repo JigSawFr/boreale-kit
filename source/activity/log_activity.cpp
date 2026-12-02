@@ -185,6 +185,20 @@ void LogActivity::onContentAvailable()
     });
     bottom_cell->registerClickAction([this](aurore::View*) { this->to_bottom(); return true; });
     export_cell->registerClickAction([this](aurore::View*) { this->export_shown(); return true; });
+    // The controller's shortcuts, in the hints: Y the level, X the module, R
+    // reads the lines again.
+    this->getContentView()->registerAction(kit_text::str("log/level"), aurore::BUTTON_Y, [this](aurore::View*) {
+        this->choose_level();
+        return true;
+    });
+    this->getContentView()->registerAction(kit_text::str("log/module"), aurore::BUTTON_X, [this](aurore::View*) {
+        this->choose_module();
+        return true;
+    });
+    this->getContentView()->registerAction(kit_text::str("log/refresh"), aurore::BUTTON_RB, [this](aurore::View*) {
+        this->reload();
+        return true;
+    });
     this->reload();
 }
 

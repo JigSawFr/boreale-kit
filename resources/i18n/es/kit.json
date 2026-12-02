@@ -329,6 +329,7 @@
         "note": "El registro de la app y el del agente del enlace remoto siguen estos ajustes. Depuración y Detallado, ofrecidos en modo desarrollador, registran mucho más y llenan los archivos más rápido. Un archivo se corta al tamaño elegido y los anteriores se conservan hasta el número elegido.",
         "open": "Abrir el registro de la app",
         "recorded": "Nivel registrado",
+        "refresh": "Volver a leer",
         "size_kb": "{2} KB",
         "size_mb": "{2} MB",
         "source": "Fuente",

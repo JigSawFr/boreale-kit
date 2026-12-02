@@ -329,6 +329,7 @@
         "note": "Het logboek van de app en dat van de agent van de externe verbinding volgen deze instellingen. Debug en Uitgebreid, beschikbaar in ontwikkelaarsmodus, leggen veel meer vast en vullen de bestanden sneller. Een bestand wordt op de gekozen grootte afgekapt en de oudere blijven bewaard tot het gekozen aantal.",
         "open": "Logboek van de app openen",
         "recorded": "Opgenomen niveau",
+        "refresh": "Opnieuw lezen",
         "size_kb": "{2} KB",
         "size_mb": "{2} MB",
         "source": "Bron",

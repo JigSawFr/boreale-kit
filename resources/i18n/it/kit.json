@@ -329,6 +329,7 @@
         "note": "Il registro dell'app e quello dell'agente del collegamento remoto seguono queste impostazioni. Debug e Dettagliato, offerti in modalità sviluppatore, registrano molto di più e riempiono i file più in fretta. Un file viene tagliato alla dimensione scelta e quelli più vecchi sono conservati fino al numero scelto.",
         "open": "Apri il registro dell'app",
         "recorded": "Livello registrato",
+        "refresh": "Rileggi",
         "size_kb": "{2} KB",
         "size_mb": "{2} MB",
         "source": "Fonte",

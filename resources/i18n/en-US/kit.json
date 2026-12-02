@@ -329,6 +329,7 @@
         "note": "The app's journal and the remote link agent's follow these settings. Debug and Verbose, offered in developer mode, record much more and fill the files faster. A file is cut at the size set and the older ones are kept, up to the number set.",
         "open": "Open the app's journal",
         "recorded": "Level recorded",
+        "refresh": "Read again",
         "size_kb": "{2} KB",
         "size_mb": "{2} MB",
         "source": "Source",
