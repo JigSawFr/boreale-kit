@@ -307,6 +307,7 @@
         "export": "Exporter ce qui est affiché",
         "export_failed": "Impossible d'écrire le fichier.",
         "exported": "Enregistré dans {2}",
+        "following": "Suivi en cours",
         "keep_files": "Anciens fichiers gardés",
         "level": "Niveau affiché",
         "level_notes": {
@@ -334,10 +335,13 @@
         "off": "Désactivée",
         "on": "Activée",
         "open": "Ouvrir le journal de l'app",
+        "pause": "Mettre le direct en pause",
+        "paused": "En pause · {2} nouvelles",
         "recorded": "Niveau enregistré",
         "refresh": "Relire",
         "search": "Recherche",
         "search_none": "Aucune",
+        "session_start": "App démarrée",
         "share": "Partager en gist GitHub",
         "share_what": "lignes du journal",
         "size_kb": "{2} Ko",
@@ -345,7 +349,8 @@
         "source": "Source",
         "sources": {
             "0": "Agent",
-            "1": "App"
+            "1": "App",
+            "2": "App + agent"
         },
         "title": "Journal"
     },

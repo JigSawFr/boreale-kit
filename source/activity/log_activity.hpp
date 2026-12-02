@@ -29,6 +29,7 @@ class LogActivity : public aurore::Activity
     {
         Agent,   // the remote link's agent
         App,     // this run of the app
+        Both,    // the two on one timeline, each line badged with its source
     };
     explicit LogActivity(Source first = Source::Agent);
 
@@ -43,6 +44,8 @@ class LogActivity : public aurore::Activity
     void next_error();
     void share_shown();
     void toggle_live();
+    void toggle_pause();
+    std::vector<log_logic::Line> read_source();
     void schedule_tick();
     void tick();
     void choose_source();
@@ -62,6 +65,9 @@ class LogActivity : public aurore::Activity
     std::string search;   // "" for every line
     int         error_at = -1;   // the row last jumped to
     bool live;   // live reading
+    bool paused = false;   // live reading held: new lines wait in `held`
+    std::vector<log_logic::Line> held;
+    int  pending = 0;      // lines that came while paused
     std::vector<log_logic::Line> all;     // oldest first
     std::vector<log_logic::Line> shown;   // what the list holds, oldest first
     std::vector<std::string>     modules;
@@ -72,6 +78,7 @@ class LogActivity : public aurore::Activity
     AURORE_BIND(aurore::DetailCell,  recorded_cell, "lg_recorded");
     AURORE_BIND(aurore::DetailCell,  search_cell, "lg_search");
     AURORE_BIND(aurore::DetailCell,  live_cell,   "lg_live");
+    AURORE_BIND(aurore::DetailCell,  pause_cell,  "lg_pause");
     AURORE_BIND(aurore::DetailCell,  error_cell,  "lg_error");
     AURORE_BIND(aurore::DetailCell,  share_cell,  "lg_share");
     AURORE_BIND(aurore::DetailCell,  bottom_cell, "lg_bottom");

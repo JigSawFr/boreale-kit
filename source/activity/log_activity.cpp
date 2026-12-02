@@ -75,6 +75,7 @@ class LogCell : public aurore::RecyclerCell
         this->setHeight(ROW_HEIGHT);   // not the list items' default
         this->growWithText();
         this->when   = piece(138, false);
+        this->origin = piece(22, false);
         this->letter = piece(26, false);
         this->module = piece(110, false);
         this->text   = piece(0, true);
@@ -82,11 +83,15 @@ class LogCell : public aurore::RecyclerCell
 
     void set(const log_logic::Line& l)
     {
-        const char* color = level_color(l.level, l.alert);
+        const bool marker = log_logic::is_marker(l);
+        const char* color = marker ? "cadran/violet" : level_color(l.level, l.alert);
+        ui::set_visible(this->origin, l.origin != 0);
+        this->origin->setText(l.origin ? std::string(1, l.origin) : std::string(" "));
+        this->origin->setThemeColor("textColor", l.origin == 'A' ? "cadran/blue" : "cadran/teal");
         this->when->setText(l.time.empty() ? " " : l.time);
         this->when->setThemeColor("textColor", "cadran/text3");
-        this->letter->setText(std::string(1, log_logic::level_char(l.level)));
-        this->letter->setThemeColor("textColor", letter_color(l.level, l.alert));
+        this->letter->setText(std::string(1, marker ? '*' : log_logic::level_char(l.level)));
+        this->letter->setThemeColor("textColor", marker ? "cadran/violet" : letter_color(l.level, l.alert));
         this->module->setText(l.module.empty() ? " " : l.module);
         this->module->setThemeColor("textColor", "cadran/text2");
         this->text->setText(l.text.empty() ? " " : l.text);
@@ -114,6 +119,7 @@ class LogCell : public aurore::RecyclerCell
     }
 
     aurore::Label* when;
+    aurore::Label* origin;
     aurore::Label* letter;
     aurore::Label* module;
     aurore::Label* text;
@@ -121,7 +127,7 @@ class LogCell : public aurore::RecyclerCell
 
 std::string source_label(LogActivity::Source s)
 {
-    return kit_text::str(std::string("log/sources/") + (s == LogActivity::Source::Agent ? "0" : "1"));
+    return kit_text::str(std::string("log/sources/") + (s == LogActivity::Source::Agent ? "0" : s == LogActivity::Source::App ? "1" : "2"));
 }
 
 // The lines of this run's session file (or what memory holds when the card
@@ -133,7 +139,16 @@ std::vector<log_logic::Line> read_app()
     std::string text;
     if (!name.empty()) text = log_tail::read(paths::sessions_dir() + "/" + name, MAX_LINES);
     if (text.empty()) text = session_log::recent();
-    return log_logic::parse_text(text);
+    std::vector<log_logic::Line> lines = log_logic::parse_text(text);
+    // The run's start, as a marker on top of what this run wrote.
+    if (!lines.empty() && !log_logic::is_marker(lines.front())) {
+        log_logic::Line start;
+        start.time = lines.front().time;
+        start.module = "session";
+        start.text = kit_text::str("log/session_start");
+        lines.insert(lines.begin(), std::move(start));
+    }
+    return lines;
 }
 
 // The agent's file (its history) and what it answers now over IPC (the file
@@ -177,6 +192,15 @@ class LogActivity::Lines : public aurore::RecyclerDataSource
     LogActivity* owner;
 };
 
+std::vector<log_logic::Line> LogActivity::read_source()
+{
+    switch (source) {
+        case Source::Agent: return read_agent();
+        case Source::App: return read_app();
+        default: return log_logic::merge(read_agent(), 'A', read_app(), 'P');
+    }
+}
+
 LogActivity::LogActivity(Source first)
     : source(ui::app_hooks::get().agent_log_file ? first : Source::App), level(s_level), live(s_live)
 {
@@ -208,6 +232,7 @@ void LogActivity::onContentAvailable()
     error_cell->registerClickAction([this](aurore::View*) { this->next_error(); return true; });
     share_cell->registerClickAction([this](aurore::View*) { this->share_shown(); return true; });
     live_cell->registerClickAction([this](aurore::View*) { this->toggle_live(); return true; });
+    pause_cell->registerClickAction([this](aurore::View*) { this->toggle_pause(); return true; });
     bottom_cell->registerClickAction([this](aurore::View*) { this->to_bottom(); return true; });
     export_cell->registerClickAction([this](aurore::View*) { this->export_shown(); return true; });
     // The controller's shortcuts, in the hints: Y the level, X the module, R
@@ -233,11 +258,31 @@ void LogActivity::onContentAvailable()
 void LogActivity::toggle_live()
 {
     live = s_live = !live;
+    if (!live && paused) toggle_pause();   // leaving live reading releases what was held
     update_cells();
     if (live) {
         this->reload();   // up to date at once, then the ticks
         this->schedule_tick();
     }
+}
+
+// Pause: the lines that come are counted, not shown, so what is being read
+// stays where it is; resuming shows them and goes to the end.
+void LogActivity::toggle_pause()
+{
+    if (!live) return;
+    paused = !paused;
+    if (!paused && pending > 0) {
+        all = std::move(held);
+        held.clear();
+        modules = log_logic::modules(all);
+        pending = 0;
+        this->refilter(false);
+        return;
+    }
+    pending = 0;
+    held.clear();
+    update_cells();
 }
 
 void LogActivity::schedule_tick()
@@ -252,8 +297,17 @@ void LogActivity::schedule_tick()
 
 void LogActivity::tick()
 {
-    std::vector<log_logic::Line> fresh = source == Source::Agent ? read_agent() : read_app();
+    std::vector<log_logic::Line> fresh = read_source();
     if (fresh.size() > MAX_LINES) fresh.erase(fresh.begin(), fresh.end() - (long)MAX_LINES);
+    if (paused) {
+        const int more = (int)fresh.size() - (int)all.size();
+        if (more > 0 && more != pending) {
+            pending = more;
+            held = std::move(fresh);
+            update_cells();
+        }
+        return;
+    }
     // Nothing new: the same count and the same last line (a full ring slides,
     // so the count alone would not say).
     if (fresh.size() == all.size() &&
@@ -303,9 +357,12 @@ void LogActivity::share_shown()
 
 void LogActivity::choose_source()
 {
-    const std::vector<std::string> labels = { source_label(Source::Agent), source_label(Source::App) };
-    ui::pick(kit_text::str("log/source"), labels, source == Source::Agent ? 0 : 1, [this](int i) {
-        this->source = i == 0 ? Source::Agent : Source::App;
+    const std::vector<std::string> labels = { source_label(Source::Agent), source_label(Source::App), source_label(Source::Both) };
+    ui::pick(kit_text::str("log/source"), labels, (int)source, [this](int i) {
+        this->source = i == 0 ? Source::Agent : i == 1 ? Source::App : Source::Both;
+        this->paused = false;
+        this->pending = 0;
+        this->held.clear();
         s_source = this->source;
         this->module.clear();
         this->reload();
@@ -406,7 +463,7 @@ void LogActivity::reload()
 {
     // Read once per opening or choice, not per frame: the agent's answer can
     // take a moment.
-    all = source == Source::Agent ? read_agent() : read_app();
+    all = read_source();
     if (all.size() > MAX_LINES) all.erase(all.begin(), all.end() - (long)MAX_LINES);
     modules = log_logic::modules(all);
     if (!module.empty() && std::find(modules.begin(), modules.end(), module) == modules.end()) module.clear();
@@ -439,6 +496,8 @@ void LogActivity::update_cells()
     module_cell->setDetailText(module.empty() ? kit_text::str("log/module_all") : module);
     recorded_cell->setDetailText(log_prefs_flow::level_label(log_prefs_flow::level_index()));
     live_cell->setDetailText(kit_text::str(live ? "log/on" : "log/off"));
+    ui::set_visible(pause_cell.getView(), live);
+    pause_cell->setDetailText(paused ? kit_text::str("log/paused", pending) : kit_text::str("log/following"));
     search_cell->setDetailText(search.empty() ? kit_text::str("log/search_none") : search);
     int errors = 0, warnings = 0;
     for (const log_logic::Line& l : all) {

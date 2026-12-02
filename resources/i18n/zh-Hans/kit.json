@@ -307,6 +307,7 @@
         "export": "导出所显示的内容",
         "export_failed": "无法写入文件。",
         "exported": "已保存到 {2}",
+        "following": "跟随中",
         "keep_files": "保留的旧文件",
         "level": "显示级别",
         "level_notes": {
@@ -334,10 +335,13 @@
         "off": "关",
         "on": "开",
         "open": "打开应用日志",
+        "pause": "暂停实时查看",
+        "paused": "已暂停 · {2} 条新行",
         "recorded": "记录级别",
         "refresh": "重新读取",
         "search": "搜索",
         "search_none": "无",
+        "session_start": "应用已启动",
         "share": "分享为 GitHub Gist",
         "share_what": "日志行",
         "size_kb": "{2} KB",
@@ -345,7 +349,8 @@
         "source": "来源",
         "sources": {
             "0": "代理",
-            "1": "应用"
+            "1": "应用",
+            "2": "应用 + 代理"
         },
         "title": "日志"
     },

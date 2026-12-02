@@ -162,6 +162,20 @@ static void test_tail()
     rmdir(dir);
 }
 
+static void test_merge()
+{
+    using namespace log_logic;
+    auto a = parse_text("12:00:01.000 I net a1\n12:00:03.000 I net a3\n");
+    auto b = parse_text("12:00:02.000 I sync b2\n12:00:03.000 W sync b3\n12:00:04.000 I session app started\n");
+    auto m = merge(a, 'A', b, 'P');
+    CHECK(m.size() == 5);
+    CHECK(m[0].text == "a1" && m[0].origin == 'A');
+    CHECK(m[1].text == "b2" && m[1].origin == 'P');
+    CHECK(m[2].text == "a3" && m[3].text == "b3");   // equal times: the first source first
+    CHECK(is_marker(m[4]) && !is_marker(m[0]));
+    CHECK(merge({}, 'A', {}, 'P').empty());
+}
+
 int main()
 {
     test_parse();
@@ -171,5 +185,6 @@ int main()
     test_filter();
     test_route();
     test_tail();
+    test_merge();
     return CHECK_DONE("log_logic parse, text, filter and tail assertions passed");
 }

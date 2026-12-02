@@ -307,6 +307,7 @@
         "export": "表示中の内容をエクスポート",
         "export_failed": "ファイルを書き込めませんでした。",
         "exported": "{2} に保存しました",
+        "following": "追従中",
         "keep_files": "保持する古いファイル",
         "level": "表示レベル",
         "level_notes": {
@@ -334,10 +335,13 @@
         "off": "オフ",
         "on": "オン",
         "open": "アプリのログを開く",
+        "pause": "ライブ表示を一時停止",
+        "paused": "一時停止中 · 新着 {2} 件",
         "recorded": "記録レベル",
         "refresh": "再読み込み",
         "search": "検索",
         "search_none": "なし",
+        "session_start": "アプリ起動",
         "share": "GitHub Gist として共有",
         "share_what": "ログの行",
         "size_kb": "{2} KB",
@@ -345,7 +349,8 @@
         "source": "ソース",
         "sources": {
             "0": "エージェント",
-            "1": "アプリ"
+            "1": "アプリ",
+            "2": "アプリ + エージェント"
         },
         "title": "ログ"
     },

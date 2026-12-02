@@ -307,6 +307,7 @@
         "export": "Exportar lo que se muestra",
         "export_failed": "No se pudo escribir el archivo.",
         "exported": "Guardado en {2}",
+        "following": "Siguiendo",
         "keep_files": "Archivos anteriores conservados",
         "level": "Nivel mostrado",
         "level_notes": {
@@ -334,10 +335,13 @@
         "off": "Desactivada",
         "on": "Activada",
         "open": "Abrir el registro de la app",
+        "pause": "Pausar la vista en directo",
+        "paused": "En pausa · {2} nuevas",
         "recorded": "Nivel registrado",
         "refresh": "Volver a leer",
         "search": "Buscar",
         "search_none": "Ninguna",
+        "session_start": "App iniciada",
         "share": "Compartir como gist de GitHub",
         "share_what": "líneas del registro",
         "size_kb": "{2} KB",
@@ -345,7 +349,8 @@
         "source": "Fuente",
         "sources": {
             "0": "Agente",
-            "1": "App"
+            "1": "App",
+            "2": "App + agente"
         },
         "title": "Registro"
     },

@@ -55,6 +55,7 @@
                 <aurore:DetailCell id="lg_module" title="@i18n/kit/log/module" marginBottom="6"/>
                 <aurore:DetailCell id="lg_recorded" title="@i18n/kit/log/recorded" marginBottom="6"/>
                 <aurore:DetailCell id="lg_live" title="@i18n/kit/log/live" marginBottom="6"/>
+                <aurore:DetailCell id="lg_pause" title="@i18n/kit/log/pause" marginBottom="6"/>
                 <aurore:DetailCell id="lg_bottom" title="@i18n/kit/log/bottom" marginBottom="6"/>
                 <aurore:DetailCell id="lg_error" title="@i18n/kit/log/next_error" marginBottom="6"/>
                 <aurore:DetailCell id="lg_export" title="@i18n/kit/log/export" marginBottom="6"/>

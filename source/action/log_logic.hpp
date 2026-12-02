@@ -32,6 +32,7 @@ struct Line
     std::string module;   // {} for a line of the older format or with none
     std::string text;
     bool        alert = false;   // an error, or the agent's loop stopped: shown apart
+    char        origin = 0;      // 'A' the agent, 'P' the app, in a merged view; 0 when one source
 };
 
 Line parse(std::string_view raw);
@@ -53,6 +54,15 @@ struct Filter
     std::string search;
 };
 bool matches(const Line& l, const Filter& f);
+
+// Two sources on one timeline: `a` then `b`, ordered by their time (a line with
+// none follows the one before it), the order of each kept for equal times.
+// `origin_a` and `origin_b` tag the lines.
+std::vector<Line> merge(std::vector<Line> a, char origin_a, std::vector<Line> b, char origin_b);
+
+// A session marker (the app started, the agent restarted, the console slept or
+// woke): a line of the module "session", shown apart.
+bool is_marker(const Line& l);
 
 // The modules of `lines`, sorted, without repeats.
 std::vector<std::string> modules(const std::vector<Line>& lines);

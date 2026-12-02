@@ -307,6 +307,7 @@
         "export": "표시된 항목 내보내기",
         "export_failed": "파일을 쓸 수 없습니다.",
         "exported": "{2}에 저장했습니다",
+        "following": "따라가는 중",
         "keep_files": "보관할 이전 파일",
         "level": "표시 수준",
         "level_notes": {
@@ -334,10 +335,13 @@
         "off": "꺼짐",
         "on": "켜짐",
         "open": "앱 로그 열기",
+        "pause": "실시간 보기 일시정지",
+        "paused": "일시정지 · 새 줄 {2}개",
         "recorded": "기록 수준",
         "refresh": "다시 읽기",
         "search": "검색",
         "search_none": "없음",
+        "session_start": "앱 시작됨",
         "share": "GitHub Gist로 공유",
         "share_what": "로그 줄",
         "size_kb": "{2} KB",
@@ -345,7 +349,8 @@
         "source": "소스",
         "sources": {
             "0": "에이전트",
-            "1": "앱"
+            "1": "앱",
+            "2": "앱 + 에이전트"
         },
         "title": "로그"
     },

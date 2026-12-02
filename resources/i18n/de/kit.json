@@ -307,6 +307,7 @@
         "export": "Angezeigtes exportieren",
         "export_failed": "Die Datei konnte nicht geschrieben werden.",
         "exported": "Gespeichert unter {2}",
+        "following": "Folgt",
         "keep_files": "Ältere Dateien behalten",
         "level": "Angezeigte Stufe",
         "level_notes": {
@@ -334,10 +335,13 @@
         "off": "Aus",
         "on": "An",
         "open": "Protokoll der App öffnen",
+        "pause": "Live-Ansicht pausieren",
+        "paused": "Pausiert · {2} neue",
         "recorded": "Aufgezeichnete Stufe",
         "refresh": "Neu laden",
         "search": "Suche",
         "search_none": "Keine",
+        "session_start": "App gestartet",
         "share": "Als GitHub-Gist teilen",
         "share_what": "Journalzeilen",
         "size_kb": "{2} KB",
@@ -345,7 +349,8 @@
         "source": "Quelle",
         "sources": {
             "0": "Agent",
-            "1": "App"
+            "1": "App",
+            "2": "App + Agent"
         },
         "title": "Protokoll"
     },

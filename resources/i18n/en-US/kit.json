@@ -307,6 +307,7 @@
         "export": "Export what is shown",
         "export_failed": "Could not write the file.",
         "exported": "Saved to {2}",
+        "following": "Following",
         "keep_files": "Older files kept",
         "level": "Level shown",
         "level_notes": {
@@ -334,10 +335,13 @@
         "off": "Off",
         "on": "On",
         "open": "Open the app's journal",
+        "pause": "Pause the live view",
+        "paused": "Paused · {2} new",
         "recorded": "Level recorded",
         "refresh": "Read again",
         "search": "Search",
         "search_none": "None",
+        "session_start": "App started",
         "share": "Share as a GitHub gist",
         "share_what": "journal lines",
         "size_kb": "{2} KB",
@@ -345,7 +349,8 @@
         "source": "Source",
         "sources": {
             "0": "Agent",
-            "1": "App"
+            "1": "App",
+            "2": "App + agent"
         },
         "title": "Log"
     },

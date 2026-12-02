@@ -307,6 +307,7 @@
         "export": "Getoonde exporteren",
         "export_failed": "Het bestand kon niet worden geschreven.",
         "exported": "Opgeslagen in {2}",
+        "following": "Volgt",
         "keep_files": "Oudere bestanden bewaard",
         "level": "Getoond niveau",
         "level_notes": {
@@ -334,10 +335,13 @@
         "off": "Uit",
         "on": "Aan",
         "open": "Logboek van de app openen",
+        "pause": "Live weergave pauzeren",
+        "paused": "Gepauzeerd · {2} nieuw",
         "recorded": "Opgenomen niveau",
         "refresh": "Opnieuw lezen",
         "search": "Zoeken",
         "search_none": "Geen",
+        "session_start": "App gestart",
         "share": "Delen als GitHub-gist",
         "share_what": "logregels",
         "size_kb": "{2} KB",
@@ -345,7 +349,8 @@
         "source": "Bron",
         "sources": {
             "0": "Agent",
-            "1": "App"
+            "1": "App",
+            "2": "App + agent"
         },
         "title": "Logboek"
     },

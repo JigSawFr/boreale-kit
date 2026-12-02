@@ -109,6 +109,32 @@ bool matches(const Line& l, const Filter& f)
     return true;
 }
 
+std::vector<Line> merge(std::vector<Line> a, char origin_a, std::vector<Line> b, char origin_b)
+{
+    struct Keyed
+    {
+        std::string key;
+        Line        line;
+    };
+    std::vector<Keyed> all;
+    for (int pass = 0; pass < 2; pass++) {
+        std::vector<Line>& src = pass == 0 ? a : b;
+        std::string last;
+        for (Line& l : src) {
+            l.origin = pass == 0 ? origin_a : origin_b;
+            if (!l.time.empty()) last = l.time;
+            all.push_back({ last, std::move(l) });
+        }
+    }
+    std::stable_sort(all.begin(), all.end(), [](const Keyed& x, const Keyed& y) { return x.key < y.key; });
+    std::vector<Line> out;
+    out.reserve(all.size());
+    for (Keyed& k : all) out.push_back(std::move(k.line));
+    return out;
+}
+
+bool is_marker(const Line& l) { return l.module == "session"; }
+
 std::vector<std::string> modules(const std::vector<Line>& lines)
 {
     std::vector<std::string> out;
