@@ -7,11 +7,18 @@
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #pragma once
 
+#include <atomic>
 #include <chrono>
 #include <string>
 
 namespace perf
 {
+
+// Off until the app turns it on (set_enabled, from developer mode): off, a
+// timer reads no clock, takes no lock and records nothing.
+inline std::atomic<bool> g_enabled{ false };
+inline void set_enabled(bool on) { g_enabled.store(on, std::memory_order_relaxed); }
+inline bool enabled() { return g_enabled.load(std::memory_order_relaxed); }
 
 // Adds one run of `what` (a string literal: kept by its address) that took `ms`.
 void record(const char* what, double ms);
@@ -20,14 +27,20 @@ void record(const char* what, double ms);
 class Timed
 {
 public:
-    explicit Timed(const char* what) : what_(what), start_(std::chrono::steady_clock::now()) {}
-    ~Timed() { record(what_, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start_).count()); }
+    explicit Timed(const char* what) : what_(enabled() ? what : nullptr)
+    {
+        if (what_) start_ = std::chrono::steady_clock::now();
+    }
+    ~Timed()
+    {
+        if (what_) record(what_, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start_).count());
+    }
     Timed(const Timed&) = delete;
     Timed& operator=(const Timed&) = delete;
 
 private:
     const char* what_;
-    std::chrono::steady_clock::time_point start_;
+    std::chrono::steady_clock::time_point start_{};
 };
 
 // The report's section: one line per kind of work, in the order first seen.

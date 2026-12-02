@@ -28,6 +28,7 @@ constexpr size_t MAX_ENTRIES = 32;   // a few kinds of work: a bound, not a limi
 
 void record(const char* what, double ms)
 {
+    if (!enabled()) return;
     std::lock_guard<std::mutex> lock(s_lock);
     for (Entry& e : s_entries)
         if (e.what == what || std::strcmp(e.what, what) == 0) {
@@ -44,7 +45,7 @@ std::string report()
 {
     std::lock_guard<std::mutex> lock(s_lock);
     std::string out = "=== timings (ms) ===\n";
-    if (s_entries.empty()) return out + "(none yet)\n";
+    if (s_entries.empty()) return out + (enabled() ? "(none yet)\n" : "(off: developer mode only)\n");
     out += std::format("  {:<28} {:>6} {:>9} {:>9} {:>9}\n", "", "runs", "average", "longest", "last");
     for (const Entry& e : s_entries) {
         out += std::format("  {:<28} {:>6} {:9.1f} {:9.1f} {:9.1f}\n", e.what, e.count, e.total_ms / (double)e.count,

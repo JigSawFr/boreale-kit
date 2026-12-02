@@ -23,6 +23,7 @@
 #include "core/local_time.h"
 #include "ui/ui.hpp"
 #include "kit_settings.hpp"
+#include "util/perf.hpp"
 #include "util/frame_stats.hpp"
 #include "util/paths.hpp"
 
@@ -145,6 +146,7 @@ void start()
 
 void apply()
 {
+    perf::set_enabled(app::dev_mode());   // the timings of the diagnostic report: developer mode only
     if (app::dev_mode() && kit_settings::get().frame_stats) start();
     else stop();
 }
