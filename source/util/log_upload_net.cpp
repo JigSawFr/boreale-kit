@@ -9,6 +9,7 @@
 #include "util/github_auth.hpp"
 #include "util/http.hpp"
 #include "util/log_upload.hpp"
+#include "util/klog.hpp"
 
 namespace log_upload
 {
@@ -40,6 +41,7 @@ Result upload_gist(const std::vector<Part>& files, const std::string& token, con
 {
     Result r;
     if (simulated(&r)) return r;
+    klog::debug("upload", "gist: {} file(s), {} B, signed in {}", files.size(), total_bytes(files), !token.empty());
     http::Headers headers = github_auth::api_headers(token);
     // The answer repeats the content: room for it, escaped.
     const auto got =
@@ -49,6 +51,7 @@ Result upload_gist(const std::vector<Part>& files, const std::string& token, con
         // 401: the token was revoked (forgotten: no use keeping it); 403 /
         // 404: it was given before the app asked for the gist permission.
         r.relogin = github_auth::forget_if_revoked(status, token) || status == 403 || status == 404;
+        klog::debug("upload", "gist refused: HTTP {}, sign-in needed {}", status, r.relogin);
         r.error = "GitHub: " + got.error().error;
         return r;
     }
@@ -56,6 +59,7 @@ Result upload_gist(const std::vector<Part>& files, const std::string& token, con
         r.error = "unexpected answer from GitHub (HTTP " + std::to_string(got->status) + ")";
         return r;
     }
+    klog::debug("upload", "gist created: HTTP {}", got->status);
     r.ok = true;
     return r;
 }

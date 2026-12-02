@@ -10,6 +10,7 @@
 #include "util/http.hpp"
 #include "util/json_util.hpp"
 #include "util/launcher.hpp"
+#include "util/klog.hpp"
 
 namespace launcher
 {
@@ -52,6 +53,7 @@ std::string store_version(std::string* error)
     std::string version;
     if (json_util::parse(body, &info)) version = json_util::string_at(info, "version");
     if (version.empty() && error) *error = "unexpected info.json";
+    klog::debug("launcher", "store catalogue lists '{}' ({} B read){}", version, body.size(), version.empty() ? ", unexpected info.json" : "");
     return version;
 }
 

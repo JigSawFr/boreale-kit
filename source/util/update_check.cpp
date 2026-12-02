@@ -9,6 +9,7 @@
 #include "kit_app.hpp"
 #include "util/http.hpp"
 #include "util/update.hpp"
+#include "util/klog.hpp"
 
 namespace update
 {
@@ -49,12 +50,14 @@ Result check(uint32_t console_fw)
         // for every version) when the release has none or it cannot be read.
         const std::string versioned = "compat-" + std::to_string(COMPAT_SCHEMA) + ".json";
         auto got = http::get(compat_url(versioned), 64 * 1024, 10);
+        klog::debug("update", "{}: {}", versioned, got ? "read" : "HTTP " + std::to_string(got.error().status) + " " + got.error().error);
         if (!got && got.error().status != 404) {
             r.error = got.error().error;
             return r;
         }
         if (got) body = std::move(got->body);
         if (!got || !parse_compat(body, &r.latest)) {
+            klog::debug("update", "falling back to compat.json ({})", got ? "the versioned file is unreadable" : "none published");
             auto fallback = http::get(compat_url("compat.json"), 64 * 1024, 10);
             if (!fallback) {
                 r.error = fallback.error().error;
@@ -70,6 +73,8 @@ Result check(uint32_t console_fw)
         return r;
     }
     r.verdict = decide(console_fw, app::version(), r.latest);
+    klog::debug("update", "compat: latest {}, tested up to firmware 0x{:06x}, console 0x{:06x}", r.latest.version, r.latest.fw_tested_max,
+                console_fw);
     return r;
 }
 
@@ -91,7 +96,9 @@ std::string latest_of(const std::string& repo)
     auto got = http::get(base + "compat-" + std::to_string(COMPAT_SCHEMA) + ".json", 64 * 1024, 10);
     if (got && parse_compat(got->body, &latest)) return latest.version;
     got = http::get(base + "compat.json", 64 * 1024, 10);
-    return got && parse_compat(got->body, &latest) ? latest.version : "";
+    const bool known = got && parse_compat(got->body, &latest);
+    klog::verbose("update", "latest of {}: '{}'", repo, known ? latest.version : "");
+    return known ? latest.version : "";
 }
 
 }   // namespace update
