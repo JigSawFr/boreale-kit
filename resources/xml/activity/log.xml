@@ -45,6 +45,7 @@
                 <aurore:DetailCell id="lg_level" title="@i18n/kit/log/level" marginBottom="6"/>
                 <aurore:DetailCell id="lg_module" title="@i18n/kit/log/module" marginBottom="6"/>
                 <aurore:DetailCell id="lg_recorded" title="@i18n/kit/log/recorded" marginBottom="6"/>
+                <aurore:DetailCell id="lg_live" title="@i18n/kit/log/live" marginBottom="6"/>
                 <aurore:DetailCell id="lg_bottom" title="@i18n/kit/log/bottom" marginBottom="6"/>
                 <aurore:DetailCell id="lg_export" title="@i18n/kit/log/export" marginBottom="6"/>
                 <aurore:Label id="lg_count" text="" fontSize="18" marginTop="6" singleLine="true" textColor="@theme/cadran/text3"/>

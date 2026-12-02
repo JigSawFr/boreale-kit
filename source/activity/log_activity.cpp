@@ -29,7 +29,14 @@ constexpr float  ROW_HEIGHT = 30;
 // What was last chosen, kept while the app runs.
 LogActivity::Source s_source = LogActivity::Source::Agent;   // (kept for the next opening)
 int                 s_level  = -1;   // -1: the level recorded
+bool                s_live   = false;   // live reading
 
+// How often live reading looks for new lines.
+constexpr int LIVE_MS = 1500;
+
+// One colour per level, the same in every app: the level's letter in its
+// own, the text in the same family (red for an error, amber for a warning,
+// the plain ink for Info, quieter for Debug and Verbose).
 const char* level_color(int level, bool alert)
 {
     if (alert) return "cadran/coral";
@@ -39,6 +46,18 @@ const char* level_color(int level, bool alert)
         case log_logic::INFO: return "cadran/text";
         case log_logic::DEBUG: return "cadran/text2";
         default: return "cadran/text3";
+    }
+}
+
+const char* letter_color(int level, bool alert)
+{
+    if (alert) return "cadran/coral";
+    switch (level) {
+        case log_logic::ERROR: return "cadran/coral";
+        case log_logic::WARN: return "cadran/amber";
+        case log_logic::INFO: return "cadran/teal";
+        case log_logic::DEBUG: return "cadran/blue";
+        default: return "cadran/violet";
     }
 }
 
@@ -66,7 +85,7 @@ class LogCell : public aurore::RecyclerCell
         this->when->setText(l.time.empty() ? " " : l.time);
         this->when->setThemeColor("textColor", "cadran/text3");
         this->letter->setText(std::string(1, log_logic::level_char(l.level)));
-        this->letter->setThemeColor("textColor", color);
+        this->letter->setThemeColor("textColor", letter_color(l.level, l.alert));
         this->module->setText(l.module.empty() ? " " : l.module);
         this->module->setThemeColor("textColor", "cadran/text2");
         this->text->setText(l.text.empty() ? " " : l.text);
@@ -158,7 +177,7 @@ class LogActivity::Lines : public aurore::RecyclerDataSource
 };
 
 LogActivity::LogActivity(Source first)
-    : source(ui::app_hooks::get().agent_log_file ? first : Source::App), level(s_level)
+    : source(ui::app_hooks::get().agent_log_file ? first : Source::App), level(s_level), live(s_live)
 {
     s_source = source;
 }
@@ -183,6 +202,7 @@ void LogActivity::onContentAvailable()
         log_prefs_flow::pick_level([this]() { this->update_cells(); });
         return true;
     });
+    live_cell->registerClickAction([this](aurore::View*) { this->toggle_live(); return true; });
     bottom_cell->registerClickAction([this](aurore::View*) { this->to_bottom(); return true; });
     export_cell->registerClickAction([this](aurore::View*) { this->export_shown(); return true; });
     // The controller's shortcuts, in the hints: Y the level, X the module, R
@@ -200,6 +220,43 @@ void LogActivity::onContentAvailable()
         return true;
     });
     this->reload();
+    if (live) this->schedule_tick();
+}
+
+// Live reading: while it is on, the lines are read again every LIVE_MS and the
+// new ones appended, the list following the newest (a terminal's tail -f).
+void LogActivity::toggle_live()
+{
+    live = s_live = !live;
+    update_cells();
+    if (live) {
+        this->reload();   // up to date at once, then the ticks
+        this->schedule_tick();
+    }
+}
+
+void LogActivity::schedule_tick()
+{
+    std::weak_ptr<bool> weak = this->alive;
+    aurore::delay(LIVE_MS, [this, weak]() {
+        if (weak.expired() || !this->live) return;
+        this->tick();
+        this->schedule_tick();
+    });
+}
+
+void LogActivity::tick()
+{
+    std::vector<log_logic::Line> fresh = source == Source::Agent ? read_agent() : read_app();
+    if (fresh.size() > MAX_LINES) fresh.erase(fresh.begin(), fresh.end() - (long)MAX_LINES);
+    // Nothing new: the same count and the same last line (a full ring slides,
+    // so the count alone would not say).
+    if (fresh.size() == all.size() &&
+        (fresh.empty() || log_logic::render(fresh.back()) == log_logic::render(all.back())))
+        return;
+    all = std::move(fresh);
+    modules = log_logic::modules(all);
+    this->refilter(false);
 }
 
 void LogActivity::choose_source()
@@ -310,7 +367,7 @@ void LogActivity::reload()
     this->refilter();
 }
 
-void LogActivity::refilter()
+void LogActivity::refilter(bool say)
 {
     log_logic::Filter f;
     f.max_level = level;
@@ -324,7 +381,7 @@ void LogActivity::refilter()
     ui::set_visible(empty.getView(), shown.empty());
     empty->setText(all.empty() ? kit_text::str("log/empty") : kit_text::str("log/none_shown"));
     if (!shown.empty()) this->to_bottom();
-    aurore::Logger::info("journal: {} of {} lines", shown.size(), all.size());
+    if (say) aurore::Logger::info("journal: {} of {} lines", shown.size(), all.size());
 }
 
 void LogActivity::update_cells()
@@ -333,5 +390,6 @@ void LogActivity::update_cells()
     level_cell->setDetailText(log_prefs_flow::level_label(level));
     module_cell->setDetailText(module.empty() ? kit_text::str("log/module_all") : module);
     recorded_cell->setDetailText(log_prefs_flow::level_label(log_prefs_flow::level_index()));
+    live_cell->setDetailText(kit_text::str(live ? "log/on" : "log/off"));
     count->setText(kit_text::str("log/count", (int)shown.size(), (int)all.size()));
 }

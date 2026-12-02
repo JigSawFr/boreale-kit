@@ -8,7 +8,9 @@
 // Verbose only in developer mode), the module, what is recorded now
 // (Preferences › Logs) and an export of what is shown (the app's table export when
 // it gives one, else a text file in logs/exports/). A on a line says it whole. The lines are read when the screen
-// opens and when a choice changes, not while it is up.
+// opens and when a choice changes; with Live reading on they are read again
+// every second and a half and the list follows the newest. One colour per
+// level, the same in every app.
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #pragma once
 
@@ -36,7 +38,10 @@ class LogActivity : public aurore::Activity
     class Lines;   // the list's data source
 
     void reload();
-    void refilter();
+    void refilter(bool say = true);
+    void toggle_live();
+    void schedule_tick();
+    void tick();
     void choose_source();
     void choose_level();
     void choose_module();
@@ -51,6 +56,7 @@ class LogActivity : public aurore::Activity
     Source source;
     int    level;
     std::string module;
+    bool live;   // live reading
     std::vector<log_logic::Line> all;     // oldest first
     std::vector<log_logic::Line> shown;   // what the list holds, oldest first
     std::vector<std::string>     modules;
@@ -59,6 +65,7 @@ class LogActivity : public aurore::Activity
     AURORE_BIND(aurore::DetailCell,  level_cell,  "lg_level");
     AURORE_BIND(aurore::DetailCell,  module_cell, "lg_module");
     AURORE_BIND(aurore::DetailCell,  recorded_cell, "lg_recorded");
+    AURORE_BIND(aurore::DetailCell,  live_cell,   "lg_live");
     AURORE_BIND(aurore::DetailCell,  bottom_cell, "lg_bottom");
     AURORE_BIND(aurore::DetailCell,  export_cell, "lg_export");
     AURORE_BIND(aurore::Label,       count,       "lg_count");
