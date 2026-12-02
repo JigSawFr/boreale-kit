@@ -324,9 +324,14 @@
         "save_err": "Não foi possível salvar uma alteração no cartão SD; ela será salva na próxima"
     },
     "tools": {
+        "section_update": "Atualizações",
+        "sphaira_entry": "Entrada no menu GitHub do sphaira",
         "storage_emummc": "Cópia no cartão SD (emuMMC)",
         "storage_sysmmc": "Memória interna (sysMMC)",
         "storage_unknown": "Desconhecido (Atmosphère não detectado)",
+        "update": "Procurar atualizações",
+        "update_daily": "Procurar atualizações todos os dias",
+        "update_last": "Última verificação: {2}",
         "update_via": "Atualizar com",
         "update_via_values": {
             "appstore": "Homebrew App Store",

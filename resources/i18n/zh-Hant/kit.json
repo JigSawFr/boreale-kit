@@ -324,9 +324,14 @@
         "save_err": "無法將變更儲存至SD卡；將於下次變更時儲存"
     },
     "tools": {
+        "section_update": "更新",
+        "sphaira_entry": "在 sphaira 的 GitHub 選單中顯示",
         "storage_emummc": "SD卡上的副本（emuMMC）",
         "storage_sysmmc": "主機內部儲存空間（sysMMC）",
         "storage_unknown": "不明（未偵測到Atmosphère）",
+        "update": "檢查更新",
+        "update_daily": "每天檢查更新",
+        "update_last": "上次檢查：{2}",
         "update_via": "更新方式",
         "update_via_values": {
             "appstore": "Homebrew App Store",

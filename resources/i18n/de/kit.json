@@ -324,9 +324,14 @@
         "save_err": "Eine Änderung konnte nicht auf der SD-Karte gespeichert werden; sie wird bei der nächsten gespeichert"
     },
     "tools": {
+        "section_update": "Updates",
+        "sphaira_entry": "Eintrag im GitHub-Menü von sphaira",
         "storage_emummc": "Kopie auf der SD-Karte (emuMMC)",
         "storage_sysmmc": "Interner Speicher (sysMMC)",
         "storage_unknown": "Unbekannt (Atmosphère nicht erkannt)",
+        "update": "Nach Updates suchen",
+        "update_daily": "Täglich nach Updates suchen",
+        "update_last": "Zuletzt geprüft: {2}",
         "update_via": "Aktualisieren mit",
         "update_via_values": {
             "appstore": "Homebrew App Store",
