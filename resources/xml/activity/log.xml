@@ -47,6 +47,13 @@
                 paddingLeft="12"
                 paddingRight="@style/aurore/sidebar/padding_right">
 
+                <!-- Aurore's skin adds a "cadran_list" marker to the first
+                     scroller of a screen that has no such view; here that
+                     would be the RecyclerFrame, whose reloadData casts it to
+                     a cell and crashes. This empty one, outside the list,
+                     takes its place. -->
+                <aurore:Box id="cadran_list" width="0" height="0" visibility="gone"/>
+
                 <aurore:Label id="lg_count" text="" fontSize="18" marginBottom="2" singleLine="true" textColor="@theme/cadran/text3"/>
                 <aurore:Label id="lg_counts" text="" fontSize="18" marginBottom="8" singleLine="true" textColor="@theme/cadran/text3"/>
                 <aurore:DetailCell id="lg_source" title="@i18n/kit/log/source" marginBottom="6"/>

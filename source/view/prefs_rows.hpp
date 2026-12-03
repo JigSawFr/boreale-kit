@@ -31,7 +31,7 @@ struct Icon
 // The four pickers as tiles (cadran::List::tiles), the rest as lines (apply).
 inline constexpr Icon TILES[] = { { ID_LANGUAGE, "language" }, { ID_THEME, "contrast" }, { ID_PALETTE, "palette" },
                                   { ID_TEXT_SIZE, "eye" } };
-inline constexpr Icon ICONS[] = { { ID_EFFECTS, "sparkle" }, { ID_LOOK, "palette" }, { ID_INTRO, "play" },
+inline constexpr Icon ICONS[] = { { ID_EFFECTS, "sparkle" }, { ID_LOOK, "palette" }, { ID_INTRO, "bolt" },
                                   { ID_FESTIVE, "sparkle" }, { ID_SUPPORT, "heart" } };
 
 // Two switches live in the app's own settings.
