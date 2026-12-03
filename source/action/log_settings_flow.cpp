@@ -6,6 +6,7 @@
 #include <ctime>
 #include <string>
 
+#include "action/log_logic.hpp"
 #include "kit_app.hpp"
 #include "kit_settings.hpp"
 #include "util/klog.hpp"
@@ -38,21 +39,15 @@ char level_letter(aurore::LogLevel level)
     return 'I';
 }
 
-// The line without its "module: " (the journal puts the module in a column
-// of its own); a line with no module, or one that does not carry it, as is.
-std::string without_module(const std::string& line, const std::string& module)
-{
-    if (module.empty()) return line;
-    const std::string marker = module + ": ";
-    const size_t at = line.find(marker);
-    return at == std::string::npos ? line : line.substr(at + marker.size());
-}
-
 void from_logger(aurore::Logger::TimePoint when, aurore::LogLevel level, const std::string& module, const std::string& line)
 {
     const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(when.time_since_epoch()).count();
-    // Not a line of the logger's: this sink must not log (it would be called again).
-    session_log::add((std::time_t)(ms / 1000), (int)(ms % 1000), level_letter(level), module, without_module(line, module));
+    // The module Aurore found, or the one the app registered for a multi-word
+    // prefix ("session pause: "). This sink must not log (it would be called again).
+    const log_logic::Routed r = log_logic::from_sink(level_letter(level), module, line);
+    const std::time_t t = (std::time_t)(ms / 1000);
+    if (r.module.empty()) session_log::add(t, (int)(ms % 1000), r.level, r.text);   // the text's own "<word>: ", if any
+    else session_log::add(t, (int)(ms % 1000), r.level, r.module, r.text);
 }
 }   // namespace
 

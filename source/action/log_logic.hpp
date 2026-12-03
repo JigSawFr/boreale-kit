@@ -93,6 +93,13 @@ struct Routed
 };
 Routed route(char level, const std::string& text);
 
+// A line from the logger's sink (Logger::addSink), which has no "module: " of
+// the app's own: Aurore hands over the module it found (a single word before
+// ": ") and the whole line. With a module, the line loses its "module: "; with
+// none (a multi-word prefix, "session pause: …"), the line goes through route,
+// so the journal gets the module the app registered. Still {} when none fits.
+Routed from_sink(char level, const std::string& module, const std::string& line);
+
 char        level_char(int level);    // 'E', 'W', 'I', 'D', 'V'
 const char* level_name(int level);    // "error", "warn", "info", "debug", "verbose"
 
