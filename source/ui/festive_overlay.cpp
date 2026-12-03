@@ -1138,7 +1138,8 @@ void festive_install()
                 save_config();
                 if (after)
                     after();
-            } });
+            },
+            "festive" });
         return lines;
     };
 }
