@@ -12,6 +12,7 @@
         "flag_read_only": "alleen-lezen",
         "made_in_france": "Made in France",
         "notes_hint": "Release-opmerkingen",
+        "release_candidate": "RC #{2}",
         "reminder_never": "Niet meer tonen",
         "reminder_off": "De maandelijkse herinnering staat uit. Zet hem weer aan via Voorkeuren › Meldingen.",
         "reminder_title": "Heb je iets aan {0}?",

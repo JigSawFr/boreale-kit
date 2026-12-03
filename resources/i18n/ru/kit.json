@@ -12,6 +12,7 @@
         "flag_read_only": "только чтение",
         "made_in_france": "Made in France",
         "notes_hint": "Примечания к выпуску",
+        "release_candidate": "RC #{2}",
         "reminder_never": "Больше не показывать",
         "reminder_off": "Ежемесячное напоминание выключено. Включить его снова можно в «Настройки» › «Уведомления».",
         "reminder_title": "{0} вам полезен?",

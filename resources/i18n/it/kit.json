@@ -12,6 +12,7 @@
         "flag_read_only": "sola lettura",
         "made_in_france": "Made in France",
         "notes_hint": "Note di rilascio",
+        "release_candidate": "RC #{2}",
         "reminder_never": "Non mostrare più",
         "reminder_off": "Il promemoria mensile è disattivato. Puoi riattivarlo in Preferenze › Notifiche.",
         "reminder_title": "{0} ti è utile?",

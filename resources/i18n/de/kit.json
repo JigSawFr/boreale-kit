@@ -12,6 +12,7 @@
         "flag_read_only": "schreibgeschützt",
         "made_in_france": "Made in France",
         "notes_hint": "Versionshinweise",
+        "release_candidate": "RC #{2}",
         "reminder_never": "Nicht mehr anzeigen",
         "reminder_off": "Die monatliche Erinnerung ist aus. Unter Optionen › Benachrichtigungen lässt sie sich wieder einschalten.",
         "reminder_title": "Gefällt Ihnen {0}?",

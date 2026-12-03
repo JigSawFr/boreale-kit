@@ -12,6 +12,7 @@
         "flag_read_only": "solo lectura",
         "made_in_france": "Made in France",
         "notes_hint": "Notas de la versión",
+        "release_candidate": "RC #{2}",
         "reminder_never": "No volver a mostrar",
         "reminder_off": "El recordatorio mensual está desactivado. Puedes reactivarlo en Preferencias › Notificaciones.",
         "reminder_title": "¿Te resulta útil {0}?",

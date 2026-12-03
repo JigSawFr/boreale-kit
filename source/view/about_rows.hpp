@@ -38,6 +38,9 @@ struct Hooks
     // The version line when a newer release is known, with `newer` set; the
     // plain "Version x.y.z" otherwise (set `newer` false and leave it empty).
     std::function<std::string(bool* newer)> newer_status;
+    // The number of the release pull request this build comes from, 0 (or
+    // unset) for any other build: the version line says "RC #n" after it.
+    std::function<int()> release_pr;
     // Developer mode saved on (the app's settings, a toast if it fails).
     std::function<void()> turn_dev_mode_on;
     // Help and diagnostics, and Developer: each a screen of its own, opened
@@ -77,7 +80,8 @@ class Rows
     aurore::DetailCell*  dev = nullptr;
 };
 
-// "Version 1.2.3 · read-only · developer", the line under the name.
-std::string version_text();
+// "Version 1.2.3 · RC #7 · read-only · developer", the line under the name
+// ("RC #n" only for a build of release pull request `release_pr`, > 0).
+std::string version_text(int release_pr = 0);
 
 }   // namespace about_rows
