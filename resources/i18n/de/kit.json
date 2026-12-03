@@ -108,6 +108,7 @@
     "dev": {
         "already_on": "Der Entwicklermodus ist bereits aktiv.",
         "build": "Anderen Build installieren",
+        "build_id": "Build",
         "clear_cache": "Cache leeren",
         "clear_cache_body": "Cache löschen: {2}?\n\nDie Spielnamen und -symbole und die Liste der Entwicklungsversionen. {0} lädt sie erneut, wenn es sie braucht.",
         "clear_empty": "Nichts zu löschen.",
@@ -137,6 +138,7 @@
         "read_only": "Schreibschutzmodus",
         "read_only_off_body": "Schreibschutzmodus verlassen? {0} kann dann die Altersbeschränkungen und die Uhr der Konsole wieder ändern.",
         "read_only_off_confirm": "Änderungen erlauben",
+        "release_candidate": "Release-Kandidat (Pull Request #{2})",
         "report": "Diagnosebericht anzeigen",
         "report_qr": "Show as QR codes",
         "report_save": "Speichern",

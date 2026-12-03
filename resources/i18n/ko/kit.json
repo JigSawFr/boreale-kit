@@ -108,6 +108,7 @@
     "dev": {
         "already_on": "개발자 모드가 이미 켜져 있습니다.",
         "build": "다른 빌드 설치",
+        "build_id": "빌드",
         "clear_cache": "캐시 비우기",
         "clear_cache_body": "캐시를 삭제할까요: {2}?\n\n게임 이름과 아이콘, 개발 빌드 목록입니다. 필요할 때 {0}가 다시 가져옵니다.",
         "clear_empty": "삭제할 것이 없습니다.",
@@ -137,6 +138,7 @@
         "read_only": "읽기 전용 모드",
         "read_only_off_body": "읽기 전용 모드를 끝낼까요? {0}가 본체의 자녀 보호 기능과 시계를 다시 변경할 수 있게 됩니다.",
         "read_only_off_confirm": "변경 허용",
+        "release_candidate": "릴리스 후보 (풀 리퀘스트 #{2})",
         "report": "진단 보고서 보기",
         "report_qr": "Show as QR codes",
         "report_save": "저장",

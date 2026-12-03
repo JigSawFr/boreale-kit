@@ -108,6 +108,7 @@
     "dev": {
         "already_on": "O modo de programador já está ativo.",
         "build": "Instalar outra compilação",
+        "build_id": "Compilação",
         "clear_cache": "Limpar a cache",
         "clear_cache_body": "Apagar a cache: {2}?\n\nOs nomes e ícones dos jogos e a lista de versões de desenvolvimento. O {0} volta a obtê-los quando precisar.",
         "clear_empty": "Nada a eliminar.",
@@ -137,6 +138,7 @@
         "read_only": "Modo só de leitura",
         "read_only_off_body": "Sair do modo só de leitura? O {0} poderá voltar a alterar o controlo parental e o relógio da consola.",
         "read_only_off_confirm": "Permitir alterações",
+        "release_candidate": "candidata a versão (pull request n.º {2})",
         "report": "Mostrar o relatório de diagnóstico",
         "report_qr": "Show as QR codes",
         "report_save": "Guardar",

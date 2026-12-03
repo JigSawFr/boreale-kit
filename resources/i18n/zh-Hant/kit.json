@@ -108,6 +108,7 @@
     "dev": {
         "already_on": "開發者模式已開啟。",
         "build": "安裝其他建置",
+        "build_id": "建置",
         "clear_cache": "清除快取",
         "clear_cache_body": "刪除快取：{2}？\n\n遊戲名稱和圖示以及開發版本清單。{0} 需要時會重新取得。",
         "clear_empty": "沒有可刪除的內容。",
@@ -137,6 +138,7 @@
         "read_only": "唯讀模式",
         "read_only_off_body": "退出唯讀模式？{0} 將可以再次變更主機的家長監護和時鐘。",
         "read_only_off_confirm": "允許變更",
+        "release_candidate": "候選版本（合併請求 #{2}）",
         "report": "顯示診斷報告",
         "report_qr": "Show as QR codes",
         "report_save": "儲存",

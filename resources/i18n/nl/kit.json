@@ -108,6 +108,7 @@
     "dev": {
         "already_on": "De ontwikkelaarsmodus staat al aan.",
         "build": "Andere build installeren",
+        "build_id": "Build",
         "clear_cache": "Cache wissen",
         "clear_cache_body": "Cache verwijderen: {2}?\n\nDe namen en pictogrammen van de games en de lijst met ontwikkelversies. {0} haalt ze opnieuw op wanneer nodig.",
         "clear_empty": "Niets te verwijderen.",
@@ -137,6 +138,7 @@
         "read_only": "Alleen-lezenmodus",
         "read_only_off_body": "Alleen-lezenmodus verlaten? {0} kan dan het ouderlijk toezicht en de klok van de console weer wijzigen.",
         "read_only_off_confirm": "Wijzigingen toestaan",
+        "release_candidate": "releasekandidaat (pull request #{2})",
         "report": "Diagnoserapport tonen",
         "report_qr": "Show as QR codes",
         "report_save": "Opslaan",

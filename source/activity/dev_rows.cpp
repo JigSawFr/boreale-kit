@@ -159,6 +159,38 @@ void Rows::add_build(aurore::Box* column)
     action(column, ID_BUILD, kit_text::str("dev/build"), []() { dev_build_flow::open(); });
 }
 
+aurore::DetailCell* Rows::add_build_reading(aurore::Box* column)
+{
+    auto* cell = new aurore::DetailCell();
+    cell->setId(ID_BUILD_ID);
+    cell->setText(build_title());
+    cell->setFocusable(false);
+    column->addView(cell);
+    this->bind_build_reading(cell);
+    return cell;
+}
+
+void Rows::bind_build_reading(aurore::DetailCell* cell)
+{
+    this->build_reading = cell;
+    if (cell) cell->setDetailText(this->build_text());
+}
+
+std::string Rows::build_title()
+{
+    return kit_text::str("dev/build_id");
+}
+
+std::string Rows::build_text() const
+{
+    const std::string version = this->hooks.display_version ? this->hooks.display_version() : app::version();
+    std::string       text    = app::commit().empty() ? version : version + " · " + app::commit();
+    // A build of the release pull request is not the release.
+    const int rc = this->hooks.release_pr ? this->hooks.release_pr() : 0;
+    if (rc > 0) text += " · " + kit_text::str("dev/release_candidate", rc);
+    return text;
+}
+
 void Rows::refresh()
 {
     klog::verbose("dev", "refresh: developer {}, read-only {}", app::dev_mode(), app::read_only());
@@ -168,6 +200,7 @@ void Rows::refresh()
     if (this->frame_stats) this->frame_stats->setOn(cfg.frame_stats, false);
     if (this->glow) this->glow->setOn(cfg.look.glow, false);
     if (this->crypto) this->crypto->setDetailText(crypto_flow::text());
+    if (this->build_reading) this->build_reading->setDetailText(this->build_text());
     this->update_frame_stats();
 }
 
