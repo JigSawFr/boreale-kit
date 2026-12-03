@@ -80,11 +80,14 @@ WorkerThreads& workers()
 }
 }   // namespace
 
-void in_background(const char* what, std::function<void()> task)
+// `trace` false: no line for this task. The journal's own flush runs every
+// half second, and its lines would be written by the very flush they come
+// from, an endless loop that drowns the Journal screen at Verbose.
+static void run_background(const char* what, std::function<void()> task, bool trace)
 {
     std::string why;
     // Timed only while the journal wants it: the task is wrapped once per start.
-    if (klog::enabled(session_log::DEBUG)) {
+    if (trace && klog::enabled(session_log::DEBUG)) {
         klog::verbose("task", "{}: starts ({} running)", what, workers().running());
         task = [what, task = std::move(task)]() {
             const auto began = std::chrono::steady_clock::now();
@@ -100,6 +103,11 @@ void in_background(const char* what, std::function<void()> task)
     klog::debug("task", "{}: no thread ({})", what, why);
     aurore::Logger::warning("{}: no thread ({}), queued instead", what, why);
     aurore::async(task);
+}
+
+void in_background(const char* what, std::function<void()> task)
+{
+    run_background(what, std::move(task), true);
 }
 
 bool quitting()
@@ -140,9 +148,12 @@ static uint64_t push_write(const char* what, std::function<void()> job, const st
 {
     bool start = false;
     const uint64_t ticket = s_writes.push(key, std::move(job), &start, write, first);
-    klog::verbose("write", "{}: queued under '{}' (ticket {}, {}, runner started {})", what, key, ticket,
-                  write == Write::Append ? "append" : "whole", start);
-    if (start) in_background(what, []() { s_writes.run(); });
+    // The journal's own flush (UNTRACED_WRITE_KEY) leaves no line: see run_background().
+    const bool trace = key != UNTRACED_WRITE_KEY;
+    if (trace)
+        klog::verbose("write", "{}: queued under '{}' (ticket {}, {}, runner started {})", what, key, ticket,
+                      write == Write::Append ? "append" : "whole", start);
+    if (start) run_background(what, []() { s_writes.run(); }, trace);
     return ticket;
 }
 
@@ -189,7 +200,7 @@ void settle_writes()
 
 void settle_writes(const std::string& key)
 {
-    klog::verbose("write", "settling '{}'", key);
+    if (key != UNTRACED_WRITE_KEY) klog::verbose("write", "settling '{}'", key);
     s_writes.settle(key);
 }
 

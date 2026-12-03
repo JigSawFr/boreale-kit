@@ -57,6 +57,10 @@ bool claim_start_screen(const char* what);
 // waiting is dropped for the newer one. `job` reports its own result (ui::
 // notify, ui::error). finish_background runs what is still queued at exit.
 void write_later(const char* what, std::function<void()> job, const std::string& key = "");
+// The key under which the app flushes the session journal (util/session_log):
+// that write, and the task that runs it, are not traced in the journal, or
+// each flush would log itself and feed the next one.
+inline const std::string UNTRACED_WRITE_KEY = "session_log";
 // `text` written whole to `path` by write_later (`path` its key), its folder
 // made first: a file of the user's own (the wishlist, what was seen). When the
 // SD card refuses it, the log says why and a toast says the change was not
