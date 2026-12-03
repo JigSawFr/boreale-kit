@@ -9,3 +9,17 @@ updates:
     commit-message:
       prefix: ci
       include: scope
+
+  # Every submodule in .gitmodules (library/aurore, library/boreale-link)
+  # follows the `main` branch of its repository. Daily: a merge there reaches this
+  # repository as a `build(deps)` pull request within a day, so the pins cannot drift for
+  # weeks. CI runs on each bump; nothing merges on its own.
+  # Dependabot takes one gitsubmodule entry per directory and moves every submodule the
+  # root's .gitmodules declares, so they share this schedule.
+  - package-ecosystem: gitsubmodule
+    directory: /
+    schedule:
+      interval: daily
+    commit-message:
+      prefix: build
+      include: scope
