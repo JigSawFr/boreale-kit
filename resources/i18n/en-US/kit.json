@@ -12,6 +12,7 @@
         "flag_read_only": "read-only",
         "made_in_france": "Made in France",
         "notes_hint": "Release notes",
+        "release_candidate": "RC #{2}",
         "reminder_never": "Don't show again",
         "reminder_off": "The monthly reminder is off. Preferences › Notifications turns it back on.",
         "reminder_title": "Enjoying {0}?",

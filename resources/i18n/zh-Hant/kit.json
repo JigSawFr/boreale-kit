@@ -12,6 +12,7 @@
         "flag_read_only": "唯讀",
         "made_in_france": "Made in France",
         "notes_hint": "版本說明",
+        "release_candidate": "RC #{2}",
         "reminder_never": "不再顯示",
         "reminder_off": "每月提醒已關閉。可在「偏好設定 › 通知」重新開啟。",
         "reminder_title": "{0} 對您有幫助嗎？",

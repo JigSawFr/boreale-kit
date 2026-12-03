@@ -12,6 +12,7 @@
         "flag_read_only": "lecture seule",
         "made_in_france": "Made in France",
         "notes_hint": "Notes de version",
+        "release_candidate": "RC #{2}",
         "reminder_never": "Ne plus afficher",
         "reminder_off": "Le rappel mensuel est désactivé. Préférences › Notifications permet de le réactiver.",
         "reminder_title": "{0} vous est utile ?",
