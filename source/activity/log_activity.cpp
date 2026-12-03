@@ -28,9 +28,8 @@ constexpr size_t MAX_LINES = 1500;
 constexpr float  ROW_HEIGHT = 30;
 
 // What was last chosen, kept while the app runs.
-LogActivity::Source s_source = LogActivity::Source::Agent;   // (kept for the next opening)
-int                 s_level  = -1;   // -1: the level recorded
-bool                s_live   = false;   // live reading
+int  s_level = -1;      // -1: the level recorded
+bool s_live  = false;   // live reading
 
 // How often live reading looks for new lines.
 constexpr int LIVE_MS = 1500;
@@ -204,7 +203,6 @@ std::vector<log_logic::Line> LogActivity::read_source()
 LogActivity::LogActivity(Source first)
     : source(ui::app_hooks::get().agent_log_file ? first : Source::App), level(s_level), live(s_live)
 {
-    s_source = source;
 }
 
 void LogActivity::onContentAvailable()
@@ -363,7 +361,6 @@ void LogActivity::choose_source()
         this->paused = false;
         this->pending = 0;
         this->held.clear();
-        s_source = this->source;
         this->module.clear();
         this->reload();
     });
