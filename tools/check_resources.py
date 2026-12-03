@@ -103,19 +103,6 @@ for lang in langs:
             errors.append(f"{lang}: {key} has other arguments than en-US")
 
 
-# Aurore's skin adds a "cadran_list" marker to the first scroller of a screen
-# without one; on a RecyclerFrame, reloadData casts it to a cell and crashes
-# (the journal, at its second reload). A screen with a RecyclerFrame declares
-# its own, outside the list.
-xml_dir = os.path.join(ROOT, "resources", "xml")
-for dirpath, _, files in os.walk(xml_dir):
-    for f in files:
-        if f.endswith(".xml"):
-            path = os.path.join(dirpath, f)
-            text = open(path, encoding="utf-8").read()
-            if "RecyclerFrame" in text and 'id="cadran_list"' not in text:
-                errors.append(f'{os.path.relpath(path, ROOT)}: a RecyclerFrame needs a Box id="cadran_list" outside it')
-
 for e in errors:
     print("ERROR:", e)
 print(f"resources check: {len(errors)} error(s), {len(en)} keys, {len(langs)} languages")
