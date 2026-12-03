@@ -108,6 +108,7 @@
     "dev": {
         "already_on": "Developer mode is already on.",
         "build": "Install another build",
+        "build_id": "Build",
         "clear_cache": "Clear the cache",
         "clear_cache_body": "Delete the cache: {2}?\n\nThe game names and icons and the development build list. {0} fetches them again when it needs them.",
         "clear_empty": "Nothing to delete.",
@@ -137,6 +138,7 @@
         "read_only": "Read-only mode",
         "read_only_off_body": "Leave read-only mode? {0} can then change the console's parental controls and clock again.",
         "read_only_off_confirm": "Allow changes",
+        "release_candidate": "release candidate (pull request #{2})",
         "report": "Show the diagnostic report",
         "report_qr": "Show as QR codes",
         "report_save": "Save",

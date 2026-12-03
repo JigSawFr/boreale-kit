@@ -108,6 +108,7 @@
     "dev": {
         "already_on": "O modo de desenvolvedor já está ativado.",
         "build": "Instalar outra compilação",
+        "build_id": "Build",
         "clear_cache": "Limpar o cache",
         "clear_cache_body": "Apagar o cache: {2}?\n\nOs nomes e ícones dos jogos e a lista de versões de desenvolvimento. O {0} os obtém de novo quando precisar.",
         "clear_empty": "Nada a excluir.",
@@ -137,6 +138,7 @@
         "read_only": "Modo somente leitura",
         "read_only_off_body": "Sair do modo somente leitura? O {0} poderá voltar a alterar o controle dos pais e o relógio do console.",
         "read_only_off_confirm": "Permitir alterações",
+        "release_candidate": "candidata a versão (pull request nº {2})",
         "report": "Mostrar o relatório de diagnóstico",
         "report_qr": "Show as QR codes",
         "report_save": "Salvar",

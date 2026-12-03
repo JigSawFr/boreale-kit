@@ -9,6 +9,7 @@
 #include <aurore.hpp>
 #include <functional>
 #include <memory>
+#include <string>
 
 namespace dev_rows
 {
@@ -26,6 +27,12 @@ struct Hooks
     // Leaving read-only mode: the app asks its own way (a firmware warning)
     // and runs `allow` on yes. Unset: the kit's confirmation.
     std::function<void(std::function<void()> allow)> confirm_read_only_off;
+    // The version the build reading shows (the next one for a development
+    // build, say). Unset: app::version().
+    std::function<std::string()> display_version;
+    // The pull request this build is the release candidate of, 0 when it is
+    // not one. Unset: not one.
+    std::function<int()> release_pr;
 };
 
 inline constexpr const char* ID_MODE         = "dv_mode";
@@ -38,6 +45,7 @@ inline constexpr const char* ID_GLOW         = "dv_glow";
 inline constexpr const char* ID_CRYPTO       = "dv_crypto";
 inline constexpr const char* ID_CRYPTO_BENCH = "dv_crypto_bench";
 inline constexpr const char* ID_BUILD        = "dv_build";
+inline constexpr const char* ID_BUILD_ID     = "dv_build_id";
 
 struct Icon
 {
@@ -47,7 +55,8 @@ struct Icon
 inline constexpr Icon ICONS[] = { { ID_MODE, "code" }, { ID_READ_ONLY, "eye" }, { ID_REPORT, "file" },
                                   { ID_CLEAR_CACHE, "trash" }, { ID_CLEAR_LOGS, "trash" },
                                   { ID_FRAME_STATS, "activity" }, { ID_GLOW, "sparkle" },
-                                  { ID_CRYPTO, "lock" }, { ID_CRYPTO_BENCH, "activity" }, { ID_BUILD, "download" } };
+                                  { ID_CRYPTO, "lock" }, { ID_CRYPTO_BENCH, "activity" }, { ID_BUILD, "download" },
+                                  { ID_BUILD_ID, "info" } };
 
 // The screen's lines: kept by the app between `add_*` and its refresh.
 class Rows
@@ -64,6 +73,15 @@ class Rows
     void add_measures(aurore::Box* column);
     // Install a development build.
     void add_build(aurore::Box* column);
+    // "Build": the version, the commit and, for a release candidate, its pull
+    // request, as a reading (not a line). Made here, or the app's own cell
+    // (a tile of its list) given to `bind_build_reading`; `refresh` writes it.
+    aurore::DetailCell* add_build_reading(aurore::Box* column);
+    void                bind_build_reading(aurore::DetailCell* cell);
+    // Its title ("Build") and its text ("1.4.0 · 1a2b3c4", then the release
+    // candidate's pull request when it is one).
+    static std::string build_title();
+    std::string        build_text() const;
 
     // Reads the settings again.
     void refresh();
@@ -80,6 +98,7 @@ class Rows
     aurore::Label*        frame_stats_last = nullptr;
     aurore::BooleanCell*  glow = nullptr;
     aurore::DetailCell*   crypto = nullptr;
+    aurore::DetailCell*   build_reading = nullptr;
     aurore::RepeatingTimer stats_timer;   // the frame statistics' last line, every second while they run
 };
 

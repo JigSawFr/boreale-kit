@@ -108,6 +108,7 @@
     "dev": {
         "already_on": "開発者モードはすでにONです。",
         "build": "別のビルドをインストール",
+        "build_id": "ビルド",
         "clear_cache": "キャッシュを消去",
         "clear_cache_body": "キャッシュを削除しますか：{2}？\n\nゲーム名とアイコン、開発版ビルドの一覧です。必要になったときに {0} が再取得します。",
         "clear_empty": "削除するものはありません。",
@@ -137,6 +138,7 @@
         "read_only": "閲覧のみモード",
         "read_only_off_body": "閲覧のみモードを終了しますか？{0}が本体のみまもり設定と時計を再び変更できるようになります。",
         "read_only_off_confirm": "変更を許可",
+        "release_candidate": "リリース候補（プルリクエスト #{2}）",
         "report": "診断レポートを表示",
         "report_qr": "Show as QR codes",
         "report_save": "保存",

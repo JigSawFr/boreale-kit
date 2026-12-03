@@ -108,6 +108,7 @@
     "dev": {
         "already_on": "开发者模式已开启。",
         "build": "安装其他构建",
+        "build_id": "构建",
         "clear_cache": "清除缓存",
         "clear_cache_body": "删除缓存：{2}？\n\n游戏名称和图标以及开发版本列表。{0} 需要时会重新获取。",
         "clear_empty": "没有可删除的内容。",
@@ -137,6 +138,7 @@
         "read_only": "只读模式",
         "read_only_off_body": "退出只读模式？{0} 将可以再次更改主机的家长控制和时钟。",
         "read_only_off_confirm": "允许更改",
+        "release_candidate": "候选版本（拉取请求 #{2}）",
         "report": "查看诊断报告",
         "report_qr": "Show as QR codes",
         "report_save": "保存",
