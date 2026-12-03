@@ -185,6 +185,14 @@ Routed route(char level, const std::string& text)
     return { level, {}, text };
 }
 
+Routed from_sink(char level, const std::string& module, const std::string& line)
+{
+    if (module.empty()) return route(level, line);
+    const std::string marker = module + ": ";
+    const size_t at = line.find(marker);
+    return { level, module, at == std::string::npos ? line : line.substr(at + marker.size()) };
+}
+
 char level_char(int level)
 {
     return bl_log_level_char((BlLogLevel)level);

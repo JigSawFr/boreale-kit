@@ -127,6 +127,24 @@ static void test_route()
     CHECK(route('I', "").module.empty());
 }
 
+static void test_from_sink()
+{
+    // The table is the one set by test_route: a multi-word prefix has no module
+    // from the sink, so the app's table gives it one.
+    Routed r = from_sink('I', "", "session pause: unlocked");
+    CHECK(r.level == 'I' && r.module == "pause" && r.text == "unlocked");
+    r = from_sink('D', "", "focus: Level recorded");
+    CHECK(r.level == 'V' && r.module == "focus" && r.text == "Level recorded");
+    // A module Aurore found: kept, and the line loses its "module: ".
+    r = from_sink('W', "net", "net: took 12 ms");
+    CHECK(r.level == 'W' && r.module == "net" && r.text == "took 12 ms");
+    r = from_sink('W', "net", "took 12 ms");   // a line that does not carry it: as is
+    CHECK(r.module == "net" && r.text == "took 12 ms");
+    // Nothing known: no module, the line as it is.
+    r = from_sink('I', "", "plain sentence");
+    CHECK(r.module.empty() && r.text == "plain sentence");
+}
+
 static void write(const std::string& path, const std::string& text)
 {
     const int fd = ::open(path.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0600);
@@ -184,6 +202,7 @@ int main()
     test_last_lines();
     test_filter();
     test_route();
+    test_from_sink();
     test_tail();
     test_merge();
     return CHECK_DONE("log_logic parse, text, filter and tail assertions passed");
