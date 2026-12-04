@@ -76,7 +76,13 @@ FrameScopes take_frame();
 // SD card), once per freeze, while it lasts: a hang no timer ever ends.
 // The loop sleeps `poll_ms` between looks and reads only atomics.
 using FreezeHook = void (*)(const std::string& line);
-void start_watch(FreezeHook hook, int freeze_ms = 500, int poll_ms = 100);
+void start_watch(FreezeHook hook, int freeze_ms = 250, int poll_ms = 50);
+// The loading scene (the app sets it while the loading screen shows): its
+// freezes are still told, but not counted in the report.
+void set_loading(bool on);
+// Freezes counted since the watch began (the report says them: "freezes: N"),
+// so a run is read without opening the journal.
+int freeze_count();
 void stop_watch();
 void beat();   // once a frame, from the UI thread
 

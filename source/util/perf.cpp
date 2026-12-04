@@ -92,7 +92,10 @@ std::atomic<const char*> g_ui_what[MAX_DEPTH];
 std::atomic<int>         g_ui_depth{ 0 };
 std::atomic<long long>   g_beat_ns{ 0 };   // steady clock, 0 before the first beat
 std::atomic<bool>        g_watching{ false };
+std::atomic<bool>        g_loading{ false };   // the loading scene: its freezes are told, not counted
 std::thread              s_watch;
+int                      s_freezes = 0, s_freeze_limit_ms = 0;   // under s_lock
+double                   s_freeze_max_ms = 0;
 
 long long now_ns() { return std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now().time_since_epoch()).count(); }
 
@@ -204,9 +207,21 @@ void beat()
     if (g_watching.load(std::memory_order_relaxed)) g_beat_ns.store(now_ns(), std::memory_order_relaxed);
 }
 
+void set_loading(bool on) { g_loading.store(on, std::memory_order_relaxed); }
+
+int freeze_count()
+{
+    std::lock_guard<std::mutex> lock(s_lock);
+    return s_freezes;
+}
+
 void start_watch(FreezeHook hook, int freeze_ms, int poll_ms)
 {
     if (g_watching.exchange(true)) return;
+    {
+        std::lock_guard<std::mutex> lock(s_lock);
+        s_freeze_limit_ms = freeze_ms;
+    }
     t_ui = true;
     g_ui_depth.store(t_stack.depth, std::memory_order_release);
     g_beat_ns.store(0);
@@ -230,6 +245,12 @@ void start_watch(FreezeHook hook, int freeze_ms, int poll_ms)
             {
                 std::lock_guard<std::mutex> lock(s_lock);
                 if (s_threads == 0) s_threads = 1;
+                // One freeze counts once, at the first look that sees it, with
+                // the gap known then; the loading scene is told but not counted.
+                if (!g_loading.load(std::memory_order_relaxed)) {
+                    s_freezes++;
+                    s_freeze_max_ms = std::max(s_freeze_max_ms, gap);
+                }
                 Slow ev{ 0.0, 0, gap, gap, std::move(stack), "", "FROZEN (UI thread, no frame yet)" };
                 if (s_origin_set) ev.at_ms = std::chrono::duration<double, std::milli>(Clock::now() - s_origin).count();
                 const std::string text = std::format("frozen for {:.0f} ms and counting, in: {}", gap, ev.stack);
@@ -268,6 +289,9 @@ std::string report()
 {
     std::lock_guard<std::mutex> lock(s_lock);
     std::string out = "=== timings (ms) ===\n";
+    if (s_freeze_limit_ms > 0)
+        out += std::format("  freezes (UI thread, >= {} ms, loading scene apart): {}{}\n", s_freeze_limit_ms, s_freezes,
+                           s_freezes ? std::format(", longest seen {:.0f} ms", s_freeze_max_ms) : std::string());
     if (s_entries.empty()) return out + (enabled() ? "(none yet)\n" : "(off: developer mode only)\n");
     out += std::format("  {:<28} {:>6} {:>9} {:>9} {:>9} {:>9}\n", "", "runs", "average", "longest", "last", "own avg");
     for (const Entry& e : s_entries) {
@@ -296,6 +320,9 @@ void reset()
     s_slow.clear();
     s_slow_next  = 0;
     s_threads    = 0;
+    s_freezes    = 0;
+    s_freeze_limit_ms = 0;
+    s_freeze_max_ms = 0;
     s_origin_set = false;
     t_stack.depth = 0;
     t_done.clear();
