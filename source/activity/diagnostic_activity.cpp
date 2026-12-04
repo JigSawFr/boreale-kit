@@ -29,9 +29,9 @@ void DiagnosticActivity::onContentAvailable()
     // frame does not wait for the console's queries); the screen may be left
     // before it arrives.
     this->registerKeys();
-    const auto alive = this->alive;
-    diagnostic_flow::build([this, alive](const std::string& built) {
-        if (!*alive) return;
+    const auto here = this->alive;
+    diagnostic_flow::build([this, here](const std::string& built) {
+        if (!*here) return;
         this->report = built;
         this->fill();
     });
