@@ -428,12 +428,7 @@ static void test_fetch()
 {
     const std::string folder = "sim_list";
     REQUIRE(paths::ensure_dir(folder));
-    auto put = [&](const char* name, const std::string& text) {
-        FILE* f = std::fopen((folder + "/" + name).c_str(), "wb");
-        REQUIRE(f != nullptr);
-        std::fwrite(text.data(), 1, text.size(), f);
-        std::fclose(f);
-    };
+    auto put = [&](const char* name, const std::string& text) { fs::write(folder + "/" + name, text); };
     const std::string sha(40, 'a');
     put("releases.json", "[]");
     put("pulls.json", "[]");
