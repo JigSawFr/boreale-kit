@@ -80,10 +80,20 @@ static void test_watch()
         CHECK(g_text.find("in: tab refresh > games check") != std::string::npos);
     }
     CHECK(perf::report().find("FROZEN") != std::string::npos);
+    CHECK(perf::freeze_count() == 1);
+    CHECK(perf::report().find("loading scene apart): 1, longest seen") != std::string::npos);
     // A hang in no timer: says so.
     perf::beat();
     sleep_ms(200);
     CHECK(g_told == 2);
+    CHECK(perf::freeze_count() == 2);
+    // A freeze in the loading scene is told, not counted.
+    perf::set_loading(true);
+    perf::beat();
+    sleep_ms(200);
+    perf::set_loading(false);
+    CHECK(g_told == 3);
+    CHECK(perf::freeze_count() == 2);
     {
         std::lock_guard<std::mutex> l(g_text_lock);
         CHECK(g_text.find("in: no timed scope") != std::string::npos);
