@@ -43,7 +43,7 @@ void build(std::function<void(const std::string&)> done)
             klog::verbose("diagnostic", "report: built, {} byte(s), {} caller(s)", report.size(), s_waiting.size());
             auto waiting = std::move(s_waiting);
             s_waiting.clear();
-            for (const auto& done : waiting) done(report);
+            for (const auto& waiter : waiting) waiter(report);
         });
     });
 }
