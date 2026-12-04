@@ -4,6 +4,7 @@
 
 #include <sstream>
 
+#include "action/diagnostic_flow.hpp"
 #include "action/report_qr_flow.hpp"
 #include "action/upload_flow.hpp"
 #include "ui/ui.hpp"
@@ -17,10 +18,27 @@ namespace
 constexpr int CHUNK_LINES = 12;
 }
 
+DiagnosticActivity::~DiagnosticActivity()
+{
+    *this->alive = false;
+}
+
 void DiagnosticActivity::onContentAvailable()
 {
-    this->report = diagnostic::current_report();
+    // The keys first, the report when it is built (off the UI thread: a
+    // frame does not wait for the console's queries); the screen may be left
+    // before it arrives.
+    this->registerKeys();
+    const auto alive = this->alive;
+    diagnostic_flow::build([this, alive](const std::string& built) {
+        if (!*alive) return;
+        this->report = built;
+        this->fill();
+    });
+}
 
+void DiagnosticActivity::fill()
+{
     std::istringstream in(this->report);
     std::string line, chunk;
     int lines = 0;
@@ -42,8 +60,16 @@ void DiagnosticActivity::onContentAvailable()
         if (++lines >= CHUNK_LINES) flush();
     }
     flush();
+    // Built after the screen opened: the focus goes to its first lines, as
+    // when it was there from the start (unless the person moved on already).
+    if (ui::has_focus(this) && this->list->getChildren().size() > 0)
+        aurore::Application::giveFocus(this->list->getChildren()[0]);
+}
 
+void DiagnosticActivity::registerKeys()
+{
     this->getContentView()->registerAction(kit_text::str("dev/report_save"), aurore::BUTTON_Y, [this](aurore::View*) {
+        if (this->report.empty()) return true;   // still being built
         std::string err;
         const std::string path = diagnostic::save(this->report, &err);
         if (path.empty()) ui::error(kit_text::str("toast/diag_err"), err);
@@ -51,10 +77,12 @@ void DiagnosticActivity::onContentAvailable()
         return true;
     });
     this->getContentView()->registerAction(kit_text::str("dev/report_qr"), aurore::BUTTON_RB, [this](aurore::View*) {
+        if (this->report.empty()) return true;
         report_qr_flow::open(this->report);
         return true;
     });
     this->getContentView()->registerAction(kit_text::str("dev/report_upload"), aurore::BUTTON_X, [this](aurore::View*) {
+        if (this->report.empty()) return true;
         upload_flow::send_report(this->report);
         return true;
     });

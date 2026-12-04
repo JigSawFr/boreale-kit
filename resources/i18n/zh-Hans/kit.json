@@ -140,6 +140,7 @@
         "read_only_off_confirm": "允许更改",
         "release_candidate": "候选版本（拉取请求 #{2}）",
         "report": "查看诊断报告",
+        "report_building": "正在生成报告…",
         "report_qr": "Show as QR codes",
         "report_save": "保存",
         "report_upload": "在线发送",

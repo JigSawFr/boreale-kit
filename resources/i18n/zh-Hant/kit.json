@@ -140,6 +140,7 @@
         "read_only_off_confirm": "允許變更",
         "release_candidate": "候選版本（合併請求 #{2}）",
         "report": "顯示診斷報告",
+        "report_building": "正在產生報告…",
         "report_qr": "Show as QR codes",
         "report_save": "儲存",
         "report_upload": "線上傳送",

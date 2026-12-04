@@ -140,6 +140,7 @@
         "read_only_off_confirm": "Permitir cambios",
         "release_candidate": "candidata a versión (pull request n.º {2})",
         "report": "Ver el informe de diagnóstico",
+        "report_building": "Creando el informe…",
         "report_qr": "Show as QR codes",
         "report_save": "Guardar",
         "report_upload": "Enviar en línea",

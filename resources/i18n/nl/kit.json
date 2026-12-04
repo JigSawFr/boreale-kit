@@ -140,6 +140,7 @@
         "read_only_off_confirm": "Wijzigingen toestaan",
         "release_candidate": "releasekandidaat (pull request #{2})",
         "report": "Diagnoserapport tonen",
+        "report_building": "Rapport wordt gemaakt…",
         "report_qr": "Show as QR codes",
         "report_save": "Opslaan",
         "report_upload": "Online versturen",

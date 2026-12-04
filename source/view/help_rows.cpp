@@ -1,6 +1,7 @@
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
 #include "view/help_rows.hpp"
 
+#include "action/diagnostic_flow.hpp"
 #include "action/github_login_flow.hpp"
 #include "action/upload_flow.hpp"
 #include "kit_text.hpp"
@@ -61,15 +62,17 @@ void add_diagnostics(aurore::Box* column, Rows& rows, std::function<void()> on_a
     rows.export_report->setText(kit_text::str("help/export"));
     rows.export_report->registerClickAction([](aurore::View*) {
         klog::info("help", "A: export the diagnostic report");
-        std::string err;
-        const std::string path = diagnostic::save(diagnostic::current_report(), &err);
-        if (path.empty()) {
-            klog::warn("help", "diagnostic report not saved: {}", err);
-            ui::error(kit_text::str("toast/diag_err"), err);
-        } else {
-            klog::debug("help", "diagnostic report saved in {}", path);
-            ui::notify(kit_text::str("toast/diag_saved", path));
-        }
+        diagnostic_flow::build([](const std::string& report) {
+            std::string err;
+            const std::string path = diagnostic::save(report, &err);
+            if (path.empty()) {
+                klog::warn("help", "diagnostic report not saved: {}", err);
+                ui::error(kit_text::str("toast/diag_err"), err);
+            } else {
+                klog::debug("help", "diagnostic report saved in {}", path);
+                ui::notify(kit_text::str("toast/diag_saved", path));
+            }
+        });
         return true;
     });
     column->addView(rows.export_report);

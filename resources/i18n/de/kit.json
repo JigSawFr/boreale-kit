@@ -140,6 +140,7 @@
         "read_only_off_confirm": "Änderungen erlauben",
         "release_candidate": "Release-Kandidat (Pull Request #{2})",
         "report": "Diagnosebericht anzeigen",
+        "report_building": "Bericht wird erstellt…",
         "report_qr": "Show as QR codes",
         "report_save": "Speichern",
         "report_upload": "Online senden",

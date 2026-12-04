@@ -140,6 +140,7 @@
         "read_only_off_confirm": "変更を許可",
         "release_candidate": "リリース候補（プルリクエスト #{2}）",
         "report": "診断レポートを表示",
+        "report_building": "レポートを作成しています…",
         "report_qr": "Show as QR codes",
         "report_save": "保存",
         "report_upload": "オンラインで送信",

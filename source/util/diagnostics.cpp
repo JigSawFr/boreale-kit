@@ -86,15 +86,32 @@ std::string last_crash_section()
 void add_section(std::function<std::string()> section) { s_sections.push_back(std::move(section)); }
 void add_header_line(std::function<std::string()> line) { s_header_lines.push_back(std::move(line)); }
 
-std::string current_report()
+Snapshot snapshot()
 {
+    perf::Timed timed("report: app lines and sections");
+    Snapshot snap;
+    for (const auto& line : s_header_lines) snap.header_lines.push_back(line());
+    for (const auto& section : s_sections) snap.sections.push_back(section());
+    return snap;
+}
+
+std::string build_report(const Snapshot& snap)
+{
+    perf::Timed whole("diagnostic report");
     SysInfo si;
-    sysinfo_get(&si);
+    {
+        perf::Timed timed("report: system info");
+        sysinfo_get(&si);
+    }
     char fw[16];
     sysinfo_version_string(si.hos_version, fw, sizeof(fw));
 
     // Game patches: sys-patch state and sigpatch files (no personal data).
-    const std::string patches_text = patch_line(patches::detect(paths::sd_root(), fw, si.emummc));
+    std::string patches_text;
+    {
+        perf::Timed timed("report: game patches");
+        patches_text = patch_line(patches::detect(paths::sd_root(), fw, si.emummc));
+    }
 
     // The serial number itself is never written: reports are attached to
     // public bug reports.
@@ -123,7 +140,7 @@ std::string current_report()
         std::format("{} (data: nand/{})", storage ? storage : "unknown", paths::nand_key()),
         !si.blank_valid ? "unknown" : (si.blank ? "blanked" : "not blanked"),
         patches_text);
-    for (const auto& line : s_header_lines) out += line();
+    for (const auto& line : snap.header_lines) out += line;
     out += "\n";
 
     // How long this run took to start, step by step (util/startup.h).
@@ -133,14 +150,29 @@ std::string current_report()
     out += "\n";
     // How long the slow work of the screens took in this run (util/perf.hpp).
     out += perf::report() + "\n";
-    for (const auto& section : s_sections) out += section();
-    out += logs_section();
-    out += last_crash_section();
+    for (const auto& section : snap.sections) out += section;
+    {
+        perf::Timed timed("report: logs");
+        out += logs_section();
+    }
+    {
+        perf::Timed timed("report: last crash");
+        out += last_crash_section();
+    }
 
     // Last: what led here, which can be long.
-    const std::string recent = session_log::recent();
+    std::string recent;
+    {
+        perf::Timed timed("report: last lines logged");
+        recent = session_log::recent();
+    }
     out += "\n=== last lines logged (oldest first) ===\n" + (recent.empty() ? std::string("(none)\n") : recent);
     return out;
+}
+
+std::string current_report()
+{
+    return build_report(snapshot());
 }
 
 std::string save(const std::string& report, std::string* error)
