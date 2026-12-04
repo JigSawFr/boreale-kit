@@ -1,5 +1,6 @@
 // The network half of log_upload.hpp (the rest stays plain C++ for the host tests).
 // Copyright (C) 2026 JigSawFr.  GPLv3-or-later (see LICENSE).
+#include <algorithm>
 #include <cstring>
 
 #include "app_id.h"
@@ -43,9 +44,10 @@ Result upload_gist(const std::vector<Part>& files, const std::string& token, con
     if (simulated(&r)) return r;
     klog::debug("upload", "gist: {} file(s), {} B, signed in {}", files.size(), total_bytes(files), !token.empty());
     http::Headers headers = github_auth::api_headers(token);
-    // The answer repeats the content: room for it, escaped.
+    // The answer repeats the content: room for it, escaped (a journal is larger than a report).
+    const size_t room = 3 * std::max(GIST_MAX_BYTES, total_bytes(files)) + 64 * 1024;
     const auto got =
-        http::post(github_auth::api_url("gists"), gist_body(files, version, what), "application/json", 3 * GIST_MAX_BYTES, 60, headers);
+        http::post(github_auth::api_url("gists"), gist_body(files, version, what), "application/json", room, 60, headers);
     if (!got) {
         const long status = got.error().status;
         // 401: the token was revoked (forgotten: no use keeping it); 403 /

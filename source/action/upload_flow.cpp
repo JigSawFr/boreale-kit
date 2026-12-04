@@ -45,6 +45,7 @@ struct Kind
 {
     bool        report = true;
     std::string what = "diagnostic report";   // the gist's description, in English
+    size_t      max_bytes = log_upload::GIST_MAX_BYTES;   // what the gist takes at most
 };
 
 // Keeps the link in a file of its own, logs/uploads/upload_<date>.url
@@ -99,7 +100,7 @@ void send_gist(const Parts& parts, const Kind& kind)
     // Too large (a long history): the start, with the report, is what matters.
     bool cut = false;
     const Parts files = std::make_shared<const std::vector<log_upload::Part>>(
-        log_upload::gist_files(*parts, log_upload::GIST_MAX_BYTES, &cut));
+        log_upload::gist_files(*parts, kind.max_bytes, &cut));
     std::string list;
     for (const auto& p : *parts) list += "\n• " + p.name;
     if (cut) list += "\n" + kit_text::str("upload/partial");
@@ -224,6 +225,18 @@ void send_list(const std::string& name, const std::string& text, const std::stri
     kind.report = false;
     kind.what = what;
     send(parts_of({ { name, text } }), kind);
+}
+
+void send_journal(const std::string& stem, const std::string& text, const std::string& what)
+{
+    Kind kind;
+    kind.report = false;
+    kind.what = what;
+    kind.max_bytes = log_upload::JOURNAL_MAX_BYTES + 1024;   // the notice of a cut journal
+    bool cut = false;
+    std::vector<log_upload::Part> parts = log_upload::journal_parts(stem, text, &cut);
+    klog::debug("upload", "journal '{}': {} B in {} file(s), cut {}", stem, text.size(), parts.size(), cut);
+    send(parts_of(std::move(parts)), kind);
 }
 
 void choose()

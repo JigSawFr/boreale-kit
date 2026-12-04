@@ -55,6 +55,11 @@ struct Filter
 };
 bool matches(const Line& l, const Filter& f);
 
+// The lines `f` keeps, as the journal writes them, one per line: what a share
+// or an export of the whole file sends (not only the lines the screen holds).
+// *kept gets how many lines were kept.
+std::string render_lines(const std::vector<Line>& lines, const Filter& f, size_t* kept = nullptr);
+
 // The level the journal screen opens on (and its export keeps): every level the
 // screen offers, so what the files hold is shown, not only what is recorded now
 // (the level may have been raised for a while and set back since: those Debug

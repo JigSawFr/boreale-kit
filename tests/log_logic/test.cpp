@@ -175,9 +175,41 @@ static void test_tail()
     CHECK(log_tail::read_end(base, 500, &out, &cut) && cut && out.size() <= 500 && out.rfind("12:00:00.000", 0) == 0);
     CHECK(out.find("line 199\n") != std::string::npos);
     CHECK(!log_tail::read_end(base + ".nope", 500, &out));
+    // The whole file: the rotated part, then the current one, oldest first.
+    write(base, "12:00:03.000 I a three\n12:00:04.000 I a four\n");
+    bool partial = true;
+    CHECK(log_tail::read_all(base, 1 << 20, 10, &partial) ==
+          "12:00:01.000 I a one\n12:00:02.000 I a two\n12:00:03.000 I a three\n12:00:04.000 I a four\n");
+    CHECK(!partial);
+    // Too little room: the newest lines, from a whole line, and it says so.
+    const std::string newest = log_tail::read_all(base, 30, 10, &partial);
+    CHECK(partial && newest == "12:00:04.000 I a four\n");
+    // A missing rotated part ends the walk; no file at all reads empty.
+    CHECK(log_tail::read_all(base + ".nope", 1000, 10).empty());
     std::remove(base.c_str());
     std::remove((base + ".1").c_str());
     rmdir(dir);
+}
+
+static void test_render_lines()
+{
+    using namespace log_logic;
+    const std::vector<Line> lines = parse_text("12:00:01.000 E net down\n12:00:02.000 I app up\n"
+                                               "12:00:03.000 V net poll\n12:00:04.000 D app tick\n");
+    Filter all;
+    all.max_level = VERBOSE;
+    size_t kept = 0;
+    CHECK(render_lines(lines, all, &kept) ==
+          "12:00:01.000 E net down\n12:00:02.000 I app up\n12:00:03.000 V net poll\n12:00:04.000 D app tick\n");
+    CHECK(kept == 4);
+    Filter info;   // the screen's default: up to Info
+    CHECK(render_lines(lines, info, &kept) == "12:00:01.000 E net down\n12:00:02.000 I app up\n" && kept == 2);
+    Filter net;
+    net.max_level = VERBOSE;
+    net.module = "net";
+    CHECK(render_lines(lines, net, &kept) == "12:00:01.000 E net down\n12:00:03.000 V net poll\n" && kept == 2);
+    net.search = "nothing";
+    CHECK(render_lines(lines, net, &kept).empty() && kept == 0);
 }
 
 static void test_merge()
@@ -218,6 +250,7 @@ int main()
     test_route();
     test_from_sink();
     test_tail();
+    test_render_lines();
     test_merge();
     test_default_view_level();
     return CHECK_DONE("log_logic parse, text, filter and tail assertions passed");
