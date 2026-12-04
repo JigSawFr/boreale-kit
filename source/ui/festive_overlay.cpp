@@ -5,7 +5,9 @@
 #include <aurore.hpp>
 #include <aurore/cadran/ui/hooks.hpp>
 #include <algorithm>
+#include <atomic>
 #include <cmath>
+#include <memory>
 #include <ctime>
 #include <utility>
 #include <vector>
@@ -74,6 +76,15 @@ festive::Season today()
 // The bottom edge as the last frame left it: the hints over it and where the
 // big tree goes (festive::ground_for)
 festive::Ground edge;
+
+// The ground the frieze is being painted on, by the thread that paints it
+// (the drawing code reads it through ground_now(); the live parts read `edge`)
+thread_local const festive::Ground* painting = nullptr;
+
+const festive::Ground& ground_now()
+{
+    return painting ? *painting : edge;
+}
 
 NVGcolor faded(NVGcolor color, float alpha)
 {
@@ -377,7 +388,7 @@ void paint_firs(V* vg, float width, float height, bool dark)
         for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
         {
             const float cx = place_x(x, index);
-            if (index % 2 != pass || festive::skyline_at(index, cx, edge) != festive::Skyline::FIR)
+            if (index % 2 != pass || festive::skyline_at(index, cx, ground_now()) != festive::Skyline::FIR)
                 continue;
             // The three tiers are one outline: the tiers stand a pixel or so
             // apart, so the notch between two is a flat step, and the trunk is
@@ -414,7 +425,7 @@ void paint_firs(V* vg, float width, float height, bool dark)
     for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, cap_index++)
     {
         const float cx = place_x(x, cap_index);
-        if (festive::skyline_at(cap_index, cx, edge) != festive::Skyline::FIR)
+        if (festive::skyline_at(cap_index, cx, ground_now()) != festive::Skyline::FIR)
             continue;
         const float tall = festive::fir_height(cap_index);
         for (int tier = 0; tier < 3; tier++)
@@ -443,7 +454,7 @@ void draw_fir_bulbs(NVGcontext* vg, float width, float height, double seconds, b
     for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
     {
         const float cx = place_x(x, index);
-        if (index % 3 != 1 || festive::skyline_at(index, cx, edge) != festive::Skyline::FIR)
+        if (index % 3 != 1 || festive::skyline_at(index, cx, ground_now()) != festive::Skyline::FIR)
             continue;
         const float cy  = ground - festive::fir_height(index) * 0.45f;
         const float lit = chase ? 0.45f + 0.55f * (0.5f + 0.5f * std::sin((float)(6.283185307179586 * (seconds / 1.7 + index * 0.31)))) : 1.0f;
@@ -460,7 +471,7 @@ template <class V>
 void paint_big_tree(V* vg, float height, bool dark)
 {
     const float ground    = height - ROAD;
-    const float cx        = edge.tree_x;
+    const float cx        = ground_now().tree_x;
     const float tops[4]   = { 1.0f, 0.78f, 0.56f, 0.34f };
     const float bases[4]  = { 0.66f, 0.44f, 0.22f, 0.06f };
     const float spreads[4] = { 7.0f, 11.0f, 15.0f, 19.0f };
@@ -496,7 +507,7 @@ void paint_big_tree(V* vg, float height, bool dark)
 void draw_big_tree_lights(NVGcontext* vg, float height, double seconds, bool chase)
 {
     const float ground     = height - ROAD;
-    const float cx         = edge.tree_x;
+    const float cx         = ground_now().tree_x;
     const float bases[4]   = { 0.66f, 0.44f, 0.22f, 0.06f };
     const float spreads[4] = { 7.0f, 11.0f, 15.0f, 19.0f };
     // Bulbs along the lower edge of the three lower tiers
@@ -567,7 +578,7 @@ void paint_village(V* vg, float width, float height, int hour, bool dark)
         for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
         {
             const float cx = place_x(x, index);
-            if (index % 2 != pass || festive::skyline_at(index, cx, edge) != festive::Skyline::HOUSE)
+            if (index % 2 != pass || festive::skyline_at(index, cx, ground_now()) != festive::Skyline::HOUSE)
                 continue;
             const float tall = festive::house_height(index) * VILLAGE;
             const float body = tall * 0.6f;
@@ -583,7 +594,7 @@ void paint_village(V* vg, float width, float height, int hour, bool dark)
     for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
     {
         const float cx = place_x(x, index);
-        if (festive::skyline_at(index, cx, edge) != festive::Skyline::HOUSE)
+        if (festive::skyline_at(index, cx, ground_now()) != festive::Skyline::HOUSE)
             continue;
         const float tall = festive::house_height(index) * VILLAGE;
         const float eave = ground - tall * 0.6f;
@@ -599,7 +610,7 @@ void paint_village(V* vg, float width, float height, int hour, bool dark)
     for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
     {
         const float cx = place_x(x, index);
-        if (festive::skyline_at(index, cx, edge) != festive::Skyline::HOUSE)
+        if (festive::skyline_at(index, cx, ground_now()) != festive::Skyline::HOUSE)
             continue;
         const float tall = festive::house_height(index) * VILLAGE;
         const float peak = ground - tall;
@@ -618,7 +629,7 @@ void paint_village(V* vg, float width, float height, int hour, bool dark)
         for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
         {
             const float cx = place_x(x, index);
-            if (festive::skyline_at(index, cx, edge) != festive::Skyline::HOUSE || festive::window_lit(index, hour) != (lit == 1))
+            if (festive::skyline_at(index, cx, ground_now()) != festive::Skyline::HOUSE || festive::window_lit(index, hour) != (lit == 1))
                 continue;
             const float body = festive::house_height(index) * VILLAGE * 0.6f;
             nvgRect(vg, cx - 3.0f, ground - body * 0.7f, 6.0f, 5.4f);
@@ -634,7 +645,7 @@ void paint_village(V* vg, float width, float height, int hour, bool dark)
         for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
         {
             const float cx = place_x(x, index);
-            if (index % 3 != 0 || festive::skyline_at(index, cx, edge) != festive::Skyline::HOUSE)
+            if (index % 3 != 0 || festive::skyline_at(index, cx, ground_now()) != festive::Skyline::HOUSE)
                 continue;
             const float eave = ground - festive::house_height(index) * VILLAGE * 0.6f;
             for (int k = 0; k < 4; k++)
@@ -650,7 +661,7 @@ void paint_village(V* vg, float width, float height, int hour, bool dark)
     for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
     {
         const float cx = place_x(x, index);
-        if (festive::skyline_at(index, cx, edge) != festive::Skyline::LAMP)
+        if (festive::skyline_at(index, cx, ground_now()) != festive::Skyline::LAMP)
             continue;
         nvgRect(vg, cx - 1.0f, ground - LAMP_HEIGHT, 2.0f, LAMP_HEIGHT);
         nvgRect(vg, cx - 2.6f, ground - LAMP_HEIGHT - 3.6f, 5.2f, 1.4f);
@@ -665,7 +676,7 @@ void paint_village(V* vg, float width, float height, int hour, bool dark)
     for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
     {
         const float cx = place_x(x, index);
-        if (festive::skyline_at(index, cx, edge) != festive::Skyline::SNOWMAN)
+        if (festive::skyline_at(index, cx, ground_now()) != festive::Skyline::SNOWMAN)
             continue;
         nvgCircle(vg, cx, ground - 4.4f, 4.6f);
         nvgCircle(vg, cx, ground - 11.0f, 3.3f);
@@ -678,7 +689,7 @@ void paint_village(V* vg, float width, float height, int hour, bool dark)
     for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
     {
         const float cx = place_x(x, index);
-        if (festive::skyline_at(index, cx, edge) != festive::Skyline::SNOWMAN)
+        if (festive::skyline_at(index, cx, ground_now()) != festive::Skyline::SNOWMAN)
             continue;
         nvgRect(vg, cx - 1.9f, ground - 21.4f, 3.8f, 3.4f);
         nvgRect(vg, cx - 3.0f, ground - 18.2f, 6.0f, 1.0f);
@@ -692,7 +703,7 @@ void paint_village(V* vg, float width, float height, int hour, bool dark)
     for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
     {
         const float cx = place_x(x, index);
-        if (festive::skyline_at(index, cx, edge) != festive::Skyline::SNOWMAN)
+        if (festive::skyline_at(index, cx, ground_now()) != festive::Skyline::SNOWMAN)
             continue;
         nvgRect(vg, cx - 3.0f, ground - 14.0f, 6.0f, 1.4f);
         nvgRect(vg, cx + 1.2f, ground - 14.0f, 1.4f, 3.6f);
@@ -718,7 +729,7 @@ void draw_village_lights(NVGcontext* vg, float width, float height, double secon
         for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
         {
             const float cx = place_x(x, index);
-            if (index % 2 != 0 || festive::skyline_at(index, cx, edge) != festive::Skyline::HOUSE)
+            if (index % 2 != 0 || festive::skyline_at(index, cx, ground_now()) != festive::Skyline::HOUSE)
                 continue;
             const float top = ground - festive::house_height(index) * VILLAGE + 1.2f;
             for (int puff = 0; puff < festive::SMOKE_PUFFS; puff++)
@@ -736,7 +747,7 @@ void draw_village_lights(NVGcontext* vg, float width, float height, double secon
     for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
     {
         const float cx = place_x(x, index);
-        if (festive::skyline_at(index, cx, edge) != festive::Skyline::LAMP)
+        if (festive::skyline_at(index, cx, ground_now()) != festive::Skyline::LAMP)
             continue;
         const float cy = ground - LAMP_HEIGHT - 1.0f;
         if (night)
@@ -759,7 +770,7 @@ void draw_village_lights(NVGcontext* vg, float width, float height, double secon
         for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
         {
             const float cx = place_x(x, index);
-            if (festive::skyline_at(index, cx, edge) != festive::Skyline::SNOWMAN)
+            if (festive::skyline_at(index, cx, ground_now()) != festive::Skyline::SNOWMAN)
                 continue;
             nvgCircle(vg, cx, ground - 4.4f, 4.6f);
             nvgCircle(vg, cx, ground - 11.0f, 3.3f);
@@ -813,44 +824,84 @@ void paint_frieze(V* vg, float width, float height, int hour, bool dark)
     paint_village(vg, width, height, hour, dark);
 }
 
+// A frieze painted off the main thread, and what it needs from it
+struct Painting
+{
+    FriezeKey key;
+    std::atomic<bool> done{ false };
+    int w = 0, h = 0;
+    std::vector<unsigned char> pixels;
+};
+std::shared_ptr<Painting> painting_now;   // the one being painted, if any (the UI thread's)
+
+void paint_in_background(const FriezeKey& key)
+{
+    auto job = std::make_shared<Painting>();
+    job->key = key;
+    painting_now = job;
+    ui::in_background("festive frieze", [job]()
+    {
+        const aurore::Time from = aurore::getCPUTimeUsec();
+        const FriezeKey& k = job->key;
+        Raster raster;
+        raster.init(0.0f, k.height - FRIEZE_HEIGHT, k.width, FRIEZE_HEIGHT, FRIEZE_SCALE);
+        painting = &k.ground;
+        paint_frieze(&raster, k.width, k.height, k.hour, k.dark);
+        painting = nullptr;
+        job->w = raster.w;
+        job->h = raster.h;
+        job->pixels.resize((size_t)raster.w * raster.h * 4);
+        for (size_t i = 0; i < job->pixels.size(); i++)
+            job->pixels[i] = (unsigned char)std::lround(std::min(std::max(raster.rgba[i], 0.0f), 1.0f) * 255.0f);
+        klog::debug("festive", "frieze {}x{} painted in {} ms", raster.w, raster.h, (long long)((aurore::getCPUTimeUsec() - from) / 1000));
+        job->done = true;
+    });
+}
+
+// Takes the painted frieze, if the thread is done, into an image (the UI
+// thread's: the images belong to its context). True when there is a new one.
+bool collect_frieze(NVGcontext* vg)
+{
+    if (!painting_now || !painting_now->done)
+        return false;
+    const std::shared_ptr<Painting> job = painting_now;
+    painting_now.reset();
+    const int image = nvgCreateImageRGBA(vg, job->w, job->h, NVG_IMAGE_PREMULTIPLIED, job->pixels.data());
+    if (image == 0)
+        return false;
+    friezes.insert(friezes.begin(), Frieze{ job->key, image });
+    while ((int)friezes.size() > FRIEZE_KEEP)
+    {
+        nvgDeleteImage(vg, friezes.back().image);
+        friezes.pop_back();
+    }
+    return true;
+}
+
+// The frieze for this ground: kept, or painted on a thread of its own while the
+// last one that was kept stays on (the first time, no frieze for a few frames
+// and the lights on their own)
 void draw_frieze(NVGcontext* vg, float width, float height, int hour, bool dark)
 {
+    collect_frieze(vg);
     FriezeKey key;
     key.width  = width;
     key.height = height;
     key.dark   = dark;
     key.hour   = hour;
     key.ground = edge;
+    bool have = false;
     for (size_t i = 0; i < friezes.size(); i++)
         if (friezes[i].key == key)
         {
             std::rotate(friezes.begin(), friezes.begin() + (long)i, friezes.begin() + (long)i + 1);
+            have = true;
             break;
         }
-    if (friezes.empty() || !(friezes.front().key == key))
-    {
-        const aurore::Time from = aurore::getCPUTimeUsec();
-        Raster raster;
-        raster.init(0.0f, height - FRIEZE_HEIGHT, width, FRIEZE_HEIGHT, FRIEZE_SCALE);
-        paint_frieze(&raster, width, height, hour, dark);
-        std::vector<unsigned char> pixels((size_t)raster.w * raster.h * 4);
-        for (size_t i = 0; i < pixels.size(); i++)
-            pixels[i] = (unsigned char)std::lround(std::min(std::max(raster.rgba[i], 0.0f), 1.0f) * 255.0f);
-        const int image = nvgCreateImageRGBA(vg, raster.w, raster.h, NVG_IMAGE_PREMULTIPLIED, pixels.data());
-        klog::debug("festive", "frieze {}x{} painted in {} ms (image {}, {} kept)", raster.w, raster.h, (long long)((aurore::getCPUTimeUsec() - from) / 1000), image, friezes.size());
-        if (image == 0)
-        {
-            // No image to keep: the paths themselves, as before
-            paint_frieze(vg, width, height, hour, dark);
-            return;
-        }
-        friezes.insert(friezes.begin(), Frieze{ key, image });
-        while ((int)friezes.size() > FRIEZE_KEEP)
-        {
-            nvgDeleteImage(vg, friezes.back().image);
-            friezes.pop_back();
-        }
-    }
+    if (!have && (!painting_now || !(painting_now->key == key)) && (!painting_now || painting_now->done))
+        paint_in_background(key);
+    if (friezes.empty())
+        return;
     nvgBeginPath(vg);
     nvgRect(vg, 0.0f, height - FRIEZE_HEIGHT, width, FRIEZE_HEIGHT);
     nvgFillPaint(vg, nvgImagePattern(vg, 0.0f, height - FRIEZE_HEIGHT, width, FRIEZE_HEIGHT, 0.0f, friezes.front().image, 1.0f));
@@ -1430,6 +1481,9 @@ void on_run_loop()
 {
     if (!kit_settings::get().festive || today() == festive::Season::NONE)
         return;
+    // A frieze that a thread has painted wants a redraw to show (redraw on demand draws none of its own)
+    if (painting_now && painting_now->done)
+        aurore::Application::requestRedraw();
     if (cost_frames >= 200)
     {
         klog::debug("festive", "decor: {} frames drawn, {} us of CPU a frame", cost_frames, (long long)(cost_us / cost_frames));
