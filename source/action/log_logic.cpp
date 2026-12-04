@@ -109,6 +109,11 @@ bool matches(const Line& l, const Filter& f)
     return true;
 }
 
+int default_view_level(bool developer)
+{
+    return developer ? VERBOSE : INFO;
+}
+
 std::vector<Line> merge(std::vector<Line> a, char origin_a, std::vector<Line> b, char origin_b)
 {
     struct Keyed

@@ -55,6 +55,12 @@ struct Filter
 };
 bool matches(const Line& l, const Filter& f);
 
+// The level the journal screen opens on (and its export keeps): every level the
+// screen offers, so what the files hold is shown, not only what is recorded now
+// (the level may have been raised for a while and set back since: those Debug
+// and Verbose lines are still in the file).
+int default_view_level(bool developer);
+
 // Two sources on one timeline: `a` then `b`, ordered by their time (a line with
 // none follows the one before it), the order of each kept for equal times.
 // `origin_a` and `origin_b` tag the lines.
