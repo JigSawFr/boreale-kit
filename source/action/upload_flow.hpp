@@ -24,4 +24,9 @@ void send_report(const std::string& report);
 // sign-in and confirmation; then its link and its QR code.
 void send_list(const std::string& name, const std::string& text, const std::string& what);
 
+// Sends a journal's lines, `text`, as the files of a secret gist described as
+// `what`: cut in files of 256 KB (log_upload::journal_parts), up to 1 MB, the
+// newest lines kept when it is longer. The same sign-in and confirmation.
+void send_journal(const std::string& stem, const std::string& text, const std::string& what);
+
 }   // namespace upload_flow

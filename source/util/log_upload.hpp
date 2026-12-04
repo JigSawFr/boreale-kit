@@ -98,6 +98,20 @@ std::vector<std::string> saved_reports(size_t limit = 10);
 // notice, the ones after it left out, and *truncated set.
 std::vector<Part> gist_files(const std::vector<Part>& parts, size_t max_bytes, bool* truncated = nullptr);
 
+// What a journal share takes: more than a report (the lines are the point), cut
+// in files of JOURNAL_CHUNK_BYTES (GitHub shows a long file cut, and a gist's
+// files are read one by one).
+constexpr size_t JOURNAL_MAX_BYTES = 1024 * 1024;
+constexpr size_t JOURNAL_CHUNK_BYTES = 256 * 1024;
+
+// `text`, a journal's lines, as the parts of a gist: "<stem>.txt" when it fits
+// one chunk, else "<stem>_1of3.txt", "<stem>_2of3.txt"… cut between lines
+// (a line longer than a chunk is cut on a whole character). When it is longer
+// than `max_bytes` the oldest lines go, with a first line saying how many, and
+// *cut is set: the end of a journal is what matters.
+std::vector<Part> journal_parts(const std::string& stem, const std::string& text, bool* cut = nullptr,
+                                size_t max_bytes = JOURNAL_MAX_BYTES, size_t chunk_bytes = JOURNAL_CHUNK_BYTES);
+
 // The bytes of the files' content, together.
 size_t total_bytes(const std::vector<Part>& files);
 

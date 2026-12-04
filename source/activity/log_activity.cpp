@@ -15,6 +15,7 @@
 #include "kit_text.hpp"
 #include "ui/app_hooks.hpp"
 #include "ui/ui.hpp"
+#include "util/log_files.hpp"
 #include "util/log_tail.hpp"
 #include "util/paths.hpp"
 #include "util/session_log.hpp"
@@ -26,6 +27,11 @@ namespace
 // What the screen reads at most, and what is built per row.
 constexpr size_t MAX_LINES = 1500;
 constexpr float  ROW_HEIGHT = 30;
+
+// What a share of the whole file reads at most (a run's files: up to 10 parts
+// of 2 MB under the logs' largest setting); the gist then keeps the newest
+// 1 MB (log_upload::journal_parts).
+constexpr size_t WHOLE_BYTES = 4 * 1024 * 1024;
 
 // What was last chosen, kept while the app runs.
 int  s_level = -1;      // -1: every level the screen offers (log_logic::default_view_level)
@@ -130,13 +136,17 @@ std::string source_label(LogActivity::Source s)
 }
 
 // The lines of this run's session file (or what memory holds when the card
-// refused it), oldest first.
-std::vector<log_logic::Line> read_app()
+// refused it), oldest first; the whole file with its rotated parts when `whole`
+// (a share), else the last MAX_LINES.
+std::vector<log_logic::Line> read_app(bool whole)
 {
     session_log::flush();
     const std::string name = session_log::current_name();
     std::string text;
-    if (!name.empty()) text = log_tail::read(paths::sessions_dir() + "/" + name, MAX_LINES);
+    if (!name.empty()) {
+        const std::string path = paths::sessions_dir() + "/" + name;
+        text = whole ? log_tail::read_all(path, WHOLE_BYTES, log_files::MAX_PARTS) : log_tail::read(path, MAX_LINES);
+    }
     if (text.empty()) text = session_log::recent();
     std::vector<log_logic::Line> lines = log_logic::parse_text(text);
     // The run's start, as a marker on top of what this run wrote.
@@ -152,11 +162,15 @@ std::vector<log_logic::Line> read_app()
 
 // The agent's file (its history) and what it answers now over IPC (the file
 // lags by a few seconds), without the lines both hold.
-std::vector<log_logic::Line> read_agent()
+std::vector<log_logic::Line> read_agent(bool whole)
 {
     const auto& hooks = ui::app_hooks::get();
     std::vector<log_logic::Line> out;
-    if (hooks.agent_log_file) out = log_logic::parse_text(log_tail::read(hooks.agent_log_file(), MAX_LINES));
+    if (hooks.agent_log_file) {
+        const std::string path = hooks.agent_log_file();
+        out = log_logic::parse_text(whole ? log_tail::read_all(path, WHOLE_BYTES, log_files::MAX_PARTS)
+                                          : log_tail::read(path, MAX_LINES));
+    }
     std::set<std::string> known;
     for (size_t i = out.size() > 300 ? out.size() - 300 : 0; i < out.size(); i++) known.insert(log_logic::render(out[i]));
     if (hooks.agent_log_lines) {
@@ -191,12 +205,12 @@ class LogActivity::Lines : public aurore::RecyclerDataSource
     LogActivity* owner;
 };
 
-std::vector<log_logic::Line> LogActivity::read_source()
+std::vector<log_logic::Line> LogActivity::read_source(bool whole)
 {
     switch (source) {
-        case Source::Agent: return read_agent();
-        case Source::App: return read_app();
-        default: return log_logic::merge(read_agent(), 'A', read_app(), 'P');
+        case Source::Agent: return read_agent(whole);
+        case Source::App: return read_app(whole);
+        default: return log_logic::merge(read_agent(whole), 'A', read_app(whole), 'P');
     }
 }
 
@@ -340,17 +354,58 @@ void LogActivity::next_error()
     ui::notify(kit_text::str("log/no_error"));
 }
 
-// What is shown, as a secret gist (the same sign-in and confirmation as a
-// report sent online), one line as the journal writes it.
+// A share as a secret gist (the same sign-in and confirmation as a report sent
+// online), the lines as the journal writes them: what is shown (at most the
+// last MAX_LINES, which a Verbose run fills in seconds), or the whole file read
+// again from the SD card, through the screen's filters or at every level, and
+// the previous run's when it ended with no end line (a crash, the console
+// turned off), whose last lines are the ones that tell why.
 void LogActivity::share_shown()
 {
-    if (this->shown.empty()) {
-        ui::notify(kit_text::str("log/none_shown"));
-        return;
-    }
-    std::string text;
-    for (const log_logic::Line& l : this->shown) text += log_logic::render(l) + "\n";
-    upload_flow::send_list("journal.txt", text, kit_text::str("log/share_what"));
+    session_log::Unfinished previous;
+    const bool has_previous = session_log::unfinished(paths::sessions_dir(), session_log::current_name(), &previous);
+    std::vector<std::string> labels = { kit_text::str("log/share_shown", (int)shown.size()),
+                                        kit_text::str("log/share_whole_filtered"), kit_text::str("log/share_whole_all") };
+    if (has_previous) labels.push_back(kit_text::str("log/share_previous"));
+    const std::string previous_name = previous.name;
+    ui::pick(kit_text::str("log/share_pick"), labels, 0, [this, previous_name](int i) {
+        const std::string what = kit_text::str("log/share_what");
+        if (i == 0) {
+            if (this->shown.empty()) {
+                ui::notify(kit_text::str("log/none_shown"));
+                return;
+            }
+            std::string text;
+            for (const log_logic::Line& l : this->shown) text += log_logic::render(l) + "\n";
+            upload_flow::send_journal("journal", text, what);
+            return;
+        }
+        log_logic::Filter f;
+        f.max_level = log_logic::VERBOSE;
+        std::vector<log_logic::Line> lines;
+        std::string stem = "journal";
+        if (i == 3) {
+            // The previous run's file, with its rotated parts.
+            const std::string base = paths::sessions_dir() + "/" + previous_name;
+            lines = log_logic::parse_text(log_tail::read_all(base, WHOLE_BYTES, log_files::MAX_PARTS));
+            stem = "journal_previous";
+        } else {
+            lines = this->read_source(true);
+            if (i == 1) {
+                f.max_level = level;
+                f.module = module;
+                f.search = search;
+            }
+        }
+        size_t kept = 0;
+        const std::string text = log_logic::render_lines(lines, f, &kept);
+        aurore::Logger::info("journal: share {} of {} lines of the whole file", kept, lines.size());
+        if (text.empty()) {
+            ui::notify(kit_text::str("log/none_shown"));
+            return;
+        }
+        upload_flow::send_journal(stem, text, what);
+    });
 }
 
 void LogActivity::choose_source()
@@ -460,7 +515,7 @@ void LogActivity::reload()
 {
     // Read once per opening or choice, not per frame: the agent's answer can
     // take a moment.
-    all = read_source();
+    all = read_source(false);
     if (all.size() > MAX_LINES) all.erase(all.begin(), all.end() - (long)MAX_LINES);
     modules = log_logic::modules(all);
     if (!module.empty() && std::find(modules.begin(), modules.end(), module) == modules.end()) module.clear();

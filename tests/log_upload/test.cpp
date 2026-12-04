@@ -162,6 +162,40 @@ static void test_sessions()
     CHECK(!paths::read_ends(small, 2, 2, part));
 }
 
+static void test_journal_parts()
+{
+    bool cut = true;
+    // It fits one chunk: one file, whole.
+    auto f = log_upload::journal_parts("journal", "a\nb\n", &cut);
+    REQUIRE(f.size() == 1);
+    CHECK(!cut && f[0].name == "journal.txt" && f[0].content == "a\nb\n");
+    // Chunks of 10 bytes cut between lines, in order, none lost.
+    std::string text;
+    for (int i = 0; i < 12; i++) text += "line " + std::to_string(i % 10) + "\n";   // 7 bytes each
+    f = log_upload::journal_parts("journal", text, &cut, 1000, 20);
+    CHECK(!cut && f.size() == 6);
+    std::string joined;
+    for (const auto& p : f) {
+        CHECK(p.content.size() <= 20 && p.content.back() == '\n');
+        joined += p.content;
+    }
+    CHECK(joined == text);
+    CHECK(f.front().name == "journal_1of6.txt" && f.back().name == "journal_6of6.txt");
+    // Longer than the cap: the oldest whole lines go, and a line says how many.
+    f = log_upload::journal_parts("journal", text, &cut, 30, 1000);
+    REQUIRE(f.size() == 1);
+    CHECK(cut && f[0].content.rfind("(", 0) == 0 && f[0].content.find("older lines left out") != std::string::npos);
+    CHECK(f[0].content.size() < text.size() && f[0].content.ends_with("line 1\n"));
+    // A line longer than a chunk is cut on a character, never lost.
+    f = log_upload::journal_parts("journal", std::string(25, 'x') + "\n", &cut, 1000, 10);
+    std::string again;
+    for (const auto& p : f) again += p.content;
+    CHECK(again == std::string(25, 'x') + "\n" && f.size() >= 3);
+    // Nothing: still one file, which gist_files() reads as "(empty)".
+    f = log_upload::journal_parts("journal", "", &cut);
+    CHECK(f.size() == 1 && f[0].content.empty());
+}
+
 static void test_gist_files()
 {
     bool cut = true;
@@ -307,6 +341,7 @@ int main()
     test_crashes();
     test_sessions();
     test_gist_files();
+    test_journal_parts();
     test_reply();
     test_bodies();
     test_urls();

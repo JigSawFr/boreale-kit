@@ -57,4 +57,26 @@ std::string read(const std::string& base, size_t max_lines, size_t max_bytes, un
     return log_logic::last_lines(text, max_lines);
 }
 
+std::string read_all(const std::string& base, size_t max_bytes, unsigned max_files, bool* cut)
+{
+    if (cut) *cut = false;
+    std::string text;
+    for (unsigned n = 0; n <= max_files && text.size() < max_bytes; n++) {
+        const std::string path = n == 0 ? base : base + "." + std::to_string(n);
+        std::string part;
+        bool partial = false;
+        if (!read_end(path, max_bytes - text.size(), &part, &partial)) {
+            if (n == 0) continue;   // the current file may not be written yet
+            break;
+        }
+        text = part + text;
+        if (partial) {
+            // Older bytes of this file, and every older file, did not fit.
+            if (cut) *cut = true;
+            break;
+        }
+    }
+    return text;
+}
+
 }   // namespace log_tail

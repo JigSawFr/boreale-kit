@@ -45,7 +45,7 @@ class LogActivity : public aurore::Activity
     void share_shown();
     void toggle_live();
     void toggle_pause();
-    std::vector<log_logic::Line> read_source();
+    std::vector<log_logic::Line> read_source(bool whole = false);
     void schedule_tick();
     void tick();
     void choose_source();

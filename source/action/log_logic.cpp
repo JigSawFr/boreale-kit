@@ -109,6 +109,20 @@ bool matches(const Line& l, const Filter& f)
     return true;
 }
 
+std::string render_lines(const std::vector<Line>& lines, const Filter& f, size_t* kept)
+{
+    std::string out;
+    size_t n = 0;
+    for (const Line& l : lines) {
+        if (!matches(l, f)) continue;
+        out += render(l);
+        out += '\n';
+        n++;
+    }
+    if (kept) *kept = n;
+    return out;
+}
+
 int default_view_level(bool developer)
 {
     return developer ? VERBOSE : INFO;

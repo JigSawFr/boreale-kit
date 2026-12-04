@@ -175,6 +175,45 @@ std::vector<Part> atmosphere_crashes(std::time_t now, int days, size_t limit)
     return out;
 }
 
+std::vector<Part> journal_parts(const std::string& stem, const std::string& text, bool* cut, size_t max_bytes,
+                                size_t chunk_bytes)
+{
+    if (cut) *cut = false;
+    std::string body = text;
+    if (body.size() > max_bytes) {
+        // The newest lines that fit, from a whole line, after a line that says what went.
+        size_t from = body.size() - max_bytes;
+        const size_t nl = body.find('\n', from);
+        from = nl == std::string::npos ? body.size() : nl + 1;
+        size_t gone = 0;
+        for (size_t i = 0; i < from; i++) gone += body[i] == '\n';
+        body = "(" + std::to_string(gone) + " older lines left out: too large to send whole)\n" + body.substr(from);
+        if (cut) *cut = true;
+    }
+    if (body.empty()) return { { stem + ".txt", body } };
+    std::vector<std::string> chunks;
+    for (size_t at = 0; at < body.size();) {
+        size_t end = std::min(body.size(), at + chunk_bytes);
+        if (end < body.size()) {
+            // Between lines when there is one in this chunk, else on a character.
+            const size_t nl = body.rfind('\n', end - 1);
+            if (nl != std::string::npos && nl >= at) end = nl + 1;
+            else end = utf8::boundary_before(body, end);
+            if (end <= at) end = std::min(body.size(), at + chunk_bytes);   // never stuck
+        }
+        chunks.push_back(body.substr(at, end - at));
+        at = end;
+    }
+    std::vector<Part> out;
+    for (size_t i = 0; i < chunks.size(); i++) {
+        const std::string name = chunks.size() == 1
+            ? stem + ".txt"
+            : stem + "_" + std::to_string(i + 1) + "of" + std::to_string(chunks.size()) + ".txt";
+        out.push_back({ name, std::move(chunks[i]) });
+    }
+    return out;
+}
+
 std::vector<Part> gist_files(const std::vector<Part>& parts, size_t max_bytes, bool* truncated)
 {
     std::vector<Part> out;
