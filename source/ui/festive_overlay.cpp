@@ -5,21 +5,26 @@
 #include <aurore.hpp>
 #include <aurore/cadran/ui/hooks.hpp>
 #include <algorithm>
+#include <atomic>
 #include <cmath>
+#include <memory>
 #include <ctime>
+#include <utility>
+#include <vector>
 
 #include "kit_settings.hpp"
 #include "kit_text.hpp"
 #include "util/paths.hpp"
 #include "ui/ui.hpp"
 #include "util/festive.hpp"
+#include "util/klog.hpp"
 
 namespace
 {
 
 constexpr aurore::Time SECOND   = 1000000;
-constexpr aurore::Time PERIOD   = SECOND / 30;      // the lights move 30 times a second
-constexpr aurore::Time IDLE     = 60 * SECOND;      // then they rest, lit, until the next input
+constexpr aurore::Time PERIOD   = SECOND / 15;      // the lights move 15 times a second (30 asked a redraw of the whole screen, decor included, every other frame at 60)
+constexpr aurore::Time IDLE     = 25 * SECOND;      // then they rest, lit, until the next input
 constexpr int GREETING_FRAMES   = 240;              // a few seconds in, after the start-up screens
 constexpr float GARLAND_SWAG    = 160.0f;
 constexpr float GARLAND_SAG     = 12.0f;
@@ -40,6 +45,10 @@ bool installed      = false;
 bool greeted        = false;     // asked this run (the marker file says the day)
 int frames_since    = 0;
 aurore::Time asked  = 0;     // when the last redraw was asked for
+
+// What the decor's drawing cost in CPU time since it was last logged (Debug, every 10 s of drawing)
+aurore::Time cost_us = 0;
+int cost_frames      = 0;
 
 // The day, read once a minute (a console wakes up on another day)
 bool gift_day = false;   // 24 and 25 December, read with the day
@@ -68,6 +77,15 @@ festive::Season today()
 // big tree goes (festive::ground_for)
 festive::Ground edge;
 
+// The ground the frieze is being painted on, by the thread that paints it
+// (the drawing code reads it through ground_now(); the live parts read `edge`)
+thread_local const festive::Ground* painting = nullptr;
+
+const festive::Ground& ground_now()
+{
+    return painting ? *painting : edge;
+}
+
 NVGcolor faded(NVGcolor color, float alpha)
 {
     color.a *= alpha;
@@ -78,6 +96,209 @@ NVGcolor lighter(NVGcolor color, float amount)
 {
     return nvgRGBAf(color.r + (1.0f - color.r) * amount, color.g + (1.0f - color.g) * amount, color.b + (1.0f - color.b) * amount, color.a);
 }
+
+// Counts the CPU time of a draw into cost_us (the frame once, from the overlay)
+struct DrawCost
+{
+    aurore::Time from = aurore::getCPUTimeUsec();
+    bool frame;
+    explicit DrawCost(bool counts_frame) : frame(counts_frame) {}
+    ~DrawCost()
+    {
+        cost_us += aurore::getCPUTimeUsec() - from;
+        if (frame)
+            cost_frames++;
+    }
+};
+
+// A software canvas for the frieze along the bottom edge: it answers the few
+// nvg* calls the frieze's drawing makes (paths of lines, rectangles, circles
+// and ellipses, filled in one colour), so the same code can paint it once
+// into a bitmap. The bitmap is then one draw call a frame, where the paths
+// were more than a thousand. Every subpath counts as solid (as nanovg makes
+// them), a fill is their union, edges are anti-aliased by coverage.
+struct Raster
+{
+    static constexpr int SUB = 4;                    // sub-scanlines a pixel row
+    float scale = 2.0f;                              // pixels a layout unit
+    float left = 0.0f, top = 0.0f;                   // the layout point of the pixel (0, 0)
+    int w = 0, h = 0;
+    std::vector<float> rgba;                         // premultiplied
+    std::vector<float> cover;                        // one row's coverage
+    std::vector<std::vector<std::pair<float, int>>> crossings;   // a sub-scanline's edge crossings (x, winding)
+    std::vector<std::pair<float, float>> poly;       // the subpath being drawn
+    struct Edge
+    {
+        float x0, y0, x1, y1;
+        int dir;
+    };
+    std::vector<Edge> edges;
+    NVGcolor color = nvgRGBA(0, 0, 0, 0);
+
+    void init(float left_, float top_, float width, float height, float scale_)
+    {
+        scale = scale_;
+        left  = left_;
+        top   = top_;
+        w     = (int)std::ceil(width * scale);
+        h     = (int)std::ceil(height * scale);
+        rgba.assign((size_t)w * h * 4, 0.0f);
+        cover.assign((size_t)w, 0.0f);
+        crossings.assign((size_t)h * SUB, {});
+    }
+
+    void finish_subpath()
+    {
+        const size_t n = poly.size();
+        if (n >= 3)
+        {
+            double area = 0.0;
+            for (size_t i = 0; i < n; i++)
+            {
+                const auto& a = poly[i];
+                const auto& b = poly[(i + 1) % n];
+                area += (double)a.first * b.second - (double)b.first * a.second;
+            }
+            // A solid subpath whichever way it was drawn: the edges' direction is the winding
+            const int flip = area < 0.0 ? -1 : 1;
+            for (size_t i = 0; i < n; i++)
+            {
+                const auto& a = poly[i];
+                const auto& b = poly[(i + 1) % n];
+                if (a.second == b.second)
+                    continue;
+                const int dir = (b.second > a.second ? 1 : -1) * flip;
+                edges.push_back(a.second < b.second ? Edge{ a.first, a.second, b.first, b.second, dir } : Edge{ b.first, b.second, a.first, a.second, dir });
+            }
+        }
+        poly.clear();
+    }
+
+    void begin()
+    {
+        poly.clear();
+        edges.clear();
+    }
+    void move(float x, float y)
+    {
+        finish_subpath();
+        poly.push_back({ (x - left) * scale, (y - top) * scale });
+    }
+    void line(float x, float y)
+    {
+        poly.push_back({ (x - left) * scale, (y - top) * scale });
+    }
+    void rect(float x, float y, float rw, float rh)
+    {
+        move(x, y);
+        line(x, y + rh);
+        line(x + rw, y + rh);
+        line(x + rw, y);
+        finish_subpath();
+    }
+    void ellipse(float cx, float cy, float rx, float ry)
+    {
+        const float biggest = std::max(rx, ry);
+        const int n         = biggest < 1.5f ? 10 : (biggest < 5.0f ? 16 : (biggest < 12.0f ? 24 : 36));
+        move(cx + rx, cy);
+        for (int i = 1; i < n; i++)
+        {
+            const float a = 6.2831853f * (float)i / (float)n;
+            line(cx + rx * std::cos(a), cy + ry * std::sin(a));
+        }
+        finish_subpath();
+    }
+
+    void add_span(float xa, float xb)
+    {
+        xa = std::max(xa, 0.0f);
+        xb = std::min(xb, (float)w);
+        if (xb <= xa)
+            return;
+        const int ia = (int)xa;
+        const int ib = std::min((int)xb, w - 1);
+        const float k = 1.0f / (float)SUB;
+        if (ia == ib)
+        {
+            cover[ia] += (xb - xa) * k;
+            return;
+        }
+        cover[ia] += ((float)(ia + 1) - xa) * k;
+        for (int x = ia + 1; x < ib; x++)
+            cover[x] += k;
+        cover[ib] += (xb - (float)ib) * k;
+    }
+
+    void fill()
+    {
+        finish_subpath();
+        if (edges.empty())
+            return;
+        for (auto& row : crossings)
+            row.clear();
+        for (const Edge& e : edges)
+        {
+            // The sub-scanlines whose centre is in [y0, y1)
+            const int ja = std::max(0, (int)std::ceil(e.y0 * SUB - 0.5f));
+            const int jb = std::min(h * SUB - 1, (int)std::ceil(e.y1 * SUB - 0.5f) - 1);
+            for (int j = ja; j <= jb; j++)
+            {
+                const float y = ((float)j + 0.5f) / (float)SUB;
+                crossings[(size_t)j].push_back({ e.x0 + (e.x1 - e.x0) * (y - e.y0) / (e.y1 - e.y0), e.dir });
+            }
+        }
+        if (color.a <= 0.0f)
+            return;
+        for (int row = 0; row < h; row++)
+        {
+            bool any = false;
+            for (int sub = 0; sub < SUB; sub++)
+            {
+                auto& cr = crossings[(size_t)row * SUB + sub];
+                if (cr.empty())
+                    continue;
+                std::sort(cr.begin(), cr.end());
+                int wind = 0;
+                for (size_t i = 0; i + 1 < cr.size(); i++)
+                {
+                    wind += cr[i].second;
+                    if (wind != 0)
+                    {
+                        add_span(cr[i].first, cr[i + 1].first);
+                        any = true;
+                    }
+                }
+            }
+            if (!any)
+                continue;
+            float* px = &rgba[(size_t)row * w * 4];
+            for (int x = 0; x < w; x++, px += 4)
+            {
+                const float c = cover[x];
+                if (c <= 0.0f)
+                    continue;
+                cover[x]      = 0.0f;
+                const float a = std::min(c, 1.0f) * color.a;
+                const float k = 1.0f - a;
+                px[0]         = color.r * a + px[0] * k;
+                px[1]         = color.g * a + px[1] * k;
+                px[2]         = color.b * a + px[2] * k;
+                px[3]         = a + px[3] * k;
+            }
+        }
+    }
+};
+
+// The nvg* calls of the frieze's drawing, answered by the Raster
+void nvgBeginPath(Raster* r) { r->begin(); }
+void nvgMoveTo(Raster* r, float x, float y) { r->move(x, y); }
+void nvgLineTo(Raster* r, float x, float y) { r->line(x, y); }
+void nvgClosePath(Raster* r) { r->finish_subpath(); }
+void nvgRect(Raster* r, float x, float y, float w, float h) { r->rect(x, y, w, h); }
+void nvgCircle(Raster* r, float x, float y, float rad) { r->ellipse(x, y, rad, rad); }
+void nvgEllipse(Raster* r, float x, float y, float rx, float ry) { r->ellipse(x, y, rx, ry); }
+void nvgFillColor(Raster* r, NVGcolor c) { r->color = c; }
+void nvgFill(Raster* r) { r->fill(); }
 
 float cord_y(float x)
 {
@@ -124,31 +345,39 @@ float place_x(float x, int index)
 
 // The far row behind the firs: a low snowy ridge with small firs on it, pale
 // (one path, one fill), so that the bottom edge has some depth
-void draw_back_row(NVGcontext* vg, float width, float height, bool dark)
+template <class V>
+void paint_back_row(V* vg, float width, float height, bool dark)
 {
     const float ground = height - ROAD;
     const auto ridge   = [ground](float x) { return ground - 7.0f - 3.0f * std::sin(x / 97.0f) - 2.0f * std::sin(x / 41.0f + 1.3f); };
+    // The small firs are teeth of the ridge's outline, not paths of their own
+    // (a path is two or more draw calls, the outline one)
     nvgBeginPath(vg);
     nvgMoveTo(vg, 0.0f, ground);
+    float next_tree = 6.0f;
+    int index       = 0;
     for (float x = 0.0f; x <= width + 8.0f; x += 8.0f)
+    {
+        while (next_tree < x + 8.0f && next_tree < width)
+        {
+            const float tall = 5.0f + 0.4f * (festive::fir_height(index + 2000) - 15.0f);   // 5 to 9
+            const float base = ridge(next_tree) + 1.0f;
+            nvgLineTo(vg, next_tree - 4.0f, base);
+            nvgLineTo(vg, next_tree, base - tall);
+            nvgLineTo(vg, next_tree + 4.0f, base);
+            next_tree += 13.0f;
+            index++;
+        }
         nvgLineTo(vg, x, ridge(x));
+    }
     nvgLineTo(vg, width + 8.0f, ground);
     nvgClosePath(vg);
-    int index = 0;
-    for (float x = 6.0f; x < width; x += 13.0f, index++)
-    {
-        const float tall = 5.0f + 0.4f * (festive::fir_height(index + 2000) - 15.0f);   // 5 to 9
-        const float base = ridge(x) + 1.0f;
-        nvgMoveTo(vg, x, base - tall);
-        nvgLineTo(vg, x + 4.0f, base);
-        nvgLineTo(vg, x - 4.0f, base);
-        nvgClosePath(vg);
-    }
     nvgFillColor(vg, dark ? nvgRGBA(36, 60, 76, 215) : nvgRGBA(160, 186, 182, 215));
     nvgFill(vg);
 }
 
-void draw_firs(NVGcontext* vg, float width, float height, double seconds, bool chase, bool dark)
+template <class V>
+void paint_firs(V* vg, float width, float height, bool dark)
 {
     const float ground = height - ROAD;   // the road runs along the bottom edge
     const NVGcolor shades[2] = { dark ? nvgRGBA(21, 74, 48, 235) : nvgRGBA(29, 107, 69, 235), dark ? nvgRGBA(33, 100, 64, 235) : nvgRGBA(47, 130, 86, 235) };
@@ -159,20 +388,33 @@ void draw_firs(NVGcontext* vg, float width, float height, double seconds, bool c
         for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
         {
             const float cx = place_x(x, index);
-            if (index % 2 != pass || festive::skyline_at(index, cx, edge) != festive::Skyline::FIR)
+            if (index % 2 != pass || festive::skyline_at(index, cx, ground_now()) != festive::Skyline::FIR)
                 continue;
+            // The three tiers are one outline: the tiers stand a pixel or so
+            // apart, so the notch between two is a flat step, and the trunk is
+            // hidden by the lowest tier (one subpath a fir, not four)
             const float tall = festive::fir_height(index);
+            float top[3], base[3], spread[3];
             for (int tier = 0; tier < 3; tier++)
             {
-                const float top    = ground - tall * (1.0f - 0.28f * tier) + tier * 3.0f;
-                const float base   = ground - tall * (0.62f - 0.30f * tier) + tier * 3.0f;
-                const float spread = 5.0f + 3.0f * (tier + 1);
-                nvgMoveTo(vg, cx, top);
-                nvgLineTo(vg, cx + spread, base);
-                nvgLineTo(vg, cx - spread, base);
-                nvgClosePath(vg);
+                top[tier]    = ground - tall * (1.0f - 0.28f * tier) + tier * 3.0f;
+                base[tier]   = ground - tall * (0.62f - 0.30f * tier) + tier * 3.0f;
+                spread[tier] = 5.0f + 3.0f * (tier + 1);
             }
-            nvgRect(vg, cx - 1.2f, ground - 3.0f, 2.4f, 3.0f);
+            nvgMoveTo(vg, cx, top[0]);
+            for (int tier = 0; tier < 3; tier++)
+            {
+                nvgLineTo(vg, cx + spread[tier], base[tier]);
+                if (tier < 2)
+                    nvgLineTo(vg, cx, top[tier + 1]);
+            }
+            nvgLineTo(vg, cx - spread[2], base[2]);
+            for (int tier = 1; tier >= 0; tier--)
+            {
+                nvgLineTo(vg, cx, top[tier + 1]);
+                nvgLineTo(vg, cx - spread[tier], base[tier]);
+            }
+            nvgClosePath(vg);
         }
         nvgFillColor(vg, shades[pass]);
         nvgFill(vg);
@@ -183,7 +425,7 @@ void draw_firs(NVGcontext* vg, float width, float height, double seconds, bool c
     for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, cap_index++)
     {
         const float cx = place_x(x, cap_index);
-        if (festive::skyline_at(cap_index, cx, edge) != festive::Skyline::FIR)
+        if (festive::skyline_at(cap_index, cx, ground_now()) != festive::Skyline::FIR)
             continue;
         const float tall = festive::fir_height(cap_index);
         for (int tier = 0; tier < 3; tier++)
@@ -202,12 +444,17 @@ void draw_firs(NVGcontext* vg, float width, float height, double seconds, bool c
     }
     nvgFillColor(vg, nvgRGBA(246, 250, 255, 240));
     nvgFill(vg);
-    // A few lit bulbs on the firs
+}
+
+// The lit bulbs on some firs: they change with the lights, so they stay live
+void draw_fir_bulbs(NVGcontext* vg, float width, float height, double seconds, bool chase)
+{
+    const float ground = height - ROAD;
     int index = 0;
     for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
     {
         const float cx = place_x(x, index);
-        if (index % 3 != 1 || festive::skyline_at(index, cx, edge) != festive::Skyline::FIR)
+        if (index % 3 != 1 || festive::skyline_at(index, cx, ground_now()) != festive::Skyline::FIR)
             continue;
         const float cy  = ground - festive::fir_height(index) * 0.45f;
         const float lit = chase ? 0.45f + 0.55f * (0.5f + 0.5f * std::sin((float)(6.283185307179586 * (seconds / 1.7 + index * 0.31)))) : 1.0f;
@@ -220,10 +467,11 @@ void draw_firs(NVGcontext* vg, float width, float height, double seconds, bool c
 
 // The big decorated tree, at festive::BIG_TREE_AT of the width: four snowy
 // tiers, a few bulbs and a star on top (which glows while the lights chase)
-void draw_big_tree(NVGcontext* vg, float height, double seconds, bool chase, bool dark)
+template <class V>
+void paint_big_tree(V* vg, float height, bool dark)
 {
     const float ground    = height - ROAD;
-    const float cx        = edge.tree_x;
+    const float cx        = ground_now().tree_x;
     const float tops[4]   = { 1.0f, 0.78f, 0.56f, 0.34f };
     const float bases[4]  = { 0.66f, 0.44f, 0.22f, 0.06f };
     const float spreads[4] = { 7.0f, 11.0f, 15.0f, 19.0f };
@@ -253,6 +501,15 @@ void draw_big_tree(NVGcontext* vg, float height, double seconds, bool chase, boo
     }
     nvgFillColor(vg, nvgRGBA(246, 250, 255, 240));
     nvgFill(vg);
+}
+
+// Its bulbs and star change with the lights: live
+void draw_big_tree_lights(NVGcontext* vg, float height, double seconds, bool chase)
+{
+    const float ground     = height - ROAD;
+    const float cx         = ground_now().tree_x;
+    const float bases[4]   = { 0.66f, 0.44f, 0.22f, 0.06f };
+    const float spreads[4] = { 7.0f, 11.0f, 15.0f, 19.0f };
     // Bulbs along the lower edge of the three lower tiers
     for (int tier = 1; tier < 4; tier++)
         for (int k = 0; k <= tier; k++)
@@ -293,7 +550,8 @@ void draw_big_tree(NVGcontext* vg, float height, double seconds, bool chase, boo
 // the chimney while motion is allowed), lamp posts lit at night and
 // snowmen. Each kind is one path and one fill (the lamps' glow apart),
 // nothing allocated.
-void draw_village(NVGcontext* vg, float width, float height, double seconds, bool chase, float fade, int hour, bool dark)
+template <class V>
+void paint_village(V* vg, float width, float height, int hour, bool dark)
 {
     const float ground = height - ROAD;
     const bool night   = festive::is_night(hour);
@@ -320,7 +578,7 @@ void draw_village(NVGcontext* vg, float width, float height, double seconds, boo
         for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
         {
             const float cx = place_x(x, index);
-            if (index % 2 != pass || festive::skyline_at(index, cx, edge) != festive::Skyline::HOUSE)
+            if (index % 2 != pass || festive::skyline_at(index, cx, ground_now()) != festive::Skyline::HOUSE)
                 continue;
             const float tall = festive::house_height(index) * VILLAGE;
             const float body = tall * 0.6f;
@@ -336,7 +594,7 @@ void draw_village(NVGcontext* vg, float width, float height, double seconds, boo
     for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
     {
         const float cx = place_x(x, index);
-        if (festive::skyline_at(index, cx, edge) != festive::Skyline::HOUSE)
+        if (festive::skyline_at(index, cx, ground_now()) != festive::Skyline::HOUSE)
             continue;
         const float tall = festive::house_height(index) * VILLAGE;
         const float eave = ground - tall * 0.6f;
@@ -352,7 +610,7 @@ void draw_village(NVGcontext* vg, float width, float height, double seconds, boo
     for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
     {
         const float cx = place_x(x, index);
-        if (festive::skyline_at(index, cx, edge) != festive::Skyline::HOUSE)
+        if (festive::skyline_at(index, cx, ground_now()) != festive::Skyline::HOUSE)
             continue;
         const float tall = festive::house_height(index) * VILLAGE;
         const float peak = ground - tall;
@@ -371,7 +629,7 @@ void draw_village(NVGcontext* vg, float width, float height, double seconds, boo
         for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
         {
             const float cx = place_x(x, index);
-            if (festive::skyline_at(index, cx, edge) != festive::Skyline::HOUSE || festive::window_lit(index, hour) != (lit == 1))
+            if (festive::skyline_at(index, cx, ground_now()) != festive::Skyline::HOUSE || festive::window_lit(index, hour) != (lit == 1))
                 continue;
             const float body = festive::house_height(index) * VILLAGE * 0.6f;
             nvgRect(vg, cx - 3.0f, ground - body * 0.7f, 6.0f, 5.4f);
@@ -387,7 +645,7 @@ void draw_village(NVGcontext* vg, float width, float height, double seconds, boo
         for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
         {
             const float cx = place_x(x, index);
-            if (index % 3 != 0 || festive::skyline_at(index, cx, edge) != festive::Skyline::HOUSE)
+            if (index % 3 != 0 || festive::skyline_at(index, cx, ground_now()) != festive::Skyline::HOUSE)
                 continue;
             const float eave = ground - festive::house_height(index) * VILLAGE * 0.6f;
             for (int k = 0; k < 4; k++)
@@ -397,6 +655,72 @@ void draw_village(NVGcontext* vg, float width, float height, double seconds, boo
         nvgFillColor(vg, faded(BULBS[colour], night ? 1.0f : 0.75f));
         nvgFill(vg);
     }
+    // Lamp posts: poles in one path, then at night a glow and a bulb each
+    nvgBeginPath(vg);
+    index = 0;
+    for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
+    {
+        const float cx = place_x(x, index);
+        if (festive::skyline_at(index, cx, ground_now()) != festive::Skyline::LAMP)
+            continue;
+        nvgRect(vg, cx - 1.0f, ground - LAMP_HEIGHT, 2.0f, LAMP_HEIGHT);
+        nvgRect(vg, cx - 2.6f, ground - LAMP_HEIGHT - 3.6f, 5.2f, 1.4f);
+        nvgRect(vg, cx - 2.0f, ground - 2.0f, 4.0f, 2.0f);
+    }
+    nvgFillColor(vg, dark ? nvgRGBA(104, 116, 140, 245) : nvgRGBA(62, 58, 72, 245));
+    nvgFill(vg);
+
+    // Snowmen: the snow (with an outline on a light screen), a hat, a scarf
+    nvgBeginPath(vg);
+    index = 0;
+    for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
+    {
+        const float cx = place_x(x, index);
+        if (festive::skyline_at(index, cx, ground_now()) != festive::Skyline::SNOWMAN)
+            continue;
+        nvgCircle(vg, cx, ground - 4.4f, 4.6f);
+        nvgCircle(vg, cx, ground - 11.0f, 3.3f);
+        nvgCircle(vg, cx, ground - 16.0f, 2.4f);
+    }
+    nvgFillColor(vg, snow);
+    nvgFill(vg);
+    nvgBeginPath(vg);
+    index = 0;
+    for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
+    {
+        const float cx = place_x(x, index);
+        if (festive::skyline_at(index, cx, ground_now()) != festive::Skyline::SNOWMAN)
+            continue;
+        nvgRect(vg, cx - 1.9f, ground - 21.4f, 3.8f, 3.4f);
+        nvgRect(vg, cx - 3.0f, ground - 18.2f, 6.0f, 1.0f);
+        nvgCircle(vg, cx - 0.9f, ground - 16.4f, 0.45f);
+        nvgCircle(vg, cx + 0.9f, ground - 16.4f, 0.45f);
+    }
+    nvgFillColor(vg, nvgRGBA(28, 30, 38, 245));
+    nvgFill(vg);
+    nvgBeginPath(vg);
+    index = 0;
+    for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
+    {
+        const float cx = place_x(x, index);
+        if (festive::skyline_at(index, cx, ground_now()) != festive::Skyline::SNOWMAN)
+            continue;
+        nvgRect(vg, cx - 3.0f, ground - 14.0f, 6.0f, 1.4f);
+        nvgRect(vg, cx + 1.2f, ground - 14.0f, 1.4f, 3.6f);
+    }
+    nvgFillColor(vg, nvgRGB(200, 48, 58));
+    nvgFill(vg);
+}
+
+// What of the village moves with the lights or is not a plain fill: the smoke,
+// the glow and bulb of the lamps (at night), the outline of the snowmen on a
+// light screen
+void draw_village_lights(NVGcontext* vg, float width, float height, double seconds, bool chase, float fade, int hour, bool dark)
+{
+    const float ground  = height - ROAD;
+    const bool night    = festive::is_night(hour);
+    const NVGcolor warm = nvgRGBA(255, 214, 120, 255);
+    int index = 0;
     // Smoke from one chimney in two, while motion is allowed
     if (chase)
     {
@@ -405,7 +729,7 @@ void draw_village(NVGcontext* vg, float width, float height, double seconds, boo
         for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
         {
             const float cx = place_x(x, index);
-            if (index % 2 != 0 || festive::skyline_at(index, cx, edge) != festive::Skyline::HOUSE)
+            if (index % 2 != 0 || festive::skyline_at(index, cx, ground_now()) != festive::Skyline::HOUSE)
                 continue;
             const float top = ground - festive::house_height(index) * VILLAGE + 1.2f;
             for (int puff = 0; puff < festive::SMOKE_PUFFS; puff++)
@@ -418,25 +742,12 @@ void draw_village(NVGcontext* vg, float width, float height, double seconds, boo
         nvgFill(vg);
     }
 
-    // Lamp posts: poles in one path, then at night a glow and a bulb each
-    nvgBeginPath(vg);
+
     index = 0;
     for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
     {
         const float cx = place_x(x, index);
-        if (festive::skyline_at(index, cx, edge) != festive::Skyline::LAMP)
-            continue;
-        nvgRect(vg, cx - 1.0f, ground - LAMP_HEIGHT, 2.0f, LAMP_HEIGHT);
-        nvgRect(vg, cx - 2.6f, ground - LAMP_HEIGHT - 3.6f, 5.2f, 1.4f);
-        nvgRect(vg, cx - 2.0f, ground - 2.0f, 4.0f, 2.0f);
-    }
-    nvgFillColor(vg, dark ? nvgRGBA(104, 116, 140, 245) : nvgRGBA(62, 58, 72, 245));
-    nvgFill(vg);
-    index = 0;
-    for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
-    {
-        const float cx = place_x(x, index);
-        if (festive::skyline_at(index, cx, edge) != festive::Skyline::LAMP)
+        if (festive::skyline_at(index, cx, ground_now()) != festive::Skyline::LAMP)
             continue;
         const float cy = ground - LAMP_HEIGHT - 1.0f;
         if (night)
@@ -452,51 +763,148 @@ void draw_village(NVGcontext* vg, float width, float height, double seconds, boo
         nvgFill(vg);
     }
 
-    // Snowmen: the snow (with an outline on a light screen), a hat, a scarf
-    nvgBeginPath(vg);
-    index = 0;
-    for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
-    {
-        const float cx = place_x(x, index);
-        if (festive::skyline_at(index, cx, edge) != festive::Skyline::SNOWMAN)
-            continue;
-        nvgCircle(vg, cx, ground - 4.4f, 4.6f);
-        nvgCircle(vg, cx, ground - 11.0f, 3.3f);
-        nvgCircle(vg, cx, ground - 16.0f, 2.4f);
-    }
-    nvgFillColor(vg, snow);
-    nvgFill(vg);
     if (!dark)
     {
+        nvgBeginPath(vg);
+        index = 0;
+        for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
+        {
+            const float cx = place_x(x, index);
+            if (festive::skyline_at(index, cx, ground_now()) != festive::Skyline::SNOWMAN)
+                continue;
+            nvgCircle(vg, cx, ground - 4.4f, 4.6f);
+            nvgCircle(vg, cx, ground - 11.0f, 3.3f);
+            nvgCircle(vg, cx, ground - 16.0f, 2.4f);
+        }
         nvgStrokeColor(vg, nvgRGBA(140, 156, 178, 220));
         nvgStrokeWidth(vg, 0.8f);
         nvgStroke(vg);
     }
-    nvgBeginPath(vg);
-    index = 0;
-    for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
+}
+
+// The frieze as a bitmap. Its shapes only change with the width, the theme,
+// the hour (the lit windows) and the ground (the hints over it, which differ
+// from screen to screen), so it is painted once for each into a Raster and
+// drawn as one rectangle a frame; the lights and the smoke stay live on top.
+constexpr float FRIEZE_HEIGHT = 52.0f;   // from the bottom edge up: the big tree's star is the highest (44 and a bit)
+constexpr float FRIEZE_SCALE  = 2.0f;    // bitmap pixels a layout unit (a 1080p screen shows it at 1.5)
+constexpr int FRIEZE_KEEP     = 3;       // screens' friezes kept
+
+struct FriezeKey
+{
+    float width = 0.0f, height = 0.0f;
+    bool dark   = false;
+    int hour    = 0;
+    festive::Ground ground;
+
+    bool operator==(const FriezeKey& o) const
     {
-        const float cx = place_x(x, index);
-        if (festive::skyline_at(index, cx, edge) != festive::Skyline::SNOWMAN)
-            continue;
-        nvgRect(vg, cx - 1.9f, ground - 21.4f, 3.8f, 3.4f);
-        nvgRect(vg, cx - 3.0f, ground - 18.2f, 6.0f, 1.0f);
-        nvgCircle(vg, cx - 0.9f, ground - 16.4f, 0.45f);
-        nvgCircle(vg, cx + 0.9f, ground - 16.4f, 0.45f);
+        if (width != o.width || height != o.height || dark != o.dark || hour != o.hour || ground.width != o.ground.width || ground.tree_x != o.ground.tree_x || ground.spans != o.ground.spans)
+            return false;
+        for (int i = 0; i < ground.spans; i++)
+            if (ground.from[i] != o.ground.from[i] || ground.to[i] != o.ground.to[i])
+                return false;
+        return true;
     }
-    nvgFillColor(vg, nvgRGBA(28, 30, 38, 245));
-    nvgFill(vg);
-    nvgBeginPath(vg);
-    index = 0;
-    for (float x = -4.0f; x < width + FIR_STEP; x += FIR_STEP, index++)
+};
+
+struct Frieze
+{
+    FriezeKey key;
+    int image = 0;
+};
+std::vector<Frieze> friezes;   // the most recent first
+
+template <class V>
+void paint_frieze(V* vg, float width, float height, int hour, bool dark)
+{
+    paint_back_row(vg, width, height, dark);
+    paint_firs(vg, width, height, dark);
+    paint_big_tree(vg, height, dark);
+    paint_village(vg, width, height, hour, dark);
+}
+
+// A frieze painted off the main thread, and what it needs from it
+struct Painting
+{
+    FriezeKey key;
+    std::atomic<bool> done{ false };
+    int w = 0, h = 0;
+    std::vector<unsigned char> pixels;
+};
+std::shared_ptr<Painting> painting_now;   // the one being painted, if any (the UI thread's)
+
+void paint_in_background(const FriezeKey& key)
+{
+    auto job = std::make_shared<Painting>();
+    job->key = key;
+    painting_now = job;
+    ui::in_background("festive frieze", [job]()
     {
-        const float cx = place_x(x, index);
-        if (festive::skyline_at(index, cx, edge) != festive::Skyline::SNOWMAN)
-            continue;
-        nvgRect(vg, cx - 3.0f, ground - 14.0f, 6.0f, 1.4f);
-        nvgRect(vg, cx + 1.2f, ground - 14.0f, 1.4f, 3.6f);
+        const aurore::Time from = aurore::getCPUTimeUsec();
+        const FriezeKey& k = job->key;
+        Raster raster;
+        raster.init(0.0f, k.height - FRIEZE_HEIGHT, k.width, FRIEZE_HEIGHT, FRIEZE_SCALE);
+        painting = &k.ground;
+        paint_frieze(&raster, k.width, k.height, k.hour, k.dark);
+        painting = nullptr;
+        job->w = raster.w;
+        job->h = raster.h;
+        job->pixels.resize((size_t)raster.w * raster.h * 4);
+        for (size_t i = 0; i < job->pixels.size(); i++)
+            job->pixels[i] = (unsigned char)std::lround(std::min(std::max(raster.rgba[i], 0.0f), 1.0f) * 255.0f);
+        klog::debug("festive", "frieze {}x{} painted in {} ms", raster.w, raster.h, (long long)((aurore::getCPUTimeUsec() - from) / 1000));
+        job->done = true;
+    });
+}
+
+// Takes the painted frieze, if the thread is done, into an image (the UI
+// thread's: the images belong to its context). True when there is a new one.
+bool collect_frieze(NVGcontext* vg)
+{
+    if (!painting_now || !painting_now->done)
+        return false;
+    const std::shared_ptr<Painting> job = painting_now;
+    painting_now.reset();
+    const int image = nvgCreateImageRGBA(vg, job->w, job->h, NVG_IMAGE_PREMULTIPLIED, job->pixels.data());
+    if (image == 0)
+        return false;
+    friezes.insert(friezes.begin(), Frieze{ job->key, image });
+    while ((int)friezes.size() > FRIEZE_KEEP)
+    {
+        nvgDeleteImage(vg, friezes.back().image);
+        friezes.pop_back();
     }
-    nvgFillColor(vg, nvgRGB(200, 48, 58));
+    return true;
+}
+
+// The frieze for this ground: kept, or painted on a thread of its own while the
+// last one that was kept stays on (the first time, no frieze for a few frames
+// and the lights on their own)
+void draw_frieze(NVGcontext* vg, float width, float height, int hour, bool dark)
+{
+    collect_frieze(vg);
+    FriezeKey key;
+    key.width  = width;
+    key.height = height;
+    key.dark   = dark;
+    key.hour   = hour;
+    key.ground = edge;
+    bool have = false;
+    for (size_t i = 0; i < friezes.size(); i++)
+        if (friezes[i].key == key)
+        {
+            std::rotate(friezes.begin(), friezes.begin() + (long)i, friezes.begin() + (long)i + 1);
+            have = true;
+            break;
+        }
+    if (!have && (!painting_now || !(painting_now->key == key)) && (!painting_now || painting_now->done))
+        paint_in_background(key);
+    if (friezes.empty())
+        return;
+    nvgBeginPath(vg);
+    nvgRect(vg, 0.0f, height - FRIEZE_HEIGHT, width, FRIEZE_HEIGHT);
+    nvgFillPaint(vg, nvgImagePattern(vg, 0.0f, height - FRIEZE_HEIGHT, width, FRIEZE_HEIGHT, 0.0f, friezes.front().image, 1.0f));
     nvgFill(vg);
 }
 
@@ -978,6 +1386,7 @@ void on_overlay(NVGcontext* vg)
     const festive::Season season = kit_settings::get().festive ? today() : festive::Season::NONE;
     if (season == festive::Season::NONE)
         return;
+    const DrawCost cost(true);
     const aurore::Time now = aurore::getCPUTimeUsec();
     const bool chase       = !aurore::Application::getReduceMotion() && now - aurore::Application::getLastInputTime() < IDLE;
     const bool dark        = aurore::Application::getThemeVariant() == aurore::ThemeVariant::DARK;
@@ -1032,6 +1441,7 @@ void on_underlay(NVGcontext* vg)
     aurore::setHintsBackdrop(christmas);
     if (!christmas)
         return;
+    const DrawCost cost(false);
     const aurore::Time now = aurore::getCPUTimeUsec();
     const bool chase       = !aurore::Application::getReduceMotion() && now - aurore::Application::getLastInputTime() < IDLE;
     const bool dark        = aurore::Application::getThemeVariant() == aurore::ThemeVariant::DARK;
@@ -1059,10 +1469,10 @@ void on_underlay(NVGcontext* vg)
             std::swap(to[j], to[j - 1]);
         }
     edge = festive::ground_for(width, from, to, spans);
-    draw_back_row(vg, width, height, dark);
-    draw_firs(vg, width, height, seconds, chase, dark);
-    draw_big_tree(vg, height, seconds, chase, dark);
-    draw_village(vg, width, height, seconds, chase, fade, hour_now, dark);
+    draw_frieze(vg, width, height, hour_now, dark);
+    draw_fir_bulbs(vg, width, height, seconds, chase);
+    draw_big_tree_lights(vg, height, seconds, chase);
+    draw_village_lights(vg, width, height, seconds, chase, fade, hour_now, dark);
     if (chase)
         draw_car(vg, width, height, seconds, fade, hour_now);
 }
@@ -1071,6 +1481,15 @@ void on_run_loop()
 {
     if (!kit_settings::get().festive || today() == festive::Season::NONE)
         return;
+    // A frieze that a thread has painted wants a redraw to show (redraw on demand draws none of its own)
+    if (painting_now && painting_now->done)
+        aurore::Application::requestRedraw();
+    if (cost_frames >= 200)
+    {
+        klog::debug("festive", "decor: {} frames drawn, {} us of CPU a frame", cost_frames, (long long)(cost_us / cost_frames));
+        cost_us     = 0;
+        cost_frames = 0;
+    }
     const aurore::Time now = aurore::getCPUTimeUsec();
     // The frames the chase needs (redraw on demand draws none of its own)
     if (!aurore::Application::getReduceMotion() && now - aurore::Application::getLastInputTime() < IDLE && now - asked >= PERIOD)
