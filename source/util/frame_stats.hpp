@@ -23,16 +23,25 @@ constexpr uint64_t LATE_US = 20000;
 // One second of frames. `cpu_us` is the thread's own running time over the
 // frame, `wall_us` the time since the frame before; `draws` and `tris`
 // (nanovg's draw calls and triangles, -1 when the build cannot count them)
-// are those of the last frame, the same every frame on a still screen.
+// are those of the last frame drawn, the same every frame on a still screen.
+// `frames` counts the turns of the main loop; with redraw on demand
+// (aurore::Application::setRedrawOnDemand) a turn can skip the drawing, so
+// `drawn` counts the frames really drawn and `frames - drawn` those skipped.
+// `on_demand` says whether that mode was on (-1 when unknown): the statistics
+// only watch, they never switch it off.
 struct Second
 {
-    int      frames = 0;
+    int      frames = 0, drawn = 0;
+    int      on_demand = -1;
     uint64_t wall_sum_us = 0, wall_max_us = 0;
     uint64_t cpu_sum_us = 0, cpu_max_us = 0;
     int      late  = 0;
     int      draws = -1, tris = -1;
 
-    void add(uint64_t wall_us, uint64_t cpu_us, int draws, int tris);
+    // `was_drawn` false: the turn skipped the drawing, its `draws` and `tris`
+    // (the last frame drawn's, left in nanovg) are not counted again.
+    void add(uint64_t wall_us, uint64_t cpu_us, int draws, int tris, bool was_drawn = true);
+    int  skipped() const { return frames - drawn; }
 };
 
 // A frame that came this long after the one before is a stall: the screen
@@ -52,8 +61,8 @@ std::string stall_line(const std::string& stamp, const std::string& mode, const 
 std::string header();
 
 // One line (ending in "\n"): "<stamp>  <mode> <size>  <screen>  <fps> fps
-// cpu <mean> ms (max <max>)  frame <mean> ms (max <max>)  late <n>  draws <n>
-// tris <n>", the last two "-" when unknown; "no frame" for a second without
+// cpu <mean> ms (max <max>)  frame <mean> ms (max <max>)  late <n>  drawn <n>
+// skipped <n>  draws <n>  tris <n>  on-demand <on|off|->", draws and tris "-" when unknown; "no frame" for a second without
 // any (the app in the background).
 std::string line(const std::string& stamp, const std::string& mode, const std::string& size,
                  const std::string& screen, const Second& s);
