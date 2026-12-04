@@ -13,12 +13,13 @@
 #include "util/paths.hpp"
 #include "ui/ui.hpp"
 #include "util/festive.hpp"
+#include "util/klog.hpp"
 
 namespace
 {
 
 constexpr aurore::Time SECOND   = 1000000;
-constexpr aurore::Time PERIOD   = SECOND / 30;      // the lights move 30 times a second
+constexpr aurore::Time PERIOD   = SECOND / 20;      // the lights move 20 times a second (30 asked a redraw of the whole screen, decor included, every other frame at 60)
 constexpr aurore::Time IDLE     = 60 * SECOND;      // then they rest, lit, until the next input
 constexpr int GREETING_FRAMES   = 240;              // a few seconds in, after the start-up screens
 constexpr float GARLAND_SWAG    = 160.0f;
@@ -40,6 +41,10 @@ bool installed      = false;
 bool greeted        = false;     // asked this run (the marker file says the day)
 int frames_since    = 0;
 aurore::Time asked  = 0;     // when the last redraw was asked for
+
+// What the decor's drawing cost in CPU time since it was last logged (Debug, every 10 s of drawing)
+aurore::Time cost_us = 0;
+int cost_frames      = 0;
 
 // The day, read once a minute (a console wakes up on another day)
 bool gift_day = false;   // 24 and 25 December, read with the day
@@ -78,6 +83,20 @@ NVGcolor lighter(NVGcolor color, float amount)
 {
     return nvgRGBAf(color.r + (1.0f - color.r) * amount, color.g + (1.0f - color.g) * amount, color.b + (1.0f - color.b) * amount, color.a);
 }
+
+// Counts the CPU time of a draw into cost_us (the frame once, from the overlay)
+struct DrawCost
+{
+    aurore::Time from = aurore::getCPUTimeUsec();
+    bool frame;
+    explicit DrawCost(bool counts_frame) : frame(counts_frame) {}
+    ~DrawCost()
+    {
+        cost_us += aurore::getCPUTimeUsec() - from;
+        if (frame)
+            cost_frames++;
+    }
+};
 
 float cord_y(float x)
 {
@@ -128,22 +147,28 @@ void draw_back_row(NVGcontext* vg, float width, float height, bool dark)
 {
     const float ground = height - ROAD;
     const auto ridge   = [ground](float x) { return ground - 7.0f - 3.0f * std::sin(x / 97.0f) - 2.0f * std::sin(x / 41.0f + 1.3f); };
+    // The small firs are teeth of the ridge's outline, not paths of their own
+    // (a path is two or more draw calls, the outline one)
     nvgBeginPath(vg);
     nvgMoveTo(vg, 0.0f, ground);
+    float next_tree = 6.0f;
+    int index       = 0;
     for (float x = 0.0f; x <= width + 8.0f; x += 8.0f)
+    {
+        while (next_tree < x + 8.0f && next_tree < width)
+        {
+            const float tall = 5.0f + 0.4f * (festive::fir_height(index + 2000) - 15.0f);   // 5 to 9
+            const float base = ridge(next_tree) + 1.0f;
+            nvgLineTo(vg, next_tree - 4.0f, base);
+            nvgLineTo(vg, next_tree, base - tall);
+            nvgLineTo(vg, next_tree + 4.0f, base);
+            next_tree += 13.0f;
+            index++;
+        }
         nvgLineTo(vg, x, ridge(x));
+    }
     nvgLineTo(vg, width + 8.0f, ground);
     nvgClosePath(vg);
-    int index = 0;
-    for (float x = 6.0f; x < width; x += 13.0f, index++)
-    {
-        const float tall = 5.0f + 0.4f * (festive::fir_height(index + 2000) - 15.0f);   // 5 to 9
-        const float base = ridge(x) + 1.0f;
-        nvgMoveTo(vg, x, base - tall);
-        nvgLineTo(vg, x + 4.0f, base);
-        nvgLineTo(vg, x - 4.0f, base);
-        nvgClosePath(vg);
-    }
     nvgFillColor(vg, dark ? nvgRGBA(36, 60, 76, 215) : nvgRGBA(160, 186, 182, 215));
     nvgFill(vg);
 }
@@ -161,18 +186,31 @@ void draw_firs(NVGcontext* vg, float width, float height, double seconds, bool c
             const float cx = place_x(x, index);
             if (index % 2 != pass || festive::skyline_at(index, cx, edge) != festive::Skyline::FIR)
                 continue;
+            // The three tiers are one outline: the tiers stand a pixel or so
+            // apart, so the notch between two is a flat step, and the trunk is
+            // hidden by the lowest tier (one subpath a fir, not four)
             const float tall = festive::fir_height(index);
+            float top[3], base[3], spread[3];
             for (int tier = 0; tier < 3; tier++)
             {
-                const float top    = ground - tall * (1.0f - 0.28f * tier) + tier * 3.0f;
-                const float base   = ground - tall * (0.62f - 0.30f * tier) + tier * 3.0f;
-                const float spread = 5.0f + 3.0f * (tier + 1);
-                nvgMoveTo(vg, cx, top);
-                nvgLineTo(vg, cx + spread, base);
-                nvgLineTo(vg, cx - spread, base);
-                nvgClosePath(vg);
+                top[tier]    = ground - tall * (1.0f - 0.28f * tier) + tier * 3.0f;
+                base[tier]   = ground - tall * (0.62f - 0.30f * tier) + tier * 3.0f;
+                spread[tier] = 5.0f + 3.0f * (tier + 1);
             }
-            nvgRect(vg, cx - 1.2f, ground - 3.0f, 2.4f, 3.0f);
+            nvgMoveTo(vg, cx, top[0]);
+            for (int tier = 0; tier < 3; tier++)
+            {
+                nvgLineTo(vg, cx + spread[tier], base[tier]);
+                if (tier < 2)
+                    nvgLineTo(vg, cx, top[tier + 1]);
+            }
+            nvgLineTo(vg, cx - spread[2], base[2]);
+            for (int tier = 1; tier >= 0; tier--)
+            {
+                nvgLineTo(vg, cx, top[tier + 1]);
+                nvgLineTo(vg, cx - spread[tier], base[tier]);
+            }
+            nvgClosePath(vg);
         }
         nvgFillColor(vg, shades[pass]);
         nvgFill(vg);
@@ -978,6 +1016,7 @@ void on_overlay(NVGcontext* vg)
     const festive::Season season = kit_settings::get().festive ? today() : festive::Season::NONE;
     if (season == festive::Season::NONE)
         return;
+    const DrawCost cost(true);
     const aurore::Time now = aurore::getCPUTimeUsec();
     const bool chase       = !aurore::Application::getReduceMotion() && now - aurore::Application::getLastInputTime() < IDLE;
     const bool dark        = aurore::Application::getThemeVariant() == aurore::ThemeVariant::DARK;
@@ -1032,6 +1071,7 @@ void on_underlay(NVGcontext* vg)
     aurore::setHintsBackdrop(christmas);
     if (!christmas)
         return;
+    const DrawCost cost(false);
     const aurore::Time now = aurore::getCPUTimeUsec();
     const bool chase       = !aurore::Application::getReduceMotion() && now - aurore::Application::getLastInputTime() < IDLE;
     const bool dark        = aurore::Application::getThemeVariant() == aurore::ThemeVariant::DARK;
@@ -1071,6 +1111,12 @@ void on_run_loop()
 {
     if (!kit_settings::get().festive || today() == festive::Season::NONE)
         return;
+    if (cost_frames >= 200)
+    {
+        klog::debug("festive", "decor: {} frames drawn, {} us of CPU a frame", cost_frames, (long long)(cost_us / cost_frames));
+        cost_us     = 0;
+        cost_frames = 0;
+    }
     const aurore::Time now = aurore::getCPUTimeUsec();
     // The frames the chase needs (redraw on demand draws none of its own)
     if (!aurore::Application::getReduceMotion() && now - aurore::Application::getLastInputTime() < IDLE && now - asked >= PERIOD)
