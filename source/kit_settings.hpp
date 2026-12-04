@@ -7,6 +7,7 @@
 #include <aurore/cadran/ui/prefs.hpp>
 #include <functional>
 #include <string>
+#include <vector>
 
 namespace kit_settings
 {
@@ -62,6 +63,11 @@ struct Settings
     std::string log_level       = "info";
     int         log_max_kb      = 512;
     int         log_keep_files  = 3;
+    // The time server the network clock is measured against, and that the
+    // agent follows (action/ntp_pick_flow): empty is the pool of the console's
+    // region (util/ntp_servers). custom_servers: the ones the user saved.
+    std::string ntp_server;
+    std::vector<std::string> custom_servers;
     std::string dev_builds_order = "newest";   // Install another build's pull requests: "newest" or "number"
     // The monthly "Support the app" reminder (off stays off, updates
     // included) and "What's new" once after each update (util/support.hpp).

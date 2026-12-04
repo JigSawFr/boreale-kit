@@ -82,6 +82,20 @@
             "up_to_date": "The agent is up to date"
         }
     },
+    "clock": {
+        "region": "地域",
+        "region_names": {
+            "global": "全世界（pool.ntp.org）",
+            "public": "大手プロバイダー",
+            "europe": "ヨーロッパ",
+            "americas": "南北アメリカ",
+            "asia": "アジア・オセアニア",
+            "china": "中国",
+            "africa": "アフリカ・中東",
+            "custom": "保存したサーバー"
+        },
+        "server": "サーバー"
+    },
     "common": {
         "delete": "削除",
         "later": "あとで"
