@@ -18,6 +18,7 @@
 #include "util/log_files.hpp"
 #include "util/log_tail.hpp"
 #include "util/paths.hpp"
+#include "util/perf.hpp"
 #include "util/session_log.hpp"
 
 using namespace aurore::literals;
@@ -221,6 +222,7 @@ LogActivity::LogActivity(Source first)
 
 void LogActivity::onContentAvailable()
 {
+    perf::Timed open_timer("log: open screen");
     count->setSingleLine(true);
     counts->setSingleLine(true);
     empty->setSingleLine(false);
@@ -515,9 +517,15 @@ void LogActivity::reload()
 {
     // Read once per opening or choice, not per frame: the agent's answer can
     // take a moment.
-    all = read_source(false);
+    {
+        perf::Timed timed("log: read lines");
+        all = read_source(false);
+    }
     if (all.size() > MAX_LINES) all.erase(all.begin(), all.end() - (long)MAX_LINES);
-    modules = log_logic::modules(all);
+    {
+        perf::Timed timed("log: modules");
+        modules = log_logic::modules(all);
+    }
     if (!module.empty() && std::find(modules.begin(), modules.end(), module) == modules.end()) module.clear();
     this->refilter();
 }
@@ -530,11 +538,17 @@ void LogActivity::refilter(bool say)
     f.search = search;
     shown.clear();
     error_at = -1;
-    for (const log_logic::Line& l : all)
-        if (log_logic::matches(l, f)) shown.push_back(l);
+    {
+        perf::Timed timed("log: filter lines");
+        for (const log_logic::Line& l : all)
+            if (log_logic::matches(l, f)) shown.push_back(l);
+    }
     update_cells();
     list->setDefaultCellFocus(aurore::IndexPath(0, bottom_row()));
-    list->reloadData();
+    {
+        perf::Timed timed("log: reload list");
+        list->reloadData();
+    }
     ui::set_visible(empty.getView(), shown.empty());
     empty->setText(all.empty() ? kit_text::str("log/empty") : kit_text::str("log/none_shown"));
     if (!shown.empty()) this->to_bottom();
