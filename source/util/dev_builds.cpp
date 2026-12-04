@@ -261,6 +261,22 @@ void apply_runs(std::vector<Build>* builds, const std::vector<Run>& runs)
     }
 }
 
+int64_t oldest_run_needed(const std::vector<Build>& builds)
+{
+    int64_t oldest = 0;
+    for (const Build& b : builds)
+        if (b.artifact && b.run > 0 && (oldest == 0 || b.run < oldest)) oldest = b.run;
+    return oldest;
+}
+
+bool runs_reach(const std::vector<Run>& page, size_t asked, int64_t oldest_needed)
+{
+    if (oldest_needed <= 0 || page.empty() || page.size() < asked) return true;
+    int64_t oldest = page.front().id;
+    for (const Run& r : page) oldest = std::min(oldest, r.id);
+    return oldest <= oldest_needed;
+}
+
 Subject parse_subject(const std::string& title)
 {
     Subject s;

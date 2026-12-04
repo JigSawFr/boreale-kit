@@ -218,6 +218,21 @@ static void test_find_and_runs()
     CHECK(builds[0].ci == dev_builds::Ci::Failed && builds[1].ci == dev_builds::Ci::Unknown &&
           builds[2].ci == dev_builds::Ci::Unknown);
 
+    // How far back the builds need runs: the oldest run an artifact build waits on.
+    CHECK(dev_builds::oldest_run_needed(builds) == 12);   // the smallest id; run 11 is not an artifact build
+    CHECK(dev_builds::oldest_run_needed({}) == 0);
+    {
+        // A page of runs (newest first) is enough when it is short, or goes back to the oldest run needed.
+        std::vector<dev_builds::Run> page(3);
+        page[0].id = 30, page[1].id = 20, page[2].id = 10;
+        CHECK(dev_builds::runs_reach(page, 3, 0));      // nothing needed
+        CHECK(dev_builds::runs_reach(page, 3, 10));     // the page reaches it
+        CHECK(dev_builds::runs_reach(page, 3, 15));     // and beyond
+        CHECK(!dev_builds::runs_reach(page, 3, 9));     // an older one is needed: ask for the next page
+        CHECK(dev_builds::runs_reach(page, 4, 9));      // a short page was the last one
+        CHECK(dev_builds::runs_reach({}, 3, 9));
+    }
+
     // A commit of main takes its run's title and message; a pull request keeps its own.
     std::vector<dev_builds::Run> titled(1);
     titled[0].id = 21, titled[0].title = "fix(ui): wrap (#141)", titled[0].message = "fix(ui): wrap (#141)\n\nbody";

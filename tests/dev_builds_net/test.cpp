@@ -14,7 +14,8 @@
 // an attempt cut short left (replaced), and one that cannot be replaced (the
 // rename fails); an artifact's zip, its link asked with the token on the API
 // only, a refused one (401 forgets the token, 401 and 403 say to sign in
-// again), kittest.nro taken out and the zip removed.
+// again), kittest.nro taken out and the zip removed; the list (fetch) over a
+// simulated folder, its lanes on threads.
 #include "check.h"
 #include "fs.hpp"
 #include "temp_dir.hpp"
@@ -420,6 +421,44 @@ static void test_artifact()
     CHECK(!exists(target) && !exists(target + ".zip") && clean(target + ".zip"));
 }
 
+// The list (dev_builds::fetch) against a simulated folder (KITTEST_SIM_DEV_BUILDS):
+// the lanes run on threads, and the builds, the runs' states and the sign-out
+// come out as when the requests went one after the other.
+static void test_fetch()
+{
+    const std::string folder = "sim_list";
+    REQUIRE(paths::ensure_dir(folder));
+    auto put = [&](const char* name, const std::string& text) { fs::write(folder + "/" + name, text); };
+    const std::string sha(40, 'a');
+    put("releases.json", "[]");
+    put("pulls.json", "[]");
+    put("artifacts.json",
+        R"({"artifacts": [{"name": "kittest-1.0.0-main-aaaaaaa-nro", "size_in_bytes": 10, "expired": false,
+            "created_at": "2026-10-08T12:00:00Z", "expires_at": "2027-01-07T12:00:00Z",
+            "archive_download_url": "https://api.github.com/x", "workflow_run": {"id": 7, "repository_id": 1,
+            "head_repository_id": 1, "head_branch": "main", "head_sha": ")" + sha + R"("}}]})");
+    put("runs.json", R"({"workflow_runs": [{"id": 7, "head_sha": ")" + sha +
+                         R"(", "status": "completed", "conclusion": "success", "display_title": "fix: a"}]})");
+    setenv("KITTEST_SIM_DEV_BUILDS", folder.c_str(), 1);
+
+    std::string err;
+    REQUIRE(github_auth::save_token("ghu_abc", &err));
+    bool needs_login = true;
+    int  steps = 0;
+    auto listed = dev_builds::fetch(&needs_login, [&steps](float, dev_builds::Step) { steps++; });
+    CHECK(listed.has_value() && !needs_login && steps > 0);
+    if (listed && CHECK(listed->size() == 1)) {
+        CHECK((*listed)[0].kind == dev_builds::Kind::Main && (*listed)[0].commit == "aaaaaaa");
+        CHECK((*listed)[0].ci == dev_builds::Ci::Passed && (*listed)[0].title == "fix: a");
+    }
+
+    // Signed out: the releases only (none here, so nothing to list).
+    github_auth::forget_token();
+    listed = dev_builds::fetch(&needs_login, nullptr);
+    CHECK(needs_login && !listed.has_value());
+    unsetenv("KITTEST_SIM_DEV_BUILDS");
+}
+
 int main()
 {
     TempDir tmp("dev_builds_net", TempDir::Enter);   // paths::data_dir() is ./kittest_data on the host
@@ -432,6 +471,7 @@ int main()
     test_cut_short();
     test_bad_download();
     test_artifact();
+    test_fetch();
 
     tmp.remove();
     return CHECK_DONE("dev_builds_net tests passed");

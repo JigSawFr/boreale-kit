@@ -134,6 +134,18 @@ bool parse_runs(const std::string& json, std::vector<Run>* out);
 // Sets the CI state of each artifact build from its run in `runs`, and a
 // commit of main its title (the commit's subject) and notes (its message).
 void apply_runs(std::vector<Build>* builds, const std::vector<Run>& runs);
+// The runs are asked a small page at a time, newest first (a run's answer is
+// some 13 KB: a hundred of them were most of the list's bytes, and too large
+// to be kept for a 304), and no further back than the builds need.
+constexpr size_t RUNS_PAGE  = 34;
+constexpr int    RUNS_PAGES = 3;   // some a hundred runs at most
+// The oldest run (smallest id) an artifact build of `builds` waits on; 0 when none does.
+int64_t oldest_run_needed(const std::vector<Build>& builds);
+// Whether the runs asked for are enough: `page` is the last page read (newest
+// first, `asked` per page); true when nothing is needed (`oldest_needed` 0),
+// the page was short (the last one) or its oldest run is not newer than
+// `oldest_needed`.
+bool runs_reach(const std::vector<Run>& page, size_t asked, int64_t oldest_needed);
 
 // A commit's or a pull request's title in the Conventional Commits form
 // ("feat(ui)!: text (#143)"), split: type "feat", scope "ui", breaking, the
