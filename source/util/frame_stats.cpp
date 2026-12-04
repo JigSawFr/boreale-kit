@@ -14,24 +14,29 @@ namespace frame_stats
 
 std::string path() { return paths::logs_dir() + "/frame_stats.txt"; }
 
-void Second::add(uint64_t wall_us, uint64_t cpu_us, int d, int t)
+void Second::add(uint64_t wall_us, uint64_t cpu_us, int d, int t, bool was_drawn)
 {
     this->frames++;
+    if (was_drawn) {
+        this->drawn++;
+        this->draws = d;
+        this->tris  = t;
+    }
     this->wall_sum_us += wall_us;
     if (wall_us > this->wall_max_us) this->wall_max_us = wall_us;
     this->cpu_sum_us += cpu_us;
     if (cpu_us > this->cpu_max_us) this->cpu_max_us = cpu_us;
     if (wall_us > LATE_US) this->late++;
-    this->draws = d;
-    this->tris  = t;
 }
 
 std::string header()
 {
     return "# " APP_NAME " frame statistics: one line per second. time  mode size  screen  frames per second  "
            "cpu: the UI thread's own running time per frame, mean (max)  frame: time between two frames, "
-           "mean (max)  late: frames more than 20 ms after the one before  draws, tris: nanovg's draw calls "
-           "and triangles of the last frame (- when the build cannot count them)\n";
+           "mean (max)  late: frames more than 20 ms after the one before  drawn, skipped: frames really drawn and "
+           "turns of the main loop that skipped the drawing (redraw on demand)  draws, tris: nanovg's draw calls "
+           "and triangles of the last frame drawn (- when the build cannot count them)  on-demand: whether "
+           "redraw on demand was on (the statistics leave it as it is)\n";
 }
 
 namespace
@@ -43,6 +48,8 @@ std::string ms(uint64_t us)
 }
 
 std::string count(int n) { return n < 0 ? "-" : std::to_string(n); }
+
+const char* on_off(int v) { return v < 0 ? "-" : (v ? "on" : "off"); }
 }   // namespace
 
 std::string line(const std::string& stamp, const std::string& mode, const std::string& size,
@@ -52,8 +59,9 @@ std::string line(const std::string& stamp, const std::string& mode, const std::s
     if (s.frames == 0) return out + "no frame\n";
     const uint64_t n = (uint64_t)s.frames;
     out += std::to_string(s.frames) + " fps  cpu " + ms(s.cpu_sum_us / n) + " ms (max " + ms(s.cpu_max_us) + ")  frame "
-         + ms(s.wall_sum_us / n) + " ms (max " + ms(s.wall_max_us) + ")  late " + std::to_string(s.late) + "  draws "
-         + count(s.draws) + "  tris " + count(s.tris) + "\n";
+         + ms(s.wall_sum_us / n) + " ms (max " + ms(s.wall_max_us) + ")  late " + std::to_string(s.late) + "  drawn "
+         + std::to_string(s.drawn) + " skipped " + std::to_string(s.skipped()) + "  draws " + count(s.draws) + "  tris "
+         + count(s.tris) + "  on-demand " + on_off(s.on_demand) + "\n";
     return out;
 }
 

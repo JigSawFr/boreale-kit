@@ -41,6 +41,7 @@ constexpr uint64_t PAUSE_US = 2000000;
 bool                s_running = false;
 std::atomic<bool>   s_warned{ false };   // one log line when the SD card refuses, not one a second
 uint64_t            s_last_wall_us = 0, s_last_cpu_us = 0, s_second_start_us = 0;
+uint64_t            s_last_drawn = 0;   // aurore's count of frames drawn at the last sample
 frame_stats::Second s_second;
 std::string         s_screen = "?";
 std::string         s_last;
@@ -143,8 +144,10 @@ void on_freeze(const std::string& text)
 void flush()
 {
     const std::string size = std::format("{}x{}", aurore::Application::windowWidth, aurore::Application::windowHeight);
+    s_second.on_demand     = aurore::Application::isRedrawOnDemand() ? 1 : 0;
     const std::string l    = frame_stats::line(stamp(), mode(), size, s_screen, s_second);
     s_last = l.substr(0, l.size() - 1);
+    aurore::Logger::verbose("frame_stats: {}", s_last);
     write(l, false);
 }
 
@@ -152,7 +155,11 @@ void start()
 {
     if (s_running) return;
     // Begun afresh: the file holds this run alone.
-    write(frame_stats::header() + std::format("# {} {}\n", APP_NAME, app::version()), true);
+    write(frame_stats::header() + std::format("# {} {}  redraw on demand {}\n", APP_NAME, app::version(),
+                                              aurore::Application::isRedrawOnDemand() ? "on" : "off"),
+          true);
+    aurore::Logger::info("frame_stats: recording to {} (redraw on demand {}, left as it is)", frame_stats::path(),
+                         aurore::Application::isRedrawOnDemand() ? "on" : "off");
     s_running      = true;
     s_last_wall_us = 0;
     s_last.clear();
@@ -169,7 +176,11 @@ void apply()
     else stop();
 }
 
-void stop() { s_running = false; }
+void stop()
+{
+    if (s_running) aurore::Logger::info("frame_stats: stopped");
+    s_running = false;
+}
 
 bool running() { return s_running; }
 
@@ -182,6 +193,8 @@ void sample()
         // The first frame, or the one after a pause: nothing to measure yet.
         s_last_wall_us = now;
         s_last_cpu_us  = cpu;
+        s_last_drawn   = aurore::Application::getDrawnFrameCount();
+        aurore::Logger::debug("frame_stats: second started afresh (first frame, a pause or a new screen: {})", s_screen);
         perf::take_frame();   // what ran before is not this screen's
         begin_second(now);
         return;
@@ -190,7 +203,13 @@ void sample()
     int draws = 0, fill = 0, stroke = 0, text = 0;
     nvgDebugGetStats(aurore::Application::getNVGContext(), &draws, &fill, &stroke, &text);
     const uint64_t wall = now - s_last_wall_us;
-    s_second.add(wall, cpu - s_last_cpu_us, draws, fill + stroke + text);
+    // Aurore counts the frames it drew: a turn of the loop that drew nothing
+    // (redraw on demand) is a frame skipped, and nanovg's counters are the
+    // last frame drawn's.
+    const uint64_t drawn_total = aurore::Application::getDrawnFrameCount();
+    const bool     was_drawn   = drawn_total != s_last_drawn;
+    s_last_drawn               = drawn_total;
+    s_second.add(wall, cpu - s_last_cpu_us, draws, fill + stroke + text, was_drawn);
     // A stall gets a line of its own with what the timers saw in the frame,
     // so the file says what the screen froze on.
     const perf::FrameScopes scopes = perf::take_frame();
