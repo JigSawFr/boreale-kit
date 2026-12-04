@@ -78,6 +78,13 @@ struct Hooks
                                                    save_agent_log;
     std::function<void(const std::vector<log_logic::Line>& shown)> export_log;
 
+    // The agent's time server (agent.conf's ntp_server) made `host`: called on
+    // the write queue's thread (action/ntp_pick_flow), the app reads the file,
+    // leaves it alone when it already says `host` (`changed` false) or was
+    // written by a newer version, and writes it otherwise. False with `error`
+    // when it could not. Unset: the agent keeps its own server.
+    std::function<bool(const std::string& host, bool* changed, std::string* error)> save_agent_ntp;
+
     // News for the app's notifications, when it has some: `id` names the
     // entry (set again: replaced), `action` is its button (`button` its
     // label; nullptr: none). Unset: nothing is kept.

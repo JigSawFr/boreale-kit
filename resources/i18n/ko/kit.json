@@ -82,6 +82,20 @@
             "up_to_date": "The agent is up to date"
         }
     },
+    "clock": {
+        "region": "지역",
+        "region_names": {
+            "global": "전 세계 (pool.ntp.org)",
+            "public": "주요 제공업체",
+            "europe": "유럽",
+            "americas": "아메리카",
+            "asia": "아시아·오세아니아",
+            "china": "중국",
+            "africa": "아프리카·중동",
+            "custom": "저장된 서버"
+        },
+        "server": "서버"
+    },
     "common": {
         "delete": "삭제",
         "later": "나중에"

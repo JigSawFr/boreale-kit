@@ -82,6 +82,20 @@
             "up_to_date": "The agent is up to date"
         }
     },
+    "clock": {
+        "region": "Regio",
+        "region_names": {
+            "global": "Wereldwijd (pool.ntp.org)",
+            "public": "Grote aanbieders",
+            "europe": "Europa",
+            "americas": "Amerika",
+            "asia": "Azië & Oceanië",
+            "china": "China",
+            "africa": "Afrika & Midden-Oosten",
+            "custom": "Opgeslagen servers"
+        },
+        "server": "Server"
+    },
     "common": {
         "delete": "Verwijderen",
         "later": "Later"
