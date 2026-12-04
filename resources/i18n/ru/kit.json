@@ -140,6 +140,7 @@
         "read_only_off_confirm": "Разрешить изменения",
         "release_candidate": "кандидат в релиз (pull request №{2})",
         "report": "Показать отчёт диагностики",
+        "report_building": "Создание отчёта…",
         "report_qr": "Show as QR codes",
         "report_save": "Сохранить",
         "report_upload": "Отправить в интернет",

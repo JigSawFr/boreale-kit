@@ -140,6 +140,7 @@
         "read_only_off_confirm": "Allow changes",
         "release_candidate": "release candidate (pull request #{2})",
         "report": "Show the diagnostic report",
+        "report_building": "Building the report…",
         "report_qr": "Show as QR codes",
         "report_save": "Save",
         "report_upload": "Send online",

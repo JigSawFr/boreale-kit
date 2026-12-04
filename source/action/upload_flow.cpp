@@ -10,6 +10,7 @@
 #include <aurore/cadran/ui/cadran_kit.hpp>
 #include <aurore/cadran/util/text.hpp>
 
+#include "action/diagnostic_flow.hpp"
 #include "action/github_login_flow.hpp"
 #include "kit_app.hpp"
 #include "kit_text.hpp"
@@ -230,14 +231,14 @@ void choose()
     const std::vector<std::string> saved = log_upload::saved_reports();
     klog::debug("upload", "choose: {} saved report(s)", saved.size());
     if (saved.empty()) {
-        send_report(diagnostic::current_report());
+        diagnostic_flow::build([](const std::string& report) { send_report(report); });
         return;
     }
     std::vector<std::string> labels{ kit_text::str("upload/current") };
     for (const auto& name : saved) labels.push_back(kit_text::str("upload/saved", name));
     ui::pick(kit_text::str("upload/pick"), labels, 0, [saved](int i) {
         if (i == 0) {
-            send_report(diagnostic::current_report());
+            diagnostic_flow::build([](const std::string& report) { send_report(report); });
             return;
         }
         const std::string name = saved[(size_t)i - 1];

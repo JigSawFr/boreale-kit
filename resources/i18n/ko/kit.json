@@ -140,6 +140,7 @@
         "read_only_off_confirm": "변경 허용",
         "release_candidate": "릴리스 후보 (풀 리퀘스트 #{2})",
         "report": "진단 보고서 보기",
+        "report_building": "보고서를 만드는 중…",
         "report_qr": "Show as QR codes",
         "report_save": "저장",
         "report_upload": "온라인으로 보내기",
