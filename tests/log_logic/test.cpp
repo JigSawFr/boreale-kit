@@ -194,6 +194,20 @@ static void test_merge()
     CHECK(merge({}, 'A', {}, 'P').empty());
 }
 
+static void test_default_view_level()
+{
+    using namespace log_logic;
+    // Debug and Verbose lines written while the level was raised stay in the file and in the export.
+    CHECK(default_view_level(true) == VERBOSE);
+    CHECK(default_view_level(false) == INFO);
+    Filter f;
+    f.max_level = default_view_level(true);
+    auto lines = parse_text("12:00:01.000 I net up\n12:00:02.000 D net detail\n12:00:03.000 V net trace\n");
+    int n = 0;
+    for (const Line& l : lines) n += matches(l, f);
+    CHECK(n == 3);
+}
+
 int main()
 {
     test_parse();
@@ -205,5 +219,6 @@ int main()
     test_from_sink();
     test_tail();
     test_merge();
+    test_default_view_level();
     return CHECK_DONE("log_logic parse, text, filter and tail assertions passed");
 }

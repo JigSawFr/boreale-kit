@@ -28,7 +28,7 @@ constexpr size_t MAX_LINES = 1500;
 constexpr float  ROW_HEIGHT = 30;
 
 // What was last chosen, kept while the app runs.
-int  s_level = -1;      // -1: the level recorded
+int  s_level = -1;      // -1: every level the screen offers (log_logic::default_view_level)
 bool s_live  = false;   // live reading
 
 // How often live reading looks for new lines.
@@ -210,7 +210,7 @@ void LogActivity::onContentAvailable()
     count->setSingleLine(true);
     counts->setSingleLine(true);
     empty->setSingleLine(false);
-    if (level < 0) level = log_prefs_flow::level_index();
+    if (level < 0) level = log_logic::default_view_level(app::dev_mode());
     list->estimatedRowHeight = ROW_HEIGHT;
     list->registerCell("line", LogCell::create);
     list->setDataSource(new Lines(this));
