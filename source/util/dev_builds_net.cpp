@@ -3,8 +3,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#ifndef __SWITCH__
 #include <chrono>
+#include <functional>
+#ifndef __SWITCH__
 #include <thread>
 
 #include "sim/sim_net.hpp"
@@ -23,6 +24,7 @@
 #include "util/paths.hpp"
 #include "util/zip_read.hpp"
 #include "util/klog.hpp"
+#include "util/worker_threads.hpp"
 
 namespace dev_builds
 {
@@ -63,16 +65,21 @@ bool api_get(const std::string& path, const char* name, const std::string& token
     klog::verbose("dev-builds", "GitHub API {} ({}, {} KB at most, signed in {})", path, name, max / 1024, !token.empty());
     // Conditional: a 304 costs no request of the hourly limit and no bytes.
     bool cached = false;
+    const auto began = std::chrono::steady_clock::now();
     auto got = http_cache::get(api_url() + path, max, 30, github_auth::api_headers(token), &cached);
+    // What each request takes, to see which one the list waits for.
+    const long long ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - began).count();
     if (!got) {
-        klog::debug("dev-builds", "GitHub API {} failed: {} (HTTP {})", path, got.error().error, got.error().status);
+        klog::debug("dev-builds", "GitHub API {} failed after {} ms: {} (HTTP {})", path, ms, got.error().error,
+                    got.error().status);
         // A token GitHub no longer takes (revoked): forgotten, the next fetch
         // lists what needs none and asks to sign in again.
         github_auth::forget_if_revoked(got.error().status, token);
         if (error) *error = got.error().error;
         return false;
     }
-    klog::debug("dev-builds", "GitHub API {}: {} B{}", path, got->body.size(), cached ? " (unchanged, kept answer)" : "");
+    klog::debug("dev-builds", "GitHub API {}: {} B in {} ms{}", path, got->body.size(), ms,
+                cached ? " (unchanged, kept answer)" : "");
     *body = std::move(got->body);
     return true;
 }
@@ -84,64 +91,124 @@ std::expected<std::vector<Build>, std::string> fetch(bool* needs_login, Progress
     std::vector<Build>* const out = &builds_found;
     const std::string token = github_auth::token();
     *needs_login = token.empty();
-    std::string body, err;
+    const auto began = std::chrono::steady_clock::now();
     bool reached = false;
+    std::string err;
     // Signed out, the releases are all there is to fetch.
     auto step = [&progress, &token](float done, Step s) {
         if (progress) progress(token.empty() ? (done > 0 ? 1.0f : 0.0f) : done, s);
     };
     step(0.0f, Step::Releases);
 
+    // The requests do not wait for one another: three lanes, one request at a
+    // time each (a connection and its handshake apiece, as before), instead
+    // of eight in a row. The releases then the pull requests on one thread,
+    // the first page of runs on another, the artifacts' pages here; each
+    // lane has its own strings, read once the threads are over.
+    struct Lane
+    {
+        std::string body, err;
+        bool        ok = false;
+    };
+    Lane releases, pulls_lane, runs_lane;
+    std::vector<Pull> pulls;
+    std::vector<Run>  runs;
+    WorkerThreads     threads;
+    auto lane = [&threads](const char* name, std::function<void()> task) {
+        std::string why;
+        // No thread to be had: the lane is run here, before the next.
+        if (!threads.start(task, &why)) {
+            klog::debug("dev-builds", "no thread for the {} lane ({}), run in turn", name, why);
+            task();
+        }
+    };
+
     // The last releases, newest first (each one's notes come along: a few
-    // KB apiece).
-    if (api_get("/releases?per_page=" + std::to_string(MAX_RELEASES), "releases.json", token, &body, &err,
-                4 * 1024 * 1024)) {
-        reached = true;
-        parse_releases(body, out);
-        klog::debug("dev-builds", "releases listed: {} kept of {} B", out->size(), body.size());
-    }
+    // KB apiece), then, signed in, the open pull requests (they name the
+    // branches the artifacts belong to).
+    lane("releases", [&]() {
+        if (api_get("/releases?per_page=" + std::to_string(MAX_RELEASES), "releases.json", token, &releases.body,
+                    &releases.err, 4 * 1024 * 1024)) {
+            releases.ok = true;
+            std::vector<Build> found;
+            parse_releases(releases.body, &found);
+            klog::debug("dev-builds", "releases listed: {} kept of {} B", found.size(), releases.body.size());
+            *out = std::move(found);
+        }
+        if (token.empty()) return;
+        pulls_lane.ok = api_get("/pulls?state=open&per_page=50", "pulls.json", token, &pulls_lane.body, &pulls_lane.err,
+                                4 * 1024 * 1024) &&
+                        parse_pulls(pulls_lane.body, &pulls);
+        klog::debug("dev-builds", "pull requests listed: {} ({})", pulls.size(), pulls_lane.ok ? "ok" : "not read");
+    });
+
+    std::vector<Artifact> artifacts;
+    bool                  artifacts_ok = false;
     if (!token.empty()) {
+        // How the runs that made the builds ended: the build workflow's
+        // newest runs, a page of RUNS_PAGE (the next ones are asked below,
+        // only when the builds go back further). Nice to have: no answer, no
+        // state. Page one comes along here, the others once the builds are known.
+        lane("runs", [&]() {
+            std::vector<Run> page;
+            runs_lane.ok = api_get("/actions/workflows/build.yml/runs?per_page=" + std::to_string(RUNS_PAGE),
+                                   "runs.json", token, &runs_lane.body, &runs_lane.err, 4 * 1024 * 1024) &&
+                           parse_runs(runs_lane.body, &page);
+            runs = std::move(page);
+        });
         // The artifacts of the last runs, newest first, 100 a page: the API
         // only filters by an exact name, and a run names its artifacts after
         // its build (is_build_artifact keeps the one holding <app>.nro,
         // about one in six). Five pages are some eighty runs, more than
         // main's last commits and the open pull requests need; a page with
         // fewer than 100 entries is the last one (the simulated folder answers
-        // every page with the same file, which is short, so one page). The
-        // open pull requests name the branches.
-        std::vector<Artifact> artifacts;
-        std::vector<Pull> pulls;
-        bool a = false;
+        // every page with the same file, which is short, so one page).
+        std::string body, page_err;
         // The share of each step: the artifacts' pages take most of it.
         for (int page = 1; page <= 5; page++) {
             step(0.15f + 0.1f * (page - 1), Step::Artifacts);
             size_t listed = 0;
-            if (!api_get("/actions/artifacts?per_page=100&page=" + std::to_string(page), "artifacts.json", token,
-                         &body, &err, 4 * 1024 * 1024) ||
+            if (!api_get("/actions/artifacts?per_page=100&page=" + std::to_string(page), "artifacts.json", token, &body,
+                         &page_err, 4 * 1024 * 1024) ||
                 !parse_artifacts(body, &artifacts, &listed))
                 break;
-            a = true;
+            artifacts_ok = true;
             klog::debug("dev-builds", "artifacts page {}: {} listed, {} kept so far", page, listed, artifacts.size());
             if (listed < 100) break;
         }
+        if (!artifacts_ok && err.empty()) err = page_err;
+    }
+    // Every thread is over (the destructor waits for them as well): the lanes' strings are ours.
+    threads.wait_all(std::chrono::minutes(5));
+    if (err.empty()) err = !releases.err.empty() ? releases.err : !pulls_lane.err.empty() ? pulls_lane.err : runs_lane.err;
+    reached = releases.ok;
+
+    if (!token.empty()) {
         step(0.65f, Step::Pulls);
-        const bool p = api_get("/pulls?state=open&per_page=50", "pulls.json", token, &body, &err, 4 * 1024 * 1024) &&
-                       parse_pulls(body, &pulls);
-        klog::debug("dev-builds", "pull requests listed: {} ({})", pulls.size(), p ? "ok" : "not read");
-        reached |= a || p;
+        reached |= artifacts_ok || pulls_lane.ok;
         std::vector<Build> builds = combine(artifacts, pulls);
-        // How the runs that made them ended: the build workflow's last 100
-        // runs (an older one stays unknown). Nice to have: no answer, no state.
         step(0.85f, Step::Runs);
-        std::vector<Run> runs;
-        if (api_get("/actions/workflows/build.yml/runs?per_page=100", "runs.json", token, &body, &err, 8 * 1024 * 1024) &&
-            parse_runs(body, &runs))
-            apply_runs(&builds, runs);
+        // The builds' own runs: more pages only while the last one read does not go back as far as they do.
+        const int64_t oldest = oldest_run_needed(builds);
+        bool          enough = runs_lane.ok && runs_reach(runs, RUNS_PAGE, oldest);
+        for (int page = 2; runs_lane.ok && !enough && page <= RUNS_PAGES; page++) {
+            std::vector<Run> more;
+            std::string      more_body, more_err;
+            if (!api_get("/actions/workflows/build.yml/runs?per_page=" + std::to_string(RUNS_PAGE) + "&page=" +
+                             std::to_string(page),
+                         "runs.json", token, &more_body, &more_err, 4 * 1024 * 1024) ||
+                !parse_runs(more_body, &more))
+                break;
+            enough = runs_reach(more, RUNS_PAGE, oldest);
+            runs.insert(runs.end(), more.begin(), more.end());
+        }
+        if (runs_lane.ok) apply_runs(&builds, runs);
         klog::debug("dev-builds", "runs read: {}, builds combined: {}", runs.size(), builds.size());
         for (Build& b : builds) out->push_back(std::move(b));
     }
     step(1.0f, Step::Runs);
-    klog::debug("dev-builds", "list done: {} build(s), reached GitHub {}", out->size(), reached);
+    klog::debug("dev-builds", "list done: {} build(s), reached GitHub {}, {} ms", out->size(), reached,
+                (long long)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - began).count());
     if (!out->empty()) return builds_found;
     return std::unexpected(reached ? std::string("no build found") : err);
 }
