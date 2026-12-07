@@ -1,8 +1,8 @@
 [submodule "library/aurore"]
 	path = library/aurore
-	url = https://github.com/JigSawFr/Aurore.git
+	url = https://github.com/boreale-labs/Aurore.git
 	branch = main
 [submodule "library/boreale-link"]
 	path = library/boreale-link
-	url = https://github.com/JigSawFr/boreale-link.git
+	url = https://github.com/boreale-labs/boreale-link.git
 	branch = main

@@ -15,7 +15,7 @@ std::string version();     // "1.0.0"
 // The commit this build comes from ("1a2b3c4"), empty when unknown (built
 // outside a git checkout). Tells which development build is installed.
 std::string commit();
-// The app's repository, "https://github.com/JigSawFr/<name>" (no trailing /).
+// The app's repository, "https://github.com/boreale-labs/<name>" (no trailing /).
 const char* repo_url();
 // True for a published release (built from its vX.Y.Z tag), false for any
 // other build (main, a pull request, a local one): a development build.

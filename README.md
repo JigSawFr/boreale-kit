@@ -6,8 +6,8 @@
 
 **C++23&nbsp;·&nbsp;library&nbsp;·&nbsp;homebrew**
 
-[![ci](https://github.com/JigSawFr/boreale-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/JigSawFr/boreale-kit/actions/workflows/ci.yml)
-[![latest release](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FJigSawFr%2Fboreale-kit%2Fmain%2F.release-please-manifest.json&query=%24%5B%27.%27%5D&prefix=v&label=release&color=blue)](https://github.com/JigSawFr/boreale-kit/tags)
+[![ci](https://github.com/boreale-labs/boreale-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/boreale-labs/boreale-kit/actions/workflows/ci.yml)
+[![latest release](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fboreale-labs%2Fboreale-kit%2Fmain%2F.release-please-manifest.json&query=%24%5B%27.%27%5D&prefix=v&label=release&color=blue)](https://github.com/boreale-labs/boreale-kit/tags)
 [![license: GPLv3](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
 
 [**Using&nbsp;it**](#-using-it) ·
@@ -19,7 +19,7 @@
 
 ---
 
-boreale-kit is the library the [Boréale](https://boreale.dev/?utm_source=github&utm_medium=readme) apps ([PlayGuard](https://github.com/JigSawFr/PlayGuard), [PlayShelf](https://github.com/JigSawFr/PlayShelf)) share, so a screen or a flow that two of them have is written once. It sits on top of [Aurore](https://github.com/JigSawFr/Aurore) (the interface) and [boreale-link](https://github.com/JigSawFr/boreale-link) (the remote link), and knows nothing of any app in particular: the app tells it who it is, what its settings are and which screens to hook.
+boreale-kit is the library the [Boréale](https://boreale.dev/?utm_source=github&utm_medium=readme) apps ([PlayGuard](https://github.com/boreale-labs/PlayGuard), [PlayShelf](https://github.com/boreale-labs/PlayShelf)) share, so a screen or a flow that two of them have is written once. It sits on top of [Aurore](https://github.com/boreale-labs/Aurore) (the interface) and [boreale-link](https://github.com/boreale-labs/boreale-link) (the remote link), and knows nothing of any app in particular: the app tells it who it is, what its settings are and which screens to hook.
 
 > [!NOTE]
 > A library for the Boréale apps, not an app: it is not meant to be installed on a console by itself. Each app pins it as a submodule.
@@ -43,14 +43,14 @@ The kit is a submodule of each app, `library/boreale-kit`, pinned on a release t
 The kit's own texts are in `resources/i18n/<lang>/kit.json`, which the app copies into its resources before its own; the code reads them with `kit_text::str("section/key", args…)`, where `{0}` is the app's name, `{1}` its id and the arguments start at `{2}`. An app that must word one differently gives the key `<app id>/kit/<section>/<key>` in its own catalog.
 
 ```sh
-git clone --recursive https://github.com/JigSawFr/boreale-kit && cd boreale-kit
+git clone --recursive https://github.com/boreale-labs/boreale-kit && cd boreale-kit
 make test    # the host tests, gcc or clang, with the sanitizers
 make check   # the tests, the layer rules and the string catalogs
 ```
 
 ## 📖 Documentation
 
-The code is the reference: `source/<layer>/` (util, core, sim, action, activity, view, ui) with the layer rules in `tools/check_sources.py`, the host tests in `tests/<suite>/`, and the string catalogs checked by `tools/check_resources.py`. What each app does with it is described on its own page: [PlayGuard](https://guard.boreale.dev/?utm_source=github&utm_medium=readme) and [PlayShelf](https://github.com/JigSawFr/PlayShelf).
+The code is the reference: `source/<layer>/` (util, core, sim, action, activity, view, ui) with the layer rules in `tools/check_sources.py`, the host tests in `tests/<suite>/`, and the string catalogs checked by `tools/check_resources.py`. What each app does with it is described on its own page: [PlayGuard](https://guard.boreale.dev/?utm_source=github&utm_medium=readme) and [PlayShelf](https://github.com/boreale-labs/PlayShelf).
 
 ## 🤝 Contributing
 
@@ -58,7 +58,7 @@ Changes are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) for the build, the t
 
 ## 🧭 How it's made
 
-[![Human-led, AI-assisted](https://raw.githubusercontent.com/JigSawFr/boreale/main/branding/badge-ai.svg)](https://boreale.dev/how/?utm_source=github&utm_medium=readme)
+[![Human-led, AI-assisted](https://raw.githubusercontent.com/boreale-labs/boreale/main/branding/badge-ai.svg)](https://boreale.dev/how/?utm_source=github&utm_medium=readme)
 
 boreale-kit is built by [JigSawFr](https://github.com/JigSawFr), a full-stack engineer who has shipped production software for years, with AI coding assistants as part of the toolbox.
 

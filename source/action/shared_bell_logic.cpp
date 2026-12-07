@@ -60,7 +60,7 @@ std::string app_text(const std::string& version, const std::string& nro, const s
     if (!bl_app_may_write(&a)) return "";
     copy(a.name, sizeof(a.name), APP_NAME);
     copy(a.version, sizeof(a.version), version);
-    copy(a.repo, sizeof(a.repo), "JigSawFr/" APP_NAME);
+    copy(a.repo, sizeof(a.repo), "boreale-labs/" APP_NAME);
     if (publish >= 0) a.publish = publish != 0;
     const std::string under_root = !nro.empty() && nro[0] == '/' ? nro.substr(1) : nro;
     if (!under_root.empty() && under_root.size() < sizeof(a.nro)) copy(a.nro, sizeof(a.nro), under_root);

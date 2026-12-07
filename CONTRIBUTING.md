@@ -5,7 +5,7 @@ Thanks for helping! For what the kit is, see the [README](README.md). Everyone t
 ## In short
 
 ```sh
-git clone --recursive https://github.com/JigSawFr/boreale-kit && cd boreale-kit
+git clone --recursive https://github.com/boreale-labs/boreale-kit && cd boreale-kit
 make test    # the host tests, gcc or clang, with the sanitizers: no devkitPro
 make check   # the tests, then the layer rules and the string catalogs
 ```
