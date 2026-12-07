@@ -2,31 +2,72 @@
 
 <img src=".github/readme/banner.png" alt="boreale-kit" width="100%">
 
+### boreale-kit — The C++23 kit shared by Boréale apps.
+
+**C++23&nbsp;·&nbsp;library&nbsp;·&nbsp;homebrew**
+
+[![ci](https://github.com/JigSawFr/boreale-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/JigSawFr/boreale-kit/actions/workflows/ci.yml)
+[![latest release](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FJigSawFr%2Fboreale-kit%2Fmain%2F.release-please-manifest.json&query=%24%5B%27.%27%5D&prefix=v&label=release&color=blue)](https://github.com/JigSawFr/boreale-kit/tags)
+[![license: GPLv3](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
+
+[**Using&nbsp;it**](#-using-it) ·
+[**Contributing**](CONTRIBUTING.md) ·
+[**Changelog**](CHANGELOG.md) ·
+[**Boréale**](https://boreale.dev/?utm_source=github&utm_medium=readme)
+
 </div>
 
-The C++23 library the Boréale apps share: network, updates, development
-builds, logs, GitHub, diagnostics, and the screens and flows they have in
-common.
+---
 
-## Using it
+boreale-kit is the library the [Boréale](https://boreale.dev/?utm_source=github&utm_medium=readme) apps ([PlayGuard](https://github.com/JigSawFr/PlayGuard), [PlayShelf](https://github.com/JigSawFr/PlayShelf)) share, so a screen or a flow that two of them have is written once. It sits on top of [Aurore](https://github.com/JigSawFr/Aurore) (the interface) and [boreale-link](https://github.com/JigSawFr/boreale-link) (the remote link), and knows nothing of any app in particular: the app tells it who it is, what its settings are and which screens to hook.
 
-The kit is a submodule of each app, `library/boreale-kit`, pinned on a
-release tag (`vX.Y.Z`), never on a commit of `main`. Its `source/` is added
-to the app's include path and its files to the app's build, with the app's
-own toolchain and flags (the Switch's, the desktop's). The kit asks the app
-for its identity and settings through `kit_app.hpp` and `kit_settings.hpp`
-(which the app implements), for its names through the app's `app_id.h`, and
-for its screens through `ui/app_hooks.hpp`.
+> [!NOTE]
+> A library for the Boréale apps, not an app: it is not meant to be installed on a console by itself. Each app pins it as a submodule.
 
-The kit's own texts are in `resources/i18n/<lang>/kit.json` (15 languages),
-which the app copies into its resources before its own; the code reads them
-with `kit_text::str("section/key", args…)`, where `{0}` is the app's name,
-`{1}` its id and the arguments start at `{2}`. An app that must word one
-differently gives the key `<app id>/kit/<section>/<key>` in its own catalog.
-`tools/check_resources.py` checks the keys, the languages and the arguments.
+## ✨ Features
 
-`make test` runs the host tests (gcc or clang, with the sanitizers);
-`make check` adds the layer rules and the pin of `library/aurore` (a warning
-unless on a release tag; a release pull request needs the tag)
-(`tools/check_sources.py`) and the string
-catalogs (`tools/check_resources.py`).
+- 🌐 **Updates**: the update check and the install of a new release, with a rollback.
+- 🧪 **Development builds**: install another build of an app, from its own CI.
+- 📜 **Logs**: one journal for the app and its agent, five levels, rotated files, a viewer screen.
+- 🩺 **Diagnostics**: the report an app attaches to an issue, with the newest crash file, and its QR code and upload.
+- 🐙 **GitHub**: the sign-in on the console, shared.
+- 🧩 **Sysmodules**: install, update with a rollback, and remove an app's sysmodules.
+- 🔔 **The shared bell**, the agent's screen and flow, and the broker settings screen.
+- 🎄 **Screens and flows in common**: About, Preferences, Help, What's new, seasonal decor.
+- 🌍 **15 languages**: the kit's own texts, in `resources/i18n/<lang>/kit.json`.
+
+## 📦 Using it
+
+The kit is a submodule of each app, `library/boreale-kit`, pinned on a release tag (`vX.Y.Z`) for a release, and on a commit of `main` in between. Its `source/` is added to the app's include path and its files to the app's build, with the app's own toolchain and flags (the Switch's, the desktop's). The kit asks the app for its identity and settings through `kit_app.hpp` and `kit_settings.hpp` (which the app implements), for its names through the app's `app_id.h`, and for its screens through `ui/app_hooks.hpp`.
+
+The kit's own texts are in `resources/i18n/<lang>/kit.json`, which the app copies into its resources before its own; the code reads them with `kit_text::str("section/key", args…)`, where `{0}` is the app's name, `{1}` its id and the arguments start at `{2}`. An app that must word one differently gives the key `<app id>/kit/<section>/<key>` in its own catalog.
+
+```sh
+git clone --recursive https://github.com/JigSawFr/boreale-kit && cd boreale-kit
+make test    # the host tests, gcc or clang, with the sanitizers
+make check   # the tests, the layer rules and the string catalogs
+```
+
+## 📖 Documentation
+
+The code is the reference: `source/<layer>/` (util, core, sim, action, activity, view, ui) with the layer rules in `tools/check_sources.py`, the host tests in `tests/<suite>/`, and the string catalogs checked by `tools/check_resources.py`. What each app does with it is described on its own page: [PlayGuard](https://guard.boreale.dev/?utm_source=github&utm_medium=readme) and [PlayShelf](https://github.com/JigSawFr/PlayShelf).
+
+## 🤝 Contributing
+
+Changes are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) for the build, the tests and the pull request rules, the [changelog](CHANGELOG.md) for what each release changed, the [code of conduct](CODE_OF_CONDUCT.md), and [SECURITY.md](SECURITY.md) to report a vulnerability.
+
+## 🧭 How it's made
+
+[![Human-led, AI-assisted](https://raw.githubusercontent.com/JigSawFr/boreale/main/branding/badge-ai.svg)](https://boreale.dev/how/?utm_source=github&utm_medium=readme)
+
+boreale-kit is built by [JigSawFr](https://github.com/JigSawFr), a full-stack engineer who has shipped production software for years, with AI coding assistants as part of the toolbox.
+
+- **I decide**: architecture, scope, what ships and what doesn't.
+- **AI helps write**: first drafts of code and tests, docs, and the translations.
+- **I review everything**: every change is read, tested and signed before it reaches `main`.
+
+Nothing in the kit calls an AI service. More on [boreale.dev](https://boreale.dev/how/?utm_source=github&utm_medium=readme).
+
+## 📜 License and credits
+
+[GPL-3.0](LICENSE). Part of [Boréale](https://boreale.dev/?utm_source=github&utm_medium=readme). The kit is not affiliated with Nintendo.

@@ -1,0 +1,29 @@
+# Contributing to boreale-kit
+
+Thanks for helping! For what the kit is, see the [README](README.md). Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
+
+## In short
+
+```sh
+git clone --recursive https://github.com/JigSawFr/boreale-kit && cd boreale-kit
+make test    # the host tests, gcc or clang, with the sanitizers: no devkitPro
+make check   # the tests, then the layer rules and the string catalogs
+```
+
+Then a pull request with a conventional title and a scope (`fix(update): …`, `feat(festive): …`), squash-merged; the [template](.github/pull_request_template.md) has the checklist.
+
+## Where things are
+
+| Folder | What it holds |
+|---|---|
+| `source/{util,core,sim,action,activity,view,ui}` | The kit, in layers: a layer only includes the ones below it (`tools/check_sources.py`). The app is seen only through `app_id.h`, `kit_app.hpp`, `kit_settings.hpp`, the `sim_*_set_*` hooks and `ui::app_hooks`. |
+| `resources/i18n/<lang>/kit.json` | The kit's texts, in 15 languages (`tools/check_resources.py` checks the keys, the languages and the arguments). |
+| `tests/<suite>/` | The host tests, one suite per folder; `tests/stub/` holds the app stand-ins. |
+| `library/aurore`, `library/boreale-link` | Submodules: the interface and the remote link. |
+
+## Pull requests and releases
+
+- Conventional title with a scope, squash merge: release-please writes the changelog from it.
+- A change that adds or changes text adds the key in all 15 languages.
+- A change to a file or message format keeps its `schema` rule: a field added is kept, a field that changes meaning raises the number, and a reader skips what it does not know.
+- On `main` a submodule may point at a commit of its own `main`; a release pull request (`chore(main): release X.Y.Z`) needs `library/aurore` and `library/boreale-link` on a release tag.
