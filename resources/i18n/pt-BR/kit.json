@@ -531,5 +531,17 @@
         "section_start": "Para começar",
         "upload": "Enviar um relatório…",
         "upload_note": "Envia um relatório para um gist secreto da sua conta do GitHub (faça login antes, se precisar) e mostra o link com um QR code: passe-o para quem está ajudando ou abra um relatório de bug com ele."
+    },
+    "restore": {
+        "title": "Escolher o que restaurar",
+        "apply": "Restaurar a seleção ({2})",
+        "choose_all": "Selecionar todas as alterações",
+        "choose_none": "Não selecionar nada",
+        "same": "Já é igual",
+        "unknown": "?",
+        "nothing_differs": "Este console já tem tudo o que o backup guardou.",
+        "confirm_body": "Estes valores serão gravados de volta e substituirão os atuais:\n\n{2}\n\nTodo o resto fica como está.",
+        "confirm_button": "Restaurar",
+        "none_chosen": "Nada selecionado: marque pelo menos uma alteração."
     }
 }

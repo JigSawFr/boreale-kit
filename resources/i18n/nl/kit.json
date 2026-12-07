@@ -531,5 +531,17 @@
         "section_start": "Aan de slag",
         "upload": "Rapport versturen…",
         "upload_note": "Stuurt een rapport naar een geheime gist in je GitHub-account (eerst inloggen indien nodig) en toont de link met een QR-code: geef die aan wie je helpt, of open er een bugmelding mee."
+    },
+    "restore": {
+        "title": "Kies wat je herstelt",
+        "apply": "Selectie herstellen ({2})",
+        "choose_all": "Alle wijzigingen selecteren",
+        "choose_none": "Niets selecteren",
+        "same": "Al gelijk",
+        "unknown": "?",
+        "nothing_differs": "Deze console heeft al alles wat de back-up bevat.",
+        "confirm_body": "Deze waarden worden teruggeschreven en vervangen de huidige:\n\n{2}\n\nAlles anders blijft zoals het is.",
+        "confirm_button": "Herstellen",
+        "none_chosen": "Niets geselecteerd: vink minstens één wijziging aan."
     }
 }
