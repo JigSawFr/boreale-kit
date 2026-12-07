@@ -531,5 +531,17 @@
         "section_start": "Getting started",
         "upload": "Send a report…",
         "upload_note": "Sends a report to a secret gist in your GitHub account (sign in first if needed) and shows its link with a QR code: give it to whoever helps you, or open a bug report with it."
+    },
+    "restore": {
+        "title": "Choose what to restore",
+        "apply": "Restore the selection ({2})",
+        "choose_all": "Select every change",
+        "choose_none": "Select nothing",
+        "same": "Already the same",
+        "unknown": "?",
+        "nothing_differs": "This device already holds everything the backup saved.",
+        "confirm_body": "These will be written back and replace the current values:\n\n{2}\n\nEverything else stays as it is.",
+        "confirm_button": "Restore",
+        "none_chosen": "Nothing is selected: tick at least one change."
     }
 }

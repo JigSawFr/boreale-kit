@@ -531,5 +531,17 @@
         "section_start": "入门",
         "upload": "发送报告…",
         "upload_note": "将报告发送到你 GitHub 账号中的私密 gist（如需要先登录），并显示其链接和二维码：把它交给帮助你的人，或用它提交错误报告。"
+    },
+    "restore": {
+        "title": "选择要恢复的内容",
+        "apply": "恢复所选项（{2}）",
+        "choose_all": "选择所有更改",
+        "choose_none": "不选择任何项",
+        "same": "已相同",
+        "unknown": "?",
+        "nothing_differs": "此主机已包含备份中保存的全部内容。",
+        "confirm_body": "以下内容将被写回并替换当前值：\n\n{2}\n\n其余内容保持不变。",
+        "confirm_button": "恢复",
+        "none_chosen": "尚未选择：请至少勾选一项更改。"
     }
 }

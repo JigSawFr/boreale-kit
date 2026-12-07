@@ -531,5 +531,17 @@
         "section_start": "Pour commencer",
         "upload": "Envoyer un rapport…",
         "upload_note": "Envoie un rapport dans un gist secret de votre compte GitHub (connexion d'abord si besoin) et affiche son lien avec un QR code : donnez-le à qui vous aide, ou ouvrez un signalement de bug avec."
+    },
+    "restore": {
+        "title": "Choisir quoi restaurer",
+        "apply": "Restaurer la sélection ({2})",
+        "choose_all": "Tout sélectionner",
+        "choose_none": "Ne rien sélectionner",
+        "same": "Déjà identique",
+        "unknown": "?",
+        "nothing_differs": "Cette console a déjà tout ce que la sauvegarde contient.",
+        "confirm_body": "Ces éléments seront réécrits et remplaceront les valeurs actuelles :\n\n{2}\n\nLe reste ne change pas.",
+        "confirm_button": "Restaurer",
+        "none_chosen": "Rien n'est sélectionné : cochez au moins un changement."
     }
 }

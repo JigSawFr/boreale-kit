@@ -531,5 +531,17 @@
         "section_start": "開始使用",
         "upload": "傳送報告…",
         "upload_note": "將報告傳送到你 GitHub 帳號中的私密 gist（如有需要請先登入），並顯示其連結與 QR 碼：交給協助你的人，或用它提交錯誤回報。"
+    },
+    "restore": {
+        "title": "選擇要還原的內容",
+        "apply": "還原所選項目（{2}）",
+        "choose_all": "選取所有變更",
+        "choose_none": "不選取任何項目",
+        "same": "已相同",
+        "unknown": "?",
+        "nothing_differs": "此主機已包含備份中儲存的全部內容。",
+        "confirm_body": "以下內容將被寫回並取代目前的值：\n\n{2}\n\n其餘內容保持不變。",
+        "confirm_button": "還原",
+        "none_chosen": "尚未選取：請至少勾選一項變更。"
     }
 }

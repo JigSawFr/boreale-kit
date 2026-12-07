@@ -531,5 +531,17 @@
         "section_start": "Erste Schritte",
         "upload": "Bericht senden…",
         "upload_note": "Sendet einen Bericht in einen geheimen Gist Ihres GitHub-Kontos (bei Bedarf zuerst anmelden) und zeigt seinen Link mit einem QR-Code: Geben Sie ihn an die Person weiter, die Ihnen hilft, oder eröffnen Sie damit einen Fehlerbericht."
+    },
+    "restore": {
+        "title": "Auswählen, was wiederhergestellt wird",
+        "apply": "Auswahl wiederherstellen ({2})",
+        "choose_all": "Alle Änderungen auswählen",
+        "choose_none": "Nichts auswählen",
+        "same": "Bereits gleich",
+        "unknown": "?",
+        "nothing_differs": "Dieses Gerät hat bereits alles, was die Sicherung enthält.",
+        "confirm_body": "Diese Werte werden zurückgeschrieben und ersetzen die aktuellen:\n\n{2}\n\nAlles andere bleibt, wie es ist.",
+        "confirm_button": "Wiederherstellen",
+        "none_chosen": "Nichts ausgewählt: Wähle mindestens eine Änderung aus."
     }
 }
