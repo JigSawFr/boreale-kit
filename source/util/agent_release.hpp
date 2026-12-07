@@ -18,7 +18,7 @@ namespace agent_release
 constexpr int MANIFEST_SCHEMA = 1;
 
 // boreale-link's releases: where the manifest and the exefs are.
-constexpr const char* REPO = "JigSawFr/boreale-link";
+constexpr const char* REPO = "boreale-labs/boreale-link";
 
 struct Manifest
 {

@@ -80,8 +80,8 @@ static void test_files()
     r.sha256 = SHA_A;
     r.kit = "abc123";
     CHECK(agent_release::version_txt(r) == std::string("version=1.2.0\ncommit=abc123\nsha256=") + SHA_A + "\n");
-    CHECK(agent_release::manifest_url() == "https://github.com/JigSawFr/boreale-link/releases/latest/download/boreale-link.json");
-    CHECK(agent_release::nsp_url("1.2.0") == "https://github.com/JigSawFr/boreale-link/releases/download/v1.2.0/boreale-link.nsp");
+    CHECK(agent_release::manifest_url() == "https://github.com/boreale-labs/boreale-link/releases/latest/download/boreale-link.json");
+    CHECK(agent_release::nsp_url("1.2.0") == "https://github.com/boreale-labs/boreale-link/releases/download/v1.2.0/boreale-link.nsp");
 }
 
 int main()

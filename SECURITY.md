@@ -3,7 +3,7 @@
 ## Reporting a vulnerability
 
 Report privately through GitHub, from the repository's **Security** tab:
-[Report a vulnerability](https://github.com/JigSawFr/boreale-kit/security/advisories/new).
+[Report a vulnerability](https://github.com/boreale-labs/boreale-kit/security/advisories/new).
 That opens a private advisory visible only to you and the maintainer. Please do not open a
 public issue.
 

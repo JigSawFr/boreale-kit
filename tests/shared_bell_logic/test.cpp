@@ -154,7 +154,7 @@ static void test_app()
     CHECK(shared_bell_logic::app_file("/") == "/config/boreale/apps/kittest.conf");
     const std::string t = shared_bell_logic::app_text("1.4.0", "/switch/KitTest/KitTest.nro", "");
     CHECK(has(t, "name=KitTest\n") && has(t, "version=1.4.0\n") && has(t, "nro=switch/KitTest/KitTest.nro\n"));
-    CHECK(has(t, "repo=JigSawFr/KitTest\n"));
+    CHECK(has(t, "repo=boreale-labs/KitTest\n"));
     CHECK(shared_bell_logic::app_text("1.4.0", "/switch/KitTest/KitTest.nro", t).empty());   // unchanged: not written
     // A new version from nxlink (no path): the .nro and a newer version's key kept.
     const std::string t2 = shared_bell_logic::app_text("1.5.0", "", t + "future_key=1\n");

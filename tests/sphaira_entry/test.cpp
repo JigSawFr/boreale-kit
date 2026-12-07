@@ -14,7 +14,7 @@
 #include "util/paths.hpp"
 #include "util/sphaira_entry.hpp"
 
-const char* app::repo_url() { return "https://github.com/JigSawFr/KitTest"; }
+const char* app::repo_url() { return "https://github.com/boreale-labs/KitTest"; }
 
 using sphaira_entry::Outcome;
 
@@ -45,7 +45,7 @@ int main()
     // (packaging/sphaira/playguard.json), byte for byte.
     const std::string shipped = R"({
     "name": "PlayGuard",
-    "url": "https://github.com/JigSawFr/PlayGuard",
+    "url": "https://github.com/boreale-labs/PlayGuard",
     "assets": [
         {
             "name": "playguard.nro",
@@ -54,21 +54,21 @@ int main()
     ]
 }
 )";
-    CHECK(sphaira_entry::text("", "PlayGuard", "https://github.com/JigSawFr/PlayGuard", "playguard") == shipped);
-    CHECK(sphaira_entry::up_to_date(shipped, "PlayGuard", "https://github.com/JigSawFr/PlayGuard", "playguard"));
+    CHECK(sphaira_entry::text("", "PlayGuard", "https://github.com/boreale-labs/PlayGuard", "playguard") == shipped);
+    CHECK(sphaira_entry::up_to_date(shipped, "PlayGuard", "https://github.com/boreale-labs/PlayGuard", "playguard"));
     // Another layout, more keys: still up to date.
     CHECK(sphaira_entry::up_to_date(R"({"tag": "latest", "assets": [{"path": "/switch/playguard/playguard.nro", "name": "playguard.nro"}],
-                                        "url": "https://github.com/JigSawFr/PlayGuard", "name": "PlayGuard"})",
-                                    "PlayGuard", "https://github.com/JigSawFr/PlayGuard", "playguard"));
+                                        "url": "https://github.com/boreale-labs/PlayGuard", "name": "PlayGuard"})",
+                                    "PlayGuard", "https://github.com/boreale-labs/PlayGuard", "playguard"));
     CHECK(!sphaira_entry::up_to_date("", "PlayGuard", "u", "playguard"));
     CHECK(!sphaira_entry::up_to_date(R"({"name": "PlayGuard", "url": "u", "assets": []})", "PlayGuard", "u", "playguard"));
     // An existing file: its other keys kept, ours set again.
     {
         const std::string before = R"({"tag": "", "post_install_message": "Hi", "url": "https://example.org/x", "assets": []})";
-        const auto j = nlohmann::json::parse(sphaira_entry::text(before, "KitTest", "https://github.com/JigSawFr/KitTest", "kittest"));
+        const auto j = nlohmann::json::parse(sphaira_entry::text(before, "KitTest", "https://github.com/boreale-labs/KitTest", "kittest"));
         CHECK(j["tag"] == "");
         CHECK(j["post_install_message"] == "Hi");
-        CHECK(j["url"] == "https://github.com/JigSawFr/KitTest");
+        CHECK(j["url"] == "https://github.com/boreale-labs/KitTest");
         CHECK(j["assets"][0]["name"] == "kittest.nro");
         CHECK(j["assets"][0]["path"] == "/switch/kittest/kittest.nro");
     }
@@ -97,7 +97,7 @@ int main()
     {
         std::string err;
         CHECK(paths::atomic_write(full(sphaira_entry::sd_path()),
-                                  R"({"assets":[{"path":"/switch/kittest/kittest.nro","name":"kittest.nro"}],"url":"https://github.com/JigSawFr/KitTest","name":"KitTest"})", &err));
+                                  R"({"assets":[{"path":"/switch/kittest/kittest.nro","name":"kittest.nro"}],"url":"https://github.com/boreale-labs/KitTest","name":"KitTest"})", &err));
         CHECK(sphaira_entry::sync(true) == Outcome::Unchanged);
     }
     // A file the user changed: our keys set again, the tag kept.
@@ -107,7 +107,7 @@ int main()
         CHECK(sphaira_entry::sync(true) == Outcome::Written);
         const auto j = read_entry();
         CHECK(j["tag"] == "");
-        CHECK(j["url"] == "https://github.com/JigSawFr/KitTest");
+        CHECK(j["url"] == "https://github.com/boreale-labs/KitTest");
         CHECK(sphaira_entry::sync(true) == Outcome::Unchanged);
     }
 
