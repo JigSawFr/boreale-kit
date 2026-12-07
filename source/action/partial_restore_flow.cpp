@@ -70,15 +70,14 @@ void show(const std::shared_ptr<State>& st)
     ui::pick(
         st->request.title.empty() ? kit_text::str("restore/title") : st->request.title, labels, st->focus,
         [st, toggle_all, apply](int index) {
-            auto& plan = st->plan;
             if (index == apply) {
                 st->focus = apply;
                 return confirm(st);
             }
             if (index == toggle_all) {
-                if (plan.all_chosen()) plan.choose_none();
-                else plan.choose_all();
-            } else if (!plan.toggle((size_t)index)) {
+                if (st->plan.all_chosen()) st->plan.choose_none();
+                else st->plan.choose_all();
+            } else if (!st->plan.toggle((size_t)index)) {
                 klog::verbose("restore", "row {} is not writable, nothing to flip", index);
             }
             st->focus = index;

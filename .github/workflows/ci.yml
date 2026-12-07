@@ -34,19 +34,26 @@ jobs:
     # The screens (source/activity, view, ui) are not built by the host tests, but
     # every app's build compiles them, the web one with clang and -Werror. Compile
     # them here the same way so a variable set and never read (or any other
-    # warning) fails this pull request, not the app's.
+    # warning) fails this pull request, not the app's. The action flows
+    # (source/action/*_flow.cpp) are built the same way, and with gcc as well as
+    # clang: devkitPro's gcc builds the Switch apps, and only gcc flags a lambda
+    # local that shadows an outer one.
     runs-on: ubuntu-26.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        cxx: [clang++, g++]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: true
-      - name: Compile the screens (clang, -Werror)
+      - name: Compile the screens (${{ matrix.cxx }}, -Werror)
         run: |
           set -e
           X=library/aurore/library/include/aurore/extern
-          for f in source/activity/*.cpp source/view/*.cpp source/ui/*.cpp; do
-            clang++ -std=c++23 -fsyntax-only -Wall -Wextra -Wshadow -Wunused-but-set-variable -Werror \
+          for f in source/activity/*.cpp source/view/*.cpp source/ui/*.cpp source/action/*_flow.cpp; do
+            ${{ matrix.cxx }} -std=c++23 -fsyntax-only -Wall -Wextra -Wshadow -Wunused-but-set-variable -Werror \
               -DAURORE_RESOURCES='"resources"' \
               -Isource -Itests/stub -Ilibrary/boreale-link/source \
               -isystem library/aurore/library/include -isystem "$X" -isystem "$X/nanovg" \
